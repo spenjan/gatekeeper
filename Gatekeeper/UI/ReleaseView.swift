@@ -56,6 +56,15 @@ struct ReleaseView: View {
         return release.apps.count + release.others.count == 1 ? "Why take it out?" : "Why take these out?"
     }
 
+    private var prompt: String {
+        if let rule = release.rule {
+            return rule.new == nil ? "Say what changed since you wrote it." : "Say why the new wording fits better."
+        }
+        return release.isTurnOff
+            ? "Every app opens freely until you turn it back on. Say what changed."
+            : "Say what changed since you blocked it."
+    }
+
     private struct Because: Identifiable {
         var app: GatedApp
         var reason: String
@@ -75,9 +84,7 @@ struct ReleaseView: View {
                 ruleChange(rule)
             } else if !release.isTurnOff { leaving }
             if reasons.isEmpty {
-                Text(release.isTurnOff
-                     ? "Every app opens freely until you turn it back on. Say what changed."
-                     : "Say what changed, and why the gate no longer fits.")
+                Text(prompt)
                     .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
             } else {
                 VStack(alignment: .leading, spacing: Space.m) {
@@ -90,7 +97,7 @@ struct ReleaseView: View {
                     }
                 }
                 .slip(padding: Space.m)
-                Text("The judge holds you to these. Say what changed.")
+                Text("The Gatekeeper holds you to these. Say what changed.")
                     .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
             }
 
@@ -103,7 +110,7 @@ struct ReleaseView: View {
                 .buttonStyle(.ink)
             } else {
                 SpeakBox(recorder: recorder)
-                Button("Ask the judge") { submit() }
+                Button("Ask the Gatekeeper") { submit() }
                     .buttonStyle(.ink)
                     .disabled(!recorder.hasWords)
             }

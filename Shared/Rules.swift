@@ -102,6 +102,15 @@ enum Rules {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
+    /// A ruling as the user reads it: one sentence, capitalized, ending in a stop.
+    static func sentence(_ text: String) -> String {
+        var s = clean(text)
+        guard let first = s.first else { return s }
+        s = String(first).uppercased() + s.dropFirst()
+        if let last = s.last, !".?!\u{2026}".contains(last) { s += "." }
+        return s
+    }
+
     private static func normalize(_ s: String) -> String {
         s.lowercased().filter { $0.isLetter || $0.isNumber || $0 == " " }
             .split(separator: " ").joined(separator: " ")

@@ -71,7 +71,7 @@ struct PleadView: View {
             SpeakBox(recorder: recorder)
 
             Spacer(minLength: 0)
-            Button("Ask the judge") { submit() }
+            Button("Ask the Gatekeeper") { submit() }
                 .buttonStyle(.ink)
                 .disabled(!recorder.hasWords)
             passInstead

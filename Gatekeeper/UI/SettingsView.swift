@@ -38,7 +38,7 @@ struct SettingsView: View {
                         if case .strictness = model.loosening {
                             LooseningCountdown().slip(padding: Space.m)
                         }
-                        Text("Strictness changes only how the AI judges. The time limits and cooldowns stay the same. Going softer takes 60 seconds.")
+                        Text("Strictness changes only how the Gatekeeper rules. The time limits and cooldowns stay the same. Going softer takes 60 seconds.")
                             .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft)
                     }
 
@@ -50,7 +50,7 @@ struct SettingsView: View {
                             rule("You get a heads-up \(Rules.warningMinutes) minutes before it closes.")
                             rule("Three denials in 10 minutes means a 5-minute wait.")
                             rule("The same words twice get the same ruling.")
-                            rule("Turning the gate off or taking apps out takes a case the judge accepts, weighed against why you blocked them. Then it waits 60 seconds.")
+                            rule("Turning the gate off or taking apps out takes a case the Gatekeeper accepts, weighed against why you blocked them. Then it waits 60 seconds.")
                             rule("You get \(Rules.passesPerWindow) free passes. Each opens one app or everything for \(Rules.passMinutes) minutes, no case needed, and comes back 7 days after you use it. \(model.passSummary)")
                         }
                         .slip(padding: Space.m)
@@ -110,7 +110,7 @@ struct SettingsView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 if model.customRules.isEmpty {
-                    Text("Add rules of your own, like \u{201C}No video apps after 10 PM\u{201D} or \u{201C}Work apps only on weekdays.\u{201D} The judge holds you to them.")
+                    Text("Add rules of your own, like \u{201C}No video apps after 10 PM\u{201D} or \u{201C}Work apps only on weekdays.\u{201D} The Gatekeeper holds you to them.")
                         .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
                         .padding(.vertical, Space.s)
                 }
@@ -135,7 +135,7 @@ struct SettingsView: View {
             if case .rules = model.loosening {
                 LooseningCountdown().slip(padding: Space.m)
             }
-            Text("Adding a rule is instant. Changing or deleting one takes a case the judge accepts, then 60 seconds.")
+            Text("Adding a rule is instant. Changing or deleting one takes a case the Gatekeeper accepts, then 60 seconds.")
                 .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft).wraps()
         }
     }

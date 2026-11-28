@@ -35,3 +35,14 @@ Support email: gatekeeper@spencerjanis.work (forwards to Spencer's Gmail).
 | GatekeeperMonitor | 2-minute warning, and puts the shield back when a grant ends |
 
 The AI only judges how convincing a case is. Everything else is code (`Shared/Rules.swift`, `Gatekeeper/Court.swift`).
+
+## App Store screenshots
+
+`.github/workflows/screenshots.yml` shoots every scene on an iPhone 17 Pro Max simulator (1320×2868, light and dark) and commits them to the `screenshots` branch under `runs/<date>-<sha>/`. Upload a set to the App Store listing (6.9" slot, en-US) with:
+
+```
+ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=AuthKey.p8 \
+  python3 scripts/ci/asc_screenshots.py --app-id 6840447044 runs/<run>/light-*.png
+```
+
+It replaces whatever is in that slot.

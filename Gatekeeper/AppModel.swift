@@ -16,14 +16,48 @@ final class AppModel {
     var grants = SharedState.grants
     var rulings = SharedState.rulings
     var strictness = SharedState.strictness
+    var blockReasons = SharedState.blockReasons
+    var passUses = SharedState.passUses
+    var everythingPass = SharedState.everythingPass
     var pending: AccessRequest?
     /// Anything that makes the gate weaker (switching it off, taking apps out, a softer
-    /// judge) waits 60 seconds first, so it's never an impulse. Making it stronger is instant.
+    /// judge, a new reason for blocking) waits 60 seconds first, so it's never an impulse.
+    /// Switching it off and taking apps out also take a case the judge accepts.
+    /// Making the gate stronger is instant.
     enum Loosening {
         case turnOff
         case apps(FamilyActivitySelection)
         case strictness(Strictness)
+        case reason(key: String, text: String)
     }
+
+    /// A case to turn the gate off or take apps out, waiting to be heard.
+    struct Release: Identifiable {
+        let id = UUID()
+        var change: Loosening
+        /// The apps it would free, with their keys for looking up why they were blocked.
+        var apps: [GatedApp]
+        var others: [String] = []
+        var isTurnOff: Bool {
+            if case .turnOff = change { return true }
+            return false
+        }
+    }
+
+    /// Sheets over Home, shown one after another.
+    enum Sheet: Identifiable {
+        case reasons([GatedApp])
+        case release(Release)
+        var id: String {
+            switch self {
+            case .reasons(let apps): return "reasons." + apps.map(\.key).joined(separator: ",")
+            case .release(let r): return "release.\(r.id)"
+            }
+        }
+    }
+    private(set) var sheets: [Sheet] = []
+    var sheet: Sheet? { sheets.first }
+    func closeSheet() { if !sheets.isEmpty { sheets.removeFirst() } }
     static let looseningDelay: TimeInterval = 60
     private(set) var loosening: Loosening?
     private(set) var looseningAt: Date?
@@ -69,17 +103,59 @@ final class AppModel {
         let onlyAdds = new.applicationTokens.isSuperset(of: old.applicationTokens)
             && new.categoryTokens.isSuperset(of: old.categoryTokens)
             && new.webDomainTokens.isSuperset(of: old.webDomainTokens)
+        let added = new.applicationTokens.subtracting(old.applicationTokens)
+            .map(GatedApp.init(token:))
+            .filter { SharedState.blockReason(for: $0.key) == nil }
+            .sorted { $0.key < $1.key }
+        if onboarded, !added.isEmpty { sheets.append(.reasons(added)) }
+
         if onboarded, enabled, !onlyAdds {
-            // Additions take effect now; removals wait.
+            // Additions take effect now; removals need a case, then wait.
             var now = old
             now.applicationTokens.formUnion(new.applicationTokens)
             now.categoryTokens.formUnion(new.categoryTokens)
             now.webDomainTokens.formUnion(new.webDomainTokens)
             applySelection(now)
-            loosen(.apps(new))
+            let removed = old.applicationTokens.subtracting(new.applicationTokens)
+                .map(GatedApp.init(token:)).sorted { $0.key < $1.key }
+            var others: [String] = []
+            let categories = old.categoryTokens.subtracting(new.categoryTokens).count
+            let sites = old.webDomainTokens.subtracting(new.webDomainTokens).count
+            if categories > 0 { others.append(categories == 1 ? "a category" : "\(categories) categories") }
+            if sites > 0 { others.append(sites == 1 ? "a website" : "\(sites) websites") }
+            sheets.append(.release(Release(change: .apps(new), apps: removed, others: others)))
             return
         }
         applySelection(new)
+    }
+
+    // MARK: Why each app is blocked
+
+    func blockReason(for key: String) -> String? {
+        blockReasons[key].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// Saving a first reason is instant. Replacing one could make the judge easier on
+    /// you, so it waits 60 seconds like any other loosening.
+    func setReason(_ text: String, for key: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        if let old = blockReason(for: key), old != text, onboarded, enabled {
+            loosen(.reason(key: key, text: text))
+            return
+        }
+        storeReason(text, for: key)
+    }
+
+    private func storeReason(_ text: String, for key: String) {
+        var map = SharedState.blockReasons
+        map[key] = text
+        SharedState.blockReasons = map
+        blockReasons = map
+    }
+
+    func editReason(for app: GatedApp) {
+        sheets.append(.reasons([app]))
     }
 
     private func applySelection(_ new: FamilyActivitySelection) {
@@ -99,7 +175,17 @@ final class AppModel {
         refresh()
     }
 
-    func requestTurnOff() { loosen(.turnOff) }
+    /// Turning the gate off takes a case first. See `Release`.
+    func requestTurnOff() {
+        guard !sheets.contains(where: { if case .release(let r) = $0 { return r.isTurnOff } else { return false } })
+        else { return }
+        sheets.append(.release(Release(change: .turnOff, apps: gatedApps)))
+    }
+
+    /// The judge accepted the case (or couldn't run): now the wait starts.
+    func startRelease(_ release: Release, judged: Bool) {
+        loosen(release.change, delay: judged ? Self.looseningDelay : Rules.unjudgedLooseningDelay)
+    }
 
     func cancelTurnOff() { cancelLoosening() }
 
@@ -113,9 +199,9 @@ final class AppModel {
         SharedState.strictness = s
     }
 
-    private func loosen(_ change: Loosening) {
+    private func loosen(_ change: Loosening, delay: TimeInterval = AppModel.looseningDelay) {
         loosening = change
-        looseningAt = Date.now.addingTimeInterval(Self.looseningDelay)
+        looseningAt = Date.now.addingTimeInterval(delay)
     }
 
     func cancelLoosening() {
@@ -137,6 +223,8 @@ final class AppModel {
             strictness = s
             SharedState.strictness = s
             refresh()
+        case .reason(let key, let text):
+            storeReason(text, for: key)
         }
         return true
     }
@@ -147,6 +235,9 @@ final class AppModel {
         ShieldManager.apply()
         grants = SharedState.grants
         rulings = SharedState.rulings
+        blockReasons = SharedState.blockReasons
+        passUses = SharedState.passUses
+        everythingPass = SharedState.everythingPass
         authorized = AuthorizationCenter.shared.authorizationStatus == .approved
         if let request = SharedState.pendingRequest, Date.now.timeIntervalSince(request.createdAt) < 600,
            request.transcript != nil {
@@ -195,6 +286,42 @@ final class AppModel {
 
     func appName(for token: ApplicationToken) -> String? { SharedState.appName(for: token) }
 
+    // MARK: Free passes
+
+    var passesLeft: Int { Rules.passesLeft(passUses) }
+    var nextPassBack: Date? { Rules.nextPassBack(passUses) }
+
+    /// The live free pass for everything, if one is running.
+    var livePass: EverythingPass? {
+        everythingPass.flatMap { $0.isLive() ? $0 : nil }
+    }
+
+    func usePass(for app: GatedApp) throws {
+        guard let token = app.token else { return }
+        try Court.usePass(for: token, key: app.key, appName: app.knownName)
+        refresh()
+    }
+
+    func usePassForEverything() throws {
+        try Court.usePassForEverything()
+        refresh()
+    }
+
+    func endEverythingPass() {
+        Court.endEverythingPass()
+        refresh()
+    }
+
+    /// "2 free passes left." or when the next one comes back.
+    var passSummary: String {
+        let left = passesLeft
+        if left == 0 {
+            if let back = nextPassBack { return "No free passes left. The next one comes back \(back.dayAndTime)." }
+            return "No free passes left."
+        }
+        return left == 1 ? "1 free pass left." : "\(left) free passes left."
+    }
+
     func grant(for token: ApplicationToken) -> UnlockGrant? {
         grants.first { $0.token == token && $0.isLive() }
     }
@@ -227,6 +354,7 @@ final class AppModel {
             case .granted: r.granted += 1
             case .denied: r.denied += 1
             case .walkedAway: r.walkedAway += 1
+            case .freePass: break
             }
         }
         return r

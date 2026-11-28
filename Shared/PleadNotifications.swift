@@ -113,6 +113,30 @@ enum PleadNotifications {
         add(content, key: key)
     }
 
+    // MARK: Around a free pass for everything
+
+    static let passKey = "everything"
+
+    static func postPassWarning() {
+        let content = UNMutableNotificationContent()
+        content.title = "\(Rules.warningMinutes) minutes left on your free pass"
+        content.body = "Wrap up. Everything goes back behind the gate after that."
+        content.sound = .default
+        content.threadIdentifier = passKey
+        content.interruptionLevel = .timeSensitive
+        add(content, key: passKey)
+    }
+
+    static func postPassOver() {
+        let content = UNMutableNotificationContent()
+        content.title = "Time\u{2019}s up"
+        content.body = "Your free pass is over. Everything is back behind the gate."
+        content.sound = Sound.knock.notificationSound
+        content.threadIdentifier = passKey
+        attach(.timesUp, to: content)
+        add(content, key: passKey)
+    }
+
     /// Something needs the app to finish (the model couldn't run in the background).
     static func postFinishInApp(key: String, title: String, body: String) {
         let content = UNMutableNotificationContent()

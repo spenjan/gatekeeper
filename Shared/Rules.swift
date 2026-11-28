@@ -16,6 +16,45 @@ enum Rules {
     /// Minutes before a grant ends that the warning arrives.
     static let warningMinutes = 2
 
+    /// Free passes: this many, each one back `passWindow` after it's used (a rolling 7 days).
+    static let passesPerWindow = 3
+    static let passWindow: TimeInterval = 7 * 24 * 3600
+    static let passMinutes = 15
+
+    /// Turning the gate off or taking apps out takes a case the judge accepts. If Apple
+    /// Intelligence can't judge, it waits this long instead.
+    static let unjudgedLooseningDelay: TimeInterval = 10 * 60
+
+    /// How long ago a pass was used. Within one boot session the boot clock has to agree,
+    /// so moving the date forward doesn't bring passes back early.
+    static func elapsed(since use: PassUse, now: Date, bootClock: TimeInterval, bootSession: String?) -> TimeInterval {
+        let wall = now.timeIntervalSince(use.at)
+        if let s = use.bootSession, s == bootSession {
+            return min(wall, bootClock - use.bootClock)
+        }
+        return wall
+    }
+
+    /// Passes still in the window, oldest first.
+    static func spentPasses(_ uses: [PassUse], now: Date = .now, bootClock: TimeInterval = BootClock.now,
+                            bootSession: String? = BootClock.session) -> [PassUse] {
+        uses.filter { elapsed(since: $0, now: now, bootClock: bootClock, bootSession: bootSession) < passWindow }
+            .sorted { $0.at < $1.at }
+    }
+
+    static func passesLeft(_ uses: [PassUse], now: Date = .now) -> Int {
+        max(0, passesPerWindow - spentPasses(uses, now: now).count)
+    }
+
+    /// When the next pass comes back, if none are left.
+    static func nextPassBack(_ uses: [PassUse], now: Date = .now) -> Date? {
+        let spent = spentPasses(uses, now: now)
+        guard spent.count >= passesPerWindow, let oldest = spent.first else { return nil }
+        let bootSession = BootClock.session
+        let left = passWindow - elapsed(since: oldest, now: now, bootClock: BootClock.now, bootSession: bootSession)
+        return now.addingTimeInterval(max(0, left))
+    }
+
     static func wordCount(_ text: String) -> Int {
         text.split(whereSeparator: \.isWhitespace).count
     }
@@ -48,7 +87,7 @@ enum Rules {
 
     /// True when the same words were just denied for this app.
     static func isRepeat(_ words: String, key: String, rulings: [Ruling], now: Date = .now) -> Bool {
-        guard let last = rulings.last(where: { $0.appKey == key && $0.outcome != .walkedAway }),
+        guard let last = rulings.last(where: { $0.appKey == key && $0.outcome.isHearing }),
               last.outcome == .denied,
               now.timeIntervalSince(last.at) < repeatWindow else { return false }
         return normalize(last.words) == normalize(words)
@@ -68,4 +107,10 @@ enum Rules {
 extension Date {
     /// "3:42 PM" in the user's locale.
     var clockTime: String { formatted(date: .omitted, time: .shortened) }
+
+    /// "3:42 PM" today, otherwise "Tue 3:42 PM".
+    var dayAndTime: String {
+        Calendar.current.isDateInToday(self) ? clockTime
+            : formatted(.dateTime.weekday(.abbreviated).hour().minute())
+    }
 }

@@ -36,6 +36,40 @@ struct UnlockGrant: Codable, Identifiable, Hashable {
 /// Time since boot, including sleep. Unaffected by changes to the date, time or time zone.
 enum BootClock {
     static var now: TimeInterval { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / 1_000_000_000 }
+
+    /// Changes on every restart, so a boot-clock reading can be compared only within one session.
+    static var session: String? {
+        var size = 0
+        guard sysctlbyname("kern.bootsessionuuid", nil, &size, nil, 0) == 0, size > 0 else { return nil }
+        var buffer = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("kern.bootsessionuuid", &buffer, &size, nil, 0) == 0 else { return nil }
+        return String(cString: buffer)
+    }
+}
+
+/// A free pass: everything behind the gate opens for a while, no case needed.
+struct EverythingPass: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var minutes: Int
+    var granted: Date
+    var expires: Date
+    var bootClockAtGrant: TimeInterval
+
+    /// Same rule as `UnlockGrant.isLive`: the wall clock and the boot clock both have to agree.
+    func isLive(now: Date = .now, bootClock: TimeInterval = BootClock.now) -> Bool {
+        guard expires > now else { return false }
+        let elapsed = bootClock - bootClockAtGrant
+        return elapsed >= 0 && elapsed < TimeInterval(minutes * 60)
+    }
+}
+
+/// One free pass spent. Passes come back `Rules.passWindow` after they're used.
+struct PassUse: Codable, Hashable {
+    var at: Date
+    var bootClock: TimeInterval
+    var bootSession: String?
+    /// The app it opened, or nil for everything.
+    var appKey: String?
 }
 
 /// A plead waiting to be finished in the app (the banner couldn't be judged in the
@@ -48,7 +82,11 @@ struct AccessRequest: Codable, Equatable {
 
 /// Every case heard, plus walk-aways. Kept on the device only.
 struct Ruling: Codable, Identifiable, Hashable {
-    enum Outcome: String, Codable { case granted, denied, walkedAway }
+    enum Outcome: String, Codable {
+        case granted, denied, walkedAway, freePass
+        /// A case the judge actually ruled on.
+        var isHearing: Bool { self == .granted || self == .denied }
+    }
     var id = UUID()
     var appKey: String
     var appName: String?
@@ -90,6 +128,9 @@ enum SharedState {
         static let expired = "expiredAt"
         static let strictness = "strictness"
         static let onboarded = "onboarded"
+        static let reasons = "blockReasons"
+        static let passes = "passUses"
+        static let everything = "everythingPass"
     }
 
     static let rulingLimit = 3000
@@ -114,6 +155,32 @@ enum SharedState {
     static var strictness: Strictness {
         get { Strictness(rawValue: Gate.defaults.object(forKey: Key.strictness) as? Int ?? 1) ?? .fair }
         set { Gate.defaults.set(newValue.rawValue, forKey: Key.strictness) }
+    }
+
+    // MARK: Why each app is blocked
+
+    /// The user's own words, spoken when they put the app behind the gate. Keyed by app key.
+    static var blockReasons: [String: String] {
+        get { read(Key.reasons) ?? [:] }
+        set { write(newValue, Key.reasons) }
+    }
+
+    static func blockReason(for key: String) -> String? {
+        blockReasons[key].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    // MARK: Free passes
+
+    static var passUses: [PassUse] {
+        get { read(Key.passes) ?? [] }
+        set { write(newValue, Key.passes) }
+    }
+
+    static var everythingPass: EverythingPass? {
+        get { read(Key.everything) }
+        set {
+            if let newValue { write(newValue, Key.everything) } else { Gate.defaults.removeObject(forKey: Key.everything) }
+        }
     }
 
     // MARK: Grants and requests
@@ -143,7 +210,7 @@ enum SharedState {
 
     /// The most recent ruling for an app, if any.
     static func lastRuling(for key: String) -> Ruling? {
-        rulings.last { $0.appKey == key && $0.outcome != .walkedAway }
+        rulings.last { $0.appKey == key && $0.outcome.isHearing }
     }
 
     // MARK: Expiry (for the shield's "Time's up" state)
@@ -220,10 +287,26 @@ enum ShieldManager {
     static func apply(now: Date = .now, ending grantID: UUID? = nil) {
         let live = SharedState.grants.filter { $0.isLive(now: now) && $0.id != grantID }
         SharedState.grants = live
+        var pass = SharedState.everythingPass
+        if let p = pass, !p.isLive(now: now) || p.id == grantID {
+            SharedState.everythingPass = nil
+            pass = nil
+        }
 
         guard SharedState.isEnabled else {
             Gate.store.clearAllSettings()
             BlockedTime.settle(now: now, shielded: [], unlockedUntil: [:])
+            return
+        }
+
+        // A free pass for everything: nothing is shielded until it runs out.
+        if let pass {
+            Gate.store.clearAllSettings()
+            var openUntil: [String: Date] = [:]
+            for token in SharedState.selection.applicationTokens {
+                if let k = SharedState.key(for: token) { openUntil[k] = pass.expires }
+            }
+            BlockedTime.settle(now: now, shielded: [], unlockedUntil: openUntil)
             return
         }
 

@@ -46,6 +46,8 @@ struct SettingsView: View {
                             rule("You get a heads-up \(Rules.warningMinutes) minutes before it closes.")
                             rule("Three denials in 10 minutes means a 5-minute wait.")
                             rule("The same words twice get the same ruling.")
+                            rule("Turning the gate off or taking apps out takes a case the judge accepts, weighed against why you blocked them. Then it waits 60 seconds.")
+                            rule("You get \(Rules.passesPerWindow) free passes. Each opens one app or everything for \(Rules.passMinutes) minutes, no case needed, and comes back 7 days after you use it. \(model.passSummary)")
                         }
                         .slip(padding: Space.m)
                     }

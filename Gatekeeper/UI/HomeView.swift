@@ -42,6 +42,12 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showRulings) { RulingsView() }
+            .sheet(item: Binding(get: { model.sheet }, set: { if $0 == nil { model.closeSheet() } })) { sheet in
+                switch sheet {
+                case .reasons(let apps): ReasonsView(apps: apps)
+                case .release(let release): ReleaseView(release: release)
+                }
+            }
             .familyActivityPicker(isPresented: $picking, selection: $draft)
             .onChange(of: picking) { _, open in
                 if !open { model.saveSelection(draft) }
@@ -143,8 +149,10 @@ struct AppRow: View {
     var body: some View {
         let key = app.key
         let grant = app.token.flatMap { model.grant(for: $0) }
+        let pass = model.enabled ? model.livePass : nil
         let cooldown = Rules.cooldownEnds(for: key, rulings: model.rulings)
         let last = model.rulings.last { $0.appKey == key && $0.outcome != .walkedAway }
+        let reason = model.blockReason(for: key)
 
         HStack(spacing: Space.m) {
             AppIcon(app: app, side: 36)
@@ -155,12 +163,16 @@ struct AppRow: View {
                     .wraps()
                 KeptOff(appKey: key)
                 Group {
-                    if let grant {
+                    if let pass {
+                        Text("Free pass \u{00B7} \(Text(pass.expires, style: .timer)) left")
+                    } else if let grant, grant.reason == Court.passReason {
+                        Text("Free pass \u{00B7} \(Text(grant.expires, style: .timer)) left")
+                    } else if let grant {
                         Text("Open \u{00B7} \(Text(grant.expires, style: .timer)) left")
                     } else if let cooldown {
                         Text("Again at \(cooldown.clockTime)")
                     } else if let last {
-                        Text("\(last.outcome == .granted ? "Granted" : "Denied") \(last.at.formatted(.relative(presentation: .named)))")
+                        Text("\(last.outcome.label) \(last.at.formatted(.relative(presentation: .named)))")
                     } else {
                         Text("Gated")
                     }
@@ -169,9 +181,29 @@ struct AppRow: View {
                 .foregroundStyle(Color.gkInkSoft)
                 .monospacedDigit()
                 .wraps()
+                Button { model.editReason(for: app) } label: {
+                    if let reason {
+                        Text("\u{201C}\(reason)\u{201D}")
+                            .font(TypeScale.wordsSmall)
+                            .foregroundStyle(Color.gkInk)
+                            .multilineTextAlignment(.leading)
+                            .wraps()
+                    } else {
+                        Text("Say why you blocked it")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color.gkInkSoft)
+                            .underline()
+                            .wraps()
+                    }
+                }
+                .buttonStyle(.plain)
+                .disabled(app.token == nil)
+                .accessibilityLabel(reason.map { "Why you blocked it: \($0)" } ?? "Say why you blocked it")
             }
             Spacer(minLength: Space.s)
-            if let grant {
+            if pass != nil {
+                StatusTag(text: "OPEN", color: .gkGranted)
+            } else if let grant {
                 Menu {
                     Button("Lock now", role: .destructive) { model.relock(grant) }
                 } label: {
@@ -221,6 +253,25 @@ struct GateControl: View {
         Group {
             if model.loosening != nil {
                 LooseningCountdown()
+            } else if model.enabled, let pass = model.livePass {
+                HStack(spacing: Space.m) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Everything is open")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Color.gkInk)
+                            .wraps()
+                        Text("Free pass \u{00B7} \(Text(pass.expires, style: .timer)) left")
+                            .font(TypeScale.footnote)
+                            .monospacedDigit()
+                            .foregroundStyle(Color.gkInkSoft)
+                            .wraps()
+                    }
+                    Spacer()
+                    Button("Lock now") { model.endEverythingPass() }
+                        .font(.system(size: 13, weight: .heavy).width(.condensed))
+                        .textCase(.uppercase)
+                        .foregroundStyle(Color.gkInk)
+                }
             } else {
                 Toggle(isOn: Binding(
                     get: { model.enabled },
@@ -231,7 +282,9 @@ struct GateControl: View {
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(Color.gkInk)
                             .wraps()
-                        Text(model.enabled ? "Turning it off takes 60 seconds." : "Your apps open freely.")
+                        Text(model.enabled
+                             ? "Turning it off takes a good reason. \(model.passSummary)"
+                             : "Your apps open freely.")
                             .font(TypeScale.footnote)
                             .foregroundStyle(Color.gkInkSoft)
                             .wraps()
@@ -252,6 +305,7 @@ struct LooseningCountdown: View {
         if let change = model.loosening, let at = model.looseningAt {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(at.timeIntervalSince(context.date).rounded()))
+                    .countdown
                 HStack(spacing: Space.m) {
                     Text(title(change, left))
                         .font(.system(size: 16, weight: .semibold))
@@ -269,11 +323,12 @@ struct LooseningCountdown: View {
         }
     }
 
-    private func title(_ change: AppModel.Loosening, _ left: Int) -> String {
+    private func title(_ change: AppModel.Loosening, _ left: String) -> String {
         switch change {
-        case .turnOff: return "Gate off in \(left)s"
-        case .apps: return "Apps leave the gate in \(left)s"
-        case .strictness(let s): return "\(s.title) in \(left)s"
+        case .turnOff: return "Gate off in \(left)"
+        case .apps: return "Apps leave the gate in \(left)"
+        case .strictness(let s): return "\(s.title) in \(left)"
+        case .reason: return "New reason in \(left)"
         }
     }
 
@@ -282,6 +337,25 @@ struct LooseningCountdown: View {
         case .turnOff: return "Keep it on"
         case .apps: return "Keep them"
         case .strictness: return "Keep \(model.strictness.title)"
+        case .reason: return "Keep the old one"
+        }
+    }
+}
+
+private extension Int {
+    /// "42s" under a minute, "9:05" above.
+    var countdown: String {
+        self < 60 ? "\(self)s" : "\(self / 60):\(String(format: "%02d", self % 60))"
+    }
+}
+
+extension Ruling.Outcome {
+    var label: String {
+        switch self {
+        case .granted: return "Granted"
+        case .denied: return "Denied"
+        case .walkedAway: return "Walked away"
+        case .freePass: return "Free pass"
         }
     }
 }

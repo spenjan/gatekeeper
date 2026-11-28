@@ -37,6 +37,7 @@ Support email: gatekeeper@spencerjanis.work (forwards to Spencer's Gmail).
 | GatekeeperShieldConfig | Draws the shield and posts the "Why do you need it?" banner |
 | GatekeeperShieldAction | Shield buttons: show the banner again, or walk away |
 | GatekeeperMonitor | 2-minute warning, and puts the shield back when a grant ends |
+| GatekeeperReport | "Your top sites this week" in the site picker, drawn from Screen Time; sealed, sends nothing back |
 
 The AI only judges how convincing a case is. Everything else is code (`Shared/Rules.swift`, `Gatekeeper/Court.swift`).
 

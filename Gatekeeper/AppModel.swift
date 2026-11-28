@@ -52,8 +52,10 @@ final class AppModel {
     enum Sheet: Identifiable {
         case reasons([GatedApp])
         case release(Release)
+        case app(GatedApp)
         var id: String {
             switch self {
+            case .app(let app): return "app.\(app.key)"
             case .reasons(let apps): return "reasons." + apps.map(\.key).joined(separator: ",")
             case .release(let r): return "release.\(r.id)"
             }
@@ -156,6 +158,11 @@ final class AppModel {
         map[key] = text
         SharedState.blockReasons = map
         blockReasons = map
+    }
+
+    /// Opens an app's details over Home.
+    func showApp(_ app: GatedApp) {
+        sheets.append(.app(app))
     }
 
     func editReason(for app: GatedApp) {

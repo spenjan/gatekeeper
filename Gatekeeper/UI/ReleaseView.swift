@@ -90,7 +90,7 @@ struct ReleaseView: View {
                     }
                 }
                 .slip(padding: Space.m)
-                Text("The judge holds you to these. Say what changed.")
+                Text("The Gatekeeper holds you to these. Say what changed.")
                     .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
             }
 
@@ -103,7 +103,7 @@ struct ReleaseView: View {
                 .buttonStyle(.ink)
             } else {
                 SpeakBox(recorder: recorder)
-                Button("Ask the judge") { submit() }
+                Button("Ask the Gatekeeper") { submit() }
                     .buttonStyle(.ink)
                     .disabled(!recorder.hasWords)
             }

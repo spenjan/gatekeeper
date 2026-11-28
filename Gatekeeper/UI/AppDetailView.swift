@@ -13,9 +13,9 @@ struct AppDetailView: View {
 
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.xl) {
+                VStack(alignment: .leading, spacing: Space.l) {
                     HStack(spacing: Space.m) {
-                        AppIcon(app: app, side: 52)
+                        AppIcon(app: app, side: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             AppName(app: app)
                                 .font(TypeScale.title).textCase(.uppercase).foregroundStyle(Color.gkInk).wraps()
@@ -23,44 +23,25 @@ struct AppDetailView: View {
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: Space.s) {
-                        GroupLabel("Why you blocked it")
-                        VStack(alignment: .leading, spacing: Space.s) {
-                            if let reason {
-                                TheirWords(reason)
-                            } else {
-                                Text("You haven\u{2019}t said yet. The judge holds you to it when you ask to get back in.")
-                                    .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
-                            }
-                            Button(reason == nil ? "Say why" : "Change it") { editReason() }
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(Color.gkInk)
-                                .disabled(app.token == nil)
-                        }
-                        .slip(padding: Space.m)
-                    }
+                    why(reason)
 
                     if let last {
-                        VStack(alignment: .leading, spacing: Space.s) {
-                            GroupLabel("Last ruling")
-                            HStack(alignment: .top, spacing: Space.m) {
-                                VStack(alignment: .leading, spacing: Space.xs) {
-                                    Text("\(last.outcome.label) \(last.at.formatted(.relative(presentation: .named)))")
-                                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.gkInk).wraps()
-                                    if !last.words.isEmpty { TheirWords(last.words) }
-                                    Text(last.reason).font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
-                                }
-                                Spacer(minLength: 0)
-                                StampView(stamp: last.outcome == .denied ? .denied : .granted, width: 72)
+                        HStack(alignment: .top, spacing: Space.m) {
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                Text("\(last.outcome.label) \(last.at.formatted(.relative(presentation: .named)))")
+                                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.gkInk).wraps()
+                                Text(last.reason).font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
                             }
-                            .slip(padding: Space.m)
+                            Spacer(minLength: 0)
+                            StampView(stamp: last.outcome == .denied ? .denied : .granted, width: 64)
                         }
                     }
 
                     actions(status)
                 }
                 .padding(.horizontal, Space.xl)
-                .padding(.vertical, Space.l)
+                .padding(.top, Space.s)
+                .padding(.bottom, Space.l)
             }
             .paperBackground()
             .toolbar {
@@ -92,14 +73,34 @@ struct AppDetailView: View {
         case .gated:
             VStack(alignment: .leading, spacing: Space.s) {
                 Button("Ask to open \(app.knownName ?? "it")") { plead() }.buttonStyle(.ink)
-                Text("Tell the judge why you need it. If it agrees, \(app.knownName ?? "the app") opens for 15 to 60 minutes.")
-                    .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft)
-                    .multilineTextAlignment(.center).frame(maxWidth: .infinity).wraps()
                 pass
             }
         case .gateOff:
             Text("The gate is off, so it opens freely.")
                 .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
+        }
+    }
+
+    /// Why you blocked it: your words with a quiet "Change", or one line asking for them.
+    @ViewBuilder private func why(_ reason: String?) -> some View {
+        if let reason {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                TheirWords(reason)
+                Button("Change why") { editReason() }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color.gkInkSoft)
+                    .disabled(app.token == nil)
+            }
+        } else {
+            Button { editReason() } label: {
+                HStack(spacing: Space.s) {
+                    Image(systemName: "plus")
+                    Text("Say why you blocked it").wraps()
+                }
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.gkInk)
+            }
+            .disabled(app.token == nil)
         }
     }
 

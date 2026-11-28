@@ -47,7 +47,7 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                           primary: "Ask to open")
         }
         return shield(.gated, title: "\(name) is behind the gate",
-                      subtitle: "Tell Gatekeeper why you need it. If the judge agrees, it opens for a while.",
+                      subtitle: "Tell the Gatekeeper why you need it. If it agrees, you can cross.",
                       primary: "Ask to open")
     }
 

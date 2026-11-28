@@ -25,7 +25,7 @@ struct ReasonsView: View {
                         GroupLabel("\(index + 1) of \(apps.count)")
                     }
                     Headline("Why are you blocking it?", size: 30)
-                    Text("Say it in your own words. When you ask to get back in, the judge holds you to it.")
+                    Text("Say it in your own words. When you ask to get back in, the Gatekeeper holds you to it.")
                         .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
                     if let existing, recorder.transcript.isEmpty, !recorder.isRecording {
                         VStack(alignment: .leading, spacing: Space.xs) {

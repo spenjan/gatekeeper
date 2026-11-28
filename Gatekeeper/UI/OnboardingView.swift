@@ -80,11 +80,11 @@ struct OnboardingView: View {
             Headline("First, Apple Intelligence.")
             if let problem = Judge.availabilityProblem {
                 Text(problem).font(TypeScale.body).foregroundStyle(Color.gkInk)
-                Text("Gatekeeper uses Apple\u{2019}s on-device model to judge each case. It runs entirely on this iPhone.")
+                Text("Gatekeeper uses Apple\u{2019}s on-device model to hear each case. It runs entirely on this iPhone.")
                     .font(TypeScale.body).foregroundStyle(Color.gkInkSoft)
             } else {
                 StampView(stamp: .granted, width: 150, slam: true)
-                Text("Ready. Every case is judged on this iPhone.")
+                Text("Ready. Every case is heard on this iPhone.")
                     .font(TypeScale.body).foregroundStyle(Color.gkInk)
             }
 

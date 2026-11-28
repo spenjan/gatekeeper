@@ -30,7 +30,7 @@ enum Court {
             return .cooldown(until: until)
         }
         if Rules.wordCount(words) < Rules.minimumWords {
-            return deny(c, words: words, reason: "That\u{2019}s too short to judge.",
+            return deny(c, words: words, reason: "That\u{2019}s too short to weigh.",
                         coaching: "Say what you need to do and why it can\u{2019}t wait.")
         }
         if !c.practice, Rules.isRepeat(words, key: c.key, rulings: rulings, now: now) {
@@ -90,7 +90,7 @@ enum Court {
             return .cooldown(until: until)
         }
         if Rules.wordCount(words) < Rules.minimumWords {
-            return deny(c, words: words, reason: "That\u{2019}s too short to judge.",
+            return deny(c, words: words, reason: "That\u{2019}s too short to weigh.",
                         coaching: "Say what changed and why the gate no longer fits.")
         }
         if Rules.isRepeat(words, key: gateKey, rulings: rulings, now: now) {

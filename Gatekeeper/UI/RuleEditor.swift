@@ -42,12 +42,12 @@ struct RuleEditor: View {
                         .slip()
                     Text(tooLong
                          ? "Keep it under \(Rules.customRuleLength) characters."
-                         : "The judge applies it on top of the built-in rules. It can only make the judge stricter.")
+                         : "The Gatekeeper applies it on top of the built-in rules. It can only make it stricter.")
                         .font(TypeScale.footnote)
                         .foregroundStyle(tooLong ? Color.gkDenied : Color.gkInkSoft)
                         .wraps()
                     if existing != nil, model.onboarded, model.enabled {
-                        Text("Changing or deleting it takes a case the judge accepts, then 60 seconds.")
+                        Text("Changing or deleting it takes a case the Gatekeeper accepts, then 60 seconds.")
                             .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft).wraps()
                     }
                     Button(existing == nil ? "Add rule" : "Save") { save() }

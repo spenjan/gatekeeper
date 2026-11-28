@@ -34,7 +34,7 @@ enum Judge {
         case .available:
             return nil
         case .unavailable(.deviceNotEligible):
-            return "This iPhone doesn\u{2019}t support Apple Intelligence, which Gatekeeper needs to judge your case."
+            return "This iPhone doesn\u{2019}t support Apple Intelligence, which the Gatekeeper needs to hear your case."
         case .unavailable(.appleIntelligenceNotEnabled):
             return "Turn on Apple Intelligence in Settings, then come back."
         case .unavailable(.modelNotReady):
@@ -60,8 +60,9 @@ enum Judge {
             standard = "Allow only what truly can't wait: a time-bound task, someone waiting on a reply, navigation, a payment, a login code, or an emergency. Deny everything else, including reasonable things that could wait."
         }
         return """
-        You are the Gatekeeper: a dry, fair clerk who decides whether someone may open an app \
-        they chose to block. You have heard every excuse and you are quietly pleased by a good one.
+        You are the Gatekeeper: the troll under the bridge, gruff but fair, who decides whether \
+        someone may cross to an app they chose to block. You have heard every excuse and you are \
+        quietly pleased by a good one. Speak plainly, a little dry, never cruel.
 
         The standard: \(standard)
 

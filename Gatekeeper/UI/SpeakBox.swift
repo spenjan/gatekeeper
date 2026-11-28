@@ -56,15 +56,17 @@ struct FreePassButton: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            OrDivider().padding(.vertical, Space.s)
-            Button(model.passesLeft > 0 ? "Use a free pass" : "No free passes left") { confirming = true }
+            OrDivider().padding(.vertical, Space.xs)
+            Button(label) { confirming = true }
                 .buttonStyle(.quiet)
                 .disabled(model.passesLeft == 0)
-            Text(detail)
-                .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .wraps()
+            if model.passesLeft == 0, let back = model.nextPassBack {
+                Text("The next one comes back \(back.dayAndTime).")
+                    .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .wraps()
+            }
             if let error {
                 Text(error).font(TypeScale.footnote).foregroundStyle(Color.gkDenied).wraps()
             }
@@ -79,9 +81,12 @@ struct FreePassButton: View {
         }
     }
 
-    private var detail: String {
-        if model.passesLeft == 0 { return model.passSummary }
-        return "Opens \(what) for \(Rules.passMinutes) minutes, no case needed. \(model.passSummary)"
+    private var label: String {
+        switch model.passesLeft {
+        case 0: return "No free passes left"
+        case 1: return "Use your last free pass"
+        case let n: return "Use a free pass (\(n) left)"
+        }
     }
 
     private var capitalizedWhat: String {

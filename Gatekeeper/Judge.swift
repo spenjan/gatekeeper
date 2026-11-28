@@ -84,6 +84,10 @@ enum Judge {
     static func ask(words: String, appName: String?, appeal: Appeal?, strictness: Strictness,
                     now: Date = .now) async throws -> GateVerdict {
         if let problem = availabilityProblem { throw JudgeError.modelUnavailable(problem) }
+        // A typed banner reply could contain the prompt's own quote fence and try to close it.
+        func fenced(_ s: String) -> String { s.replacingOccurrences(of: "\"\"\"", with: "\"") }
+        let words = fenced(words)
+        let appeal = appeal.map { Appeal(words: fenced($0.words), reason: $0.reason) }
         let session = LanguageModelSession(instructions: instructions(strictness))
         var prompt = """
         App: \(appName ?? "an app the user chose to block")

@@ -36,8 +36,8 @@ enum PleadNotifications {
     static func postQuestion(token: ApplicationToken?, key: String, appName: String?,
                              completion: (() -> Void)? = nil) {
         let content = base(key: key, token: token, appName: appName)
-        content.title = "Make your case for \(appName ?? "this app")"
-        content.body = "Tap to open Gatekeeper, then say or type why you need it."
+        content.title = "Ask to open \(appName ?? "this app")"
+        content.body = "Tap, then say or type why you need it."
         content.categoryIdentifier = askCategory
         content.sound = Sound.knock.notificationSound
         add(content, key: key, completion: completion)
@@ -80,7 +80,7 @@ enum PleadNotifications {
     static func postCooldown(key: String, appName: String?, until: Date) {
         let content = UNMutableNotificationContent()
         content.title = "Take 5"
-        content.body = "Three denials in a row. You can make your case for \(appName ?? "this app") again at \(until.clockTime)."
+        content.body = "Three denials in a row. You can ask for \(appName ?? "this app") again at \(until.clockTime)."
         content.sound = Sound.denied.notificationSound
         attach(.wait, to: content)
         content.threadIdentifier = key

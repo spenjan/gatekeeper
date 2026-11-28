@@ -1,7 +1,7 @@
 import Foundation
 import ManagedSettings
 
-/// The shield's buttons. iOS doesn't let a shield open another app, so "Make your case"
+/// The shield's buttons. iOS doesn't let a shield open another app, so "Ask to open"
 /// posts one notification that opens Gatekeeper's case screen when tapped, and closes the
 /// blocked app. "Never mind" closes it and counts as walking away.
 final class ShieldActionExtension: ShieldActionDelegate {

@@ -223,7 +223,7 @@ struct AppRow: View {
             Text("\(pass ? "Free pass" : "Open") \u{00B7} \(Text(until, style: .timer)) left")
                 .foregroundStyle(Color.gkGranted)
         case .waiting(let until):
-            Text("Make your case again at \(until.clockTime)").foregroundStyle(Color.gkWaiting)
+            Text("Ask again at \(until.clockTime)").foregroundStyle(Color.gkWaiting)
         case .gated, .gateOff:
             TimelineView(.periodic(from: .now, by: 15)) { context in
                 Text("\(BlockedTime.seconds(for: app.key, at: context.date).tally) kept off")

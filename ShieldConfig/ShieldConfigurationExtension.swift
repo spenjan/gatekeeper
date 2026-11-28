@@ -28,14 +28,14 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         let name = display ?? "This app"
         guard let token = application.token, let key = SharedState.key(for: token) else {
             return shield(.gated, title: "\(name) is behind the gate",
-                          subtitle: "Open Gatekeeper to make your case.", primary: nil)
+                          subtitle: "Open Gatekeeper to ask for it.", primary: nil)
         }
         if let display { SharedState.setAppName(display, for: token) }
 
         let now = Date.now
         if let until = Rules.cooldownEnds(for: key, rulings: SharedState.rulings, now: now) {
             return shield(.wait, title: "Take 5",
-                          subtitle: "You can make your case again at \(until.clockTime).", primary: nil)
+                          subtitle: "You can ask again at \(until.clockTime).", primary: nil)
         }
         if let last = SharedState.lastRuling(for: key), last.outcome == .denied,
            now.timeIntervalSince(last.at) < 600 {
@@ -43,12 +43,12 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         }
         if let expired = SharedState.expiredAt(key), now.timeIntervalSince(expired) < 600 {
             return shield(.timesUp, title: "Time\u{2019}s up",
-                          subtitle: "Your time on \(name) ended. Need more? Make a new case.",
-                          primary: "Make your case")
+                          subtitle: "Your time on \(name) ended. Need more? Ask again.",
+                          primary: "Ask to open")
         }
         return shield(.gated, title: "\(name) is behind the gate",
-                      subtitle: "Make your case in Gatekeeper. Say or type why you need it.",
-                      primary: "Make your case")
+                      subtitle: "Tell Gatekeeper why you need it. If the judge agrees, it opens for a while.",
+                      primary: "Ask to open")
     }
 
     /// The shield draws outside the app, where dynamic colours don't always resolve to

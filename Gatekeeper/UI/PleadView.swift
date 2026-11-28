@@ -71,7 +71,7 @@ struct PleadView: View {
             SpeakBox(recorder: recorder)
 
             Spacer(minLength: 0)
-            Button("Make your case") { submit() }
+            Button("Ask the judge") { submit() }
                 .buttonStyle(.ink)
                 .disabled(!recorder.hasWords)
             passInstead
@@ -126,7 +126,7 @@ struct PleadView: View {
                 Text(coaching).font(TypeScale.body).foregroundStyle(Color.gkInkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 if let until {
-                    Text("Three denials in a row. You can make your case again at \(until.clockTime).")
+                    Text("Three denials in a row. You can ask again at \(until.clockTime).")
                         .font(TypeScale.callout).foregroundStyle(Color.gkWaiting)
                 }
                 Spacer(minLength: 0)
@@ -146,7 +146,7 @@ struct PleadView: View {
             VStack(alignment: .leading, spacing: Space.l) {
                 StampView(stamp: .wait, width: 220).frame(maxWidth: .infinity)
                 Headline("Take 5", size: 30)
-                Text("You can make your case for \(name ?? "this app") again at \(until.clockTime).")
+                Text("You can ask for \(name ?? "this app") again at \(until.clockTime).")
                     .font(TypeScale.body).foregroundStyle(Color.gkInk).wraps()
                 Spacer(minLength: 0)
                 passInstead

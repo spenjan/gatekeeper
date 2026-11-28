@@ -85,13 +85,16 @@ struct AppDetailView: View {
             }
         case .waiting(let until):
             VStack(alignment: .leading, spacing: Space.s) {
-                Text("Three denials in a row. You can make your case again at \(until.clockTime).")
+                Text("Three denials in a row. You can ask again at \(until.clockTime).")
                     .font(TypeScale.callout).foregroundStyle(Color.gkWaiting).wraps()
                 pass
             }
         case .gated:
             VStack(alignment: .leading, spacing: Space.s) {
-                Button("Make your case") { plead() }.buttonStyle(.ink)
+                Button("Ask to open \(app.knownName ?? "it")") { plead() }.buttonStyle(.ink)
+                Text("Tell the judge why you need it. If it agrees, \(app.knownName ?? "the app") opens for 15 to 60 minutes.")
+                    .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity).wraps()
                 pass
             }
         case .gateOff:

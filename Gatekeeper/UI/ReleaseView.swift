@@ -103,13 +103,12 @@ struct ReleaseView: View {
                 .buttonStyle(.ink)
             } else {
                 SpeakBox(recorder: recorder)
-                Button("Make your case") { submit() }
+                Button("Ask the judge") { submit() }
                     .buttonStyle(.ink)
                     .disabled(!recorder.hasWords)
             }
 
             if release.isTurnOff {
-                DashedRule()
                 FreePassButton(what: "everything") {
                     try model.usePassForEverything()
                     close()
@@ -175,7 +174,7 @@ struct ReleaseView: View {
                 Text(reason).font(TypeScale.body.weight(.semibold)).foregroundStyle(Color.gkInk).wraps()
                 Text(coaching).font(TypeScale.body).foregroundStyle(Color.gkInkSoft).wraps()
                 if let until {
-                    Text("Three denials in a row. You can make your case again at \(until.clockTime).")
+                    Text("Three denials in a row. You can ask again at \(until.clockTime).")
                         .font(TypeScale.callout).foregroundStyle(Color.gkWaiting).wraps()
                 } else {
                     Button("Appeal") {
@@ -192,7 +191,7 @@ struct ReleaseView: View {
             VStack(alignment: .leading, spacing: Space.l) {
                 StampView(stamp: .wait, width: 220).frame(maxWidth: .infinity)
                 Headline("Take 5", size: 30)
-                Text("You can make your case again at \(until.clockTime).")
+                Text("You can ask again at \(until.clockTime).")
                     .font(TypeScale.body).foregroundStyle(Color.gkInk).wraps()
                 passInstead
                 Button("OK") { close() }.buttonStyle(.ink)

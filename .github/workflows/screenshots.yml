@@ -1,5 +1,7 @@
 # App Store screenshots from the real app on a 6.9" simulator, light and dark.
-# Actions -> "Screenshots" -> Run workflow. The images arrive as the run's "screenshots" artifact.
+# Actions -> "Screenshots" -> Run workflow. The images arrive as the run's "screenshots" artifact,
+# and are also committed to the `screenshots` branch (one folder per run) so tools without
+# artifact access can fetch them with git.
 #
 # Screenshot mode (Gatekeeper/Screenshots.swift, Debug builds only) fills the app with
 # stand-in apps and rulings, because Screen Time can't hand real apps to a simulator.
@@ -7,6 +9,9 @@ name: Screenshots
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   shots:
@@ -69,3 +74,17 @@ jobs:
         with:
           name: screenshots
           path: shots/
+
+      - name: Commit to the screenshots branch
+        run: |
+          DIR="runs/$(date -u +%Y%m%d-%H%M)-${GITHUB_SHA::7}"
+          git fetch origin screenshots:screenshots 2>/dev/null || true
+          git worktree add -f "$RUNNER_TEMP/shots" screenshots 2>/dev/null \
+            || { git worktree add --detach "$RUNNER_TEMP/shots" && git -C "$RUNNER_TEMP/shots" checkout --orphan screenshots && git -C "$RUNNER_TEMP/shots" rm -rfq .; }
+          mkdir -p "$RUNNER_TEMP/shots/$DIR"
+          cp shots/*.png "$RUNNER_TEMP/shots/$DIR/"
+          cd "$RUNNER_TEMP/shots"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Screenshots $DIR" && git push -q origin screenshots
+          echo "Screenshots: branch screenshots, $DIR" >> "$GITHUB_STEP_SUMMARY"

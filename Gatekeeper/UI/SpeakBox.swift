@@ -56,6 +56,7 @@ struct FreePassButton: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
+            OrDivider().padding(.vertical, Space.s)
             Button(model.passesLeft > 0 ? "Use a free pass" : "No free passes left") { confirming = true }
                 .buttonStyle(.quiet)
                 .disabled(model.passesLeft == 0)

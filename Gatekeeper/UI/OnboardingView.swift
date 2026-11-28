@@ -95,7 +95,7 @@ struct OnboardingView: View {
 
         case .notifications:
             Headline("One tap from a blocked app to your case.")
-            Text("When you tap Make your case on a blocked app, a notification appears. Tap it and Gatekeeper opens, ready to listen. Notifications also warn you before your time runs out.")
+            Text("When you tap Ask to open on a blocked app, a notification appears. Tap it and Gatekeeper opens, ready to listen. Notifications also warn you before your time runs out.")
                 .font(TypeScale.body).foregroundStyle(Color.gkInkSoft).wraps()
             Text("If you use Focus modes, allow Gatekeeper through them.")
                 .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
@@ -112,7 +112,7 @@ struct OnboardingView: View {
             Headline("Here\u{2019}s how it goes.")
             VStack(alignment: .leading, spacing: Space.m) {
                 stepRow(1, "Open a blocked app. Gatekeeper covers it.")
-                stepRow(2, "Tap Make your case, then tap the notification.")
+                stepRow(2, "Tap Ask to open, then tap the notification.")
                 stepRow(3, "Say or type why you need it. The ruling comes right away.")
             }
             .slip()

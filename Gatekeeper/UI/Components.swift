@@ -163,6 +163,23 @@ struct StatusTag: View {
     }
 }
 
+/// "— or —" between two ways to do the same thing.
+struct OrDivider: View {
+    var body: some View {
+        HStack(spacing: Space.m) {
+            Rectangle().fill(Color.gkRule).frame(height: 1)
+            Text("or")
+                .font(TypeScale.label)
+                .textCase(.uppercase)
+                .tracking(1.4)
+                .foregroundStyle(Color.gkInkSoft)
+                .fixedSize()
+            Rectangle().fill(Color.gkRule).frame(height: 1)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// The one way to dismiss a sheet: the system close button (an X), top left.
 struct CloseButton: ToolbarContent {
     var disabled = false

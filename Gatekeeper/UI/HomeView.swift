@@ -2,7 +2,8 @@ import FamilyControls
 import ManagedSettings
 import SwiftUI
 
-/// Today's record, then every gated app with its state.
+/// Home: where the gate stands, today in three numbers, and the apps behind it.
+/// Each app is one line; everything else about it is a tap away.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var picking = false
@@ -14,17 +15,17 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.xl) {
-                    GateControl()
-                    record
+                VStack(alignment: .leading, spacing: Space.xxl) {
+                    GateHero()
                     if !Screenshots.active, let problem = Judge.availabilityProblem {
                         Text(problem)
                             .font(TypeScale.callout)
                             .foregroundStyle(Color.gkDenied)
+                            .wraps()
                             .slip(padding: Space.m)
                     }
+                    record
                     apps
-                    footer
                 }
                 .padding(.horizontal, Space.xl)
                 .padding(.vertical, Space.l)
@@ -46,6 +47,7 @@ struct HomeView: View {
                 switch sheet {
                 case .reasons(let apps): ReasonsView(apps: apps)
                 case .release(let release): ReleaseView(release: release)
+                case .app(let app): AppDetailView(app: app)
                 }
             }
             .familyActivityPicker(isPresented: $picking, selection: $draft)
@@ -55,7 +57,7 @@ struct HomeView: View {
         }
     }
 
-    // MARK: Today
+    // MARK: Record
 
     private var record: some View {
         let r = model.record(for: period)
@@ -74,26 +76,29 @@ struct HomeView: View {
                 .contentShape(.rect)
             }
             .accessibilityLabel("Showing \(period.rawValue)")
-            VStack(alignment: .leading, spacing: 0) {
-                recordLine(r.granted, "granted", .gkGranted)
-                recordLine(r.denied, "denied", .gkDenied)
-                recordLine(r.walkedAway, "walked away", .gkInk)
+            HStack(alignment: .top, spacing: Space.m) {
+                tally(r.walkedAway, "Walked away", .gkInk)
+                tally(r.granted, "Granted", .gkGranted)
+                tally(r.denied, "Denied", .gkDenied)
             }
         }
     }
 
-    private func recordLine(_ n: Int, _ word: String, _ color: Color) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+    private func tally(_ n: Int, _ word: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
             Text("\(n)")
                 .font(TypeScale.display(40))
                 .monospacedDigit()
                 .foregroundStyle(n > 0 ? color : Color.gkInkSoft)
             Text(word)
-                .font(TypeScale.display(40))
+                .font(TypeScale.label)
                 .textCase(.uppercase)
-                .foregroundStyle(Color.gkInk)
+                .tracking(1)
+                .foregroundStyle(Color.gkInkSoft)
                 .wraps()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Apps
@@ -126,102 +131,90 @@ struct HomeView: View {
             }
             .slip(padding: Space.m)
             if !model.selection.categoryTokens.isEmpty || !model.selection.webDomainTokens.isEmpty {
-                Text("Some picks are whole categories or websites. Those stay blocked and can\u{2019}t be argued open. Pick apps one by one to make a case for them.")
+                Text("Whole categories and websites stay blocked. Pick apps one by one to make a case for them.")
                     .font(TypeScale.footnote)
                     .foregroundStyle(Color.gkInkSoft)
+                    .wraps()
             }
+            Text("Your words and every ruling stay on this iPhone.")
+                .font(TypeScale.footnote)
+                .foregroundStyle(Color.gkInkSoft)
+                .wraps()
+                .padding(.top, Space.s)
         }
-    }
-
-    private var footer: some View {
-        Text("Your words and every ruling stay on this iPhone.")
-            .font(TypeScale.footnote)
-            .foregroundStyle(Color.gkInkSoft)
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// One gated app: icon and name from Screen Time, its state, and what you can do.
+/// What one app is doing right now, in a word or two.
+enum AppStatus: Equatable {
+    case open(until: Date, pass: Bool)
+    case waiting(until: Date)
+    case gated
+    case gateOff
+
+    @MainActor static func of(_ app: GatedApp, model: AppModel) -> AppStatus {
+        guard model.enabled else { return .gateOff }
+        if let pass = model.livePass { return .open(until: pass.expires, pass: true) }
+        if let grant = app.token.flatMap({ model.grant(for: $0) }) {
+            return .open(until: grant.expires, pass: grant.reason == Court.passReason)
+        }
+        if let until = Rules.cooldownEnds(for: app.key, rulings: model.rulings) { return .waiting(until: until) }
+        return .gated
+    }
+}
+
+/// One gated app: icon, name, and one line of status. Tap for everything else.
 struct AppRow: View {
     let app: GatedApp
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let key = app.key
-        let grant = app.token.flatMap { model.grant(for: $0) }
-        let pass = model.enabled ? model.livePass : nil
-        let cooldown = Rules.cooldownEnds(for: key, rulings: model.rulings)
-        let last = model.rulings.last { $0.appKey == key && $0.outcome != .walkedAway }
-        let reason = model.blockReason(for: key)
-
-        HStack(spacing: Space.m) {
-            AppIcon(app: app, side: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                AppName(app: app)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.gkInk)
-                    .wraps()
-                KeptOff(appKey: key)
-                Group {
-                    if let pass {
-                        Text("Free pass \u{00B7} \(Text(pass.expires, style: .timer)) left")
-                    } else if let grant, grant.reason == Court.passReason {
-                        Text("Free pass \u{00B7} \(Text(grant.expires, style: .timer)) left")
-                    } else if let grant {
-                        Text("Open \u{00B7} \(Text(grant.expires, style: .timer)) left")
-                    } else if let cooldown {
-                        Text("Again at \(cooldown.clockTime)")
-                    } else if let last {
-                        Text("\(last.outcome.label) \(last.at.formatted(.relative(presentation: .named)))")
-                    } else {
-                        Text("Gated")
-                    }
+        let status = AppStatus.of(app, model: model)
+        Button { model.showApp(app) } label: {
+            HStack(spacing: Space.m) {
+                AppIcon(app: app, side: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    AppName(app: app)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color.gkInk)
+                        .multilineTextAlignment(.leading)
+                        .wraps()
+                    line(status)
+                        .font(TypeScale.wordsSmall)
+                        .monospacedDigit()
+                        .multilineTextAlignment(.leading)
+                        .wraps()
                 }
-                .font(TypeScale.wordsSmall)
-                .foregroundStyle(Color.gkInkSoft)
-                .monospacedDigit()
-                .wraps()
-                Button { model.editReason(for: app) } label: {
-                    if let reason {
-                        Text("\u{201C}\(reason)\u{201D}")
-                            .font(TypeScale.wordsSmall)
-                            .foregroundStyle(Color.gkInk)
-                            .multilineTextAlignment(.leading)
-                            .wraps()
-                    } else {
-                        Text("Say why you blocked it")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color.gkInkSoft)
-                            .underline()
-                            .wraps()
-                    }
+                Spacer(minLength: Space.s)
+                switch status {
+                case .open: StatusTag(text: "OPEN", color: .gkGranted)
+                case .waiting: StatusTag(text: "WAIT", color: .gkWaiting)
+                default: EmptyView()
                 }
-                .buttonStyle(.plain)
-                .disabled(app.token == nil)
-                .accessibilityLabel(reason.map { "Why you blocked it: \($0)" } ?? "Say why you blocked it")
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.gkInkSoft)
             }
-            Spacer(minLength: Space.s)
-            if pass != nil {
-                StatusTag(text: "OPEN", color: .gkGranted)
-            } else if let grant {
-                Menu {
-                    Button("Lock now", role: .destructive) { model.relock(grant) }
-                } label: {
-                    StatusTag(text: "OPEN", color: .gkGranted)
-                }
-            } else if cooldown != nil {
-                StatusTag(text: "WAIT", color: .gkWaiting)
-            } else {
-                Button("Make your case") { model.plead(for: app) }
-                    .font(.system(size: 13, weight: .heavy).width(.condensed))
-                    .textCase(.uppercase)
-                    .foregroundStyle(Color.gkInk)
-                    .multilineTextAlignment(.trailing)
-                    .wraps()
-                    .disabled(!model.enabled)
+            .padding(.vertical, Space.s)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private func line(_ status: AppStatus) -> some View {
+        switch status {
+        case .open(let until, let pass):
+            Text("\(pass ? "Free pass" : "Open") \u{00B7} \(Text(until, style: .timer)) left")
+                .foregroundStyle(Color.gkGranted)
+        case .waiting(let until):
+            Text("Make your case again at \(until.clockTime)").foregroundStyle(Color.gkWaiting)
+        case .gated, .gateOff:
+            TimelineView(.periodic(from: .now, by: 15)) { context in
+                Text("\(BlockedTime.seconds(for: app.key, at: context.date).tally) kept off")
+                    .foregroundStyle(Color.gkInkSoft)
+                    .contentTransition(.numericText())
             }
         }
-        .padding(.vertical, Space.s)
     }
 }
 
@@ -243,57 +236,109 @@ struct KeptOff: View {
     }
 }
 
-/// The gate's master switch. Turning it on is instant; turning it off counts
-/// down for 60 seconds first, so it's never an impulse. Taking apps out and
-/// softening the judge wait the same way.
-struct GateControl: View {
+/// The gate, front and centre: a stamp that says where it stands, then one thing to do.
+/// Turning it off is instant to start but takes a case; free passes live in that case.
+struct GateHero: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         Group {
             if model.loosening != nil {
                 LooseningCountdown()
-            } else if model.enabled, let pass = model.livePass {
-                HStack(spacing: Space.m) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Everything is open")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Color.gkInk)
-                            .wraps()
-                        Text("Free pass \u{00B7} \(Text(pass.expires, style: .timer)) left")
-                            .font(TypeScale.footnote)
-                            .monospacedDigit()
-                            .foregroundStyle(Color.gkInkSoft)
-                            .wraps()
-                    }
-                    Spacer()
-                    Button("Lock now") { model.endEverythingPass() }
-                        .font(.system(size: 13, weight: .heavy).width(.condensed))
-                        .textCase(.uppercase)
-                        .foregroundStyle(Color.gkInk)
-                }
+            } else if !model.enabled {
+                off
+            } else if let pass = model.livePass {
+                open(pass)
             } else {
-                Toggle(isOn: Binding(
-                    get: { model.enabled },
-                    set: { on in on ? model.setEnabled(true) : model.requestTurnOff() }
-                )) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(model.enabled ? "The gate is on" : "The gate is off")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Color.gkInk)
-                            .wraps()
-                        Text(model.enabled
-                             ? "Turning it off takes a good reason. \(model.passSummary)"
-                             : "Your apps open freely.")
-                            .font(TypeScale.footnote)
-                            .foregroundStyle(Color.gkInkSoft)
-                            .wraps()
-                    }
-                }
-                .tint(Color.gkGranted)
+                on
             }
         }
-        .slip(padding: Space.m)
+        .slip(padding: Space.l)
+    }
+
+    private var on: some View {
+        let count = model.gatedApps.count
+        return VStack(alignment: .leading, spacing: Space.m) {
+            HStack(alignment: .center) {
+                StampView(stamp: .gated, width: 150)
+                    .padding(.leading, -Space.s)
+                Spacer(minLength: Space.s)
+                Button("Turn off") { model.requestTurnOff() }
+                    .font(.system(size: 13, weight: .heavy).width(.condensed))
+                    .textCase(.uppercase)
+                    .tracking(1)
+                    .foregroundStyle(Color.gkInk)
+                    .padding(.horizontal, Space.m)
+                    .padding(.vertical, Space.s)
+                    .overlay(RoundedRectangle(cornerRadius: Space.buttonRadius).strokeBorder(Color.gkRule, lineWidth: 1))
+            }
+            Text(count == 1 ? "1 app is behind the gate." : "\(count) apps are behind the gate.")
+                .font(TypeScale.body)
+                .foregroundStyle(Color.gkInk)
+                .wraps()
+            PassPips()
+        }
+    }
+
+    private var off: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            Headline("The gate is off", size: 30)
+            Text("Your apps open freely.")
+                .font(TypeScale.callout)
+                .foregroundStyle(Color.gkInkSoft)
+                .wraps()
+            Button("Turn it on") { model.setEnabled(true) }
+                .buttonStyle(InkButtonStyle(color: .gkGranted))
+        }
+    }
+
+    private func open(_ pass: EverythingPass) -> some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            HStack(alignment: .center) {
+                StampView(stamp: .granted, width: 150)
+                    .padding(.leading, -Space.s)
+                Spacer(minLength: Space.s)
+                Button("Lock now") { model.endEverythingPass() }
+                    .font(.system(size: 13, weight: .heavy).width(.condensed))
+                    .textCase(.uppercase)
+                    .tracking(1)
+                    .foregroundStyle(Color.gkInk)
+                    .padding(.horizontal, Space.m)
+                    .padding(.vertical, Space.s)
+                    .overlay(RoundedRectangle(cornerRadius: Space.buttonRadius).strokeBorder(Color.gkRule, lineWidth: 1))
+            }
+            Text("Everything is open on a free pass \u{00B7} \(Text(pass.expires, style: .timer)) left")
+                .font(TypeScale.body)
+                .monospacedDigit()
+                .foregroundStyle(Color.gkInk)
+                .wraps()
+            PassPips()
+        }
+    }
+}
+
+/// Free passes as three small marks: filled ones are left, hollow ones are used.
+struct PassPips: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let left = model.passesLeft
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+            HStack(spacing: 5) {
+                ForEach(0..<Rules.passesPerWindow, id: \.self) { i in
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(i < left ? Color.gkInk : Color.clear)
+                        .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.gkInk, lineWidth: 1.5))
+                        .frame(width: 12, height: 12)
+                }
+            }
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+            Text(model.passSummary)
+                .font(TypeScale.footnote)
+                .foregroundStyle(Color.gkInkSoft)
+                .wraps()
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

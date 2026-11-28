@@ -58,6 +58,11 @@ jobs:
           APP=build/dd/Build/Products/Debug-iphonesimulator/Gatekeeper.app
           BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
           mkdir -p shots
+          # A freshly booted simulator posts system banners ("Ready for Apple Intelligence")
+          # for the first minute or so. Let them come and go before shooting anything.
+          xcrun simctl launch "$UDID" "$BUNDLE" -GKScene home >/dev/null
+          sleep 60
+          xcrun simctl terminate "$UDID" "$BUNDLE" || true
           for look in light dark; do
             xcrun simctl ui "$UDID" appearance "$look"
             n=1

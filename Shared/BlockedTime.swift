@@ -61,13 +61,12 @@ enum BlockedTime {
 }
 
 extension TimeInterval {
-    /// "45s", "12m 09s", "4h 12m 09s", "3d 4h 12m".
+    /// "0m", "12m", "4h 12m", "3d 4h 12m".
     var tally: String {
         let s = Int(self)
-        let d = s / 86_400, h = (s % 86_400) / 3600, m = (s % 3600) / 60, sec = s % 60
-        if d > 0 { return "\(d)d \(h)h \(String(format: "%02d", m))m" }
-        if h > 0 { return "\(h)h \(String(format: "%02d", m))m \(String(format: "%02d", sec))s" }
-        if m > 0 { return "\(m)m \(String(format: "%02d", sec))s" }
-        return "\(sec)s"
+        let d = s / 86_400, h = (s % 86_400) / 3600, m = (s % 3600) / 60
+        if d > 0 { return "\(d)d \(h)h \(m)m" }
+        if h > 0 { return "\(h)h \(m)m" }
+        return "\(m)m"
     }
 }

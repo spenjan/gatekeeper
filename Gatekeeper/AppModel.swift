@@ -119,10 +119,26 @@ final class AppModel {
 
     struct Record { var granted = 0, denied = 0, walkedAway = 0 }
 
-    var today: Record {
-        let start = Calendar.current.startOfDay(for: .now)
+    enum Period: String, CaseIterable, Identifiable {
+        case today = "Today", yesterday = "Yesterday", week = "Last 7 days", month = "Last 30 days"
+        var id: Self { self }
+
+        func range(now: Date = .now, calendar: Calendar = .current) -> Range<Date> {
+            let startOfToday = calendar.startOfDay(for: now)
+            let far = Date.distantFuture
+            switch self {
+            case .today: return startOfToday..<far
+            case .yesterday: return calendar.date(byAdding: .day, value: -1, to: startOfToday)!..<startOfToday
+            case .week: return calendar.date(byAdding: .day, value: -6, to: startOfToday)!..<far
+            case .month: return calendar.date(byAdding: .day, value: -29, to: startOfToday)!..<far
+            }
+        }
+    }
+
+    func record(for period: Period) -> Record {
+        let range = period.range()
         var r = Record()
-        for ruling in rulings where ruling.at >= start {
+        for ruling in rulings where range.contains(ruling.at) {
             switch ruling.outcome {
             case .granted: r.granted += 1
             case .denied: r.denied += 1

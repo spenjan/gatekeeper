@@ -9,22 +9,18 @@ struct HomeView: View {
     @State private var draft = FamilyActivitySelection()
     @State private var showSettings = false
     @State private var showRulings = false
+    @AppStorage("homePeriod") private var period: AppModel.Period = .today
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.xl) {
+                    GateControl()
                     record
                     if let problem = Judge.availabilityProblem {
                         Text(problem)
                             .font(TypeScale.callout)
                             .foregroundStyle(Color.gkDenied)
-                            .slip(padding: Space.m)
-                    }
-                    if !model.enabled {
-                        Text("The gate is off. Your apps open freely until you turn it back on in Settings.")
-                            .font(TypeScale.callout)
-                            .foregroundStyle(Color.gkInk)
                             .slip(padding: Space.m)
                     }
                     apps
@@ -36,9 +32,8 @@ struct HomeView: View {
             .paperBackground()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { showRulings = true } label: {
-                        Text("Rulings").font(.system(size: 15, weight: .semibold))
-                    }
+                    Button { showRulings = true } label: { Image(systemName: "list.bullet.rectangle.portrait") }
+                        .accessibilityLabel("Rulings")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showSettings = true } label: { Image(systemName: "gearshape") }
@@ -57,16 +52,28 @@ struct HomeView: View {
     // MARK: Today
 
     private var record: some View {
-        let r = model.today
+        let r = model.record(for: period)
         return VStack(alignment: .leading, spacing: Space.s) {
-            GroupLabel("Today")
+            Menu {
+                Picker("Period", selection: $period) {
+                    ForEach(AppModel.Period.allCases) { Text($0.rawValue).tag($0) }
+                }
+            } label: {
+                HStack(spacing: Space.xs) {
+                    GroupLabel(period.rawValue)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .heavy))
+                        .foregroundStyle(Color.gkInkSoft)
+                }
+                .contentShape(.rect)
+            }
+            .accessibilityLabel("Showing \(period.rawValue)")
             VStack(alignment: .leading, spacing: 0) {
                 recordLine(r.granted, "granted", .gkGranted)
                 recordLine(r.denied, "denied", .gkDenied)
                 recordLine(r.walkedAway, "walked away", .gkInk)
             }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func recordLine(_ n: Int, _ word: String, _ color: Color) -> some View {
@@ -186,7 +193,7 @@ struct KeptOff: View {
     let appKey: String
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.periodic(from: .now, by: 15)) { context in
             let seconds = BlockedTime.seconds(for: appKey, at: context.date)
             Text("\(seconds.tally) kept off")
                 .font(TypeScale.wordsSmall.weight(.bold))
@@ -195,5 +202,50 @@ struct KeptOff: View {
                 .contentTransition(.numericText())
         }
         .accessibilityLabel("Kept off for \(Duration.seconds(BlockedTime.seconds(for: appKey)).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide)))")
+    }
+}
+
+/// The gate's master switch. Turning it on is instant; turning it off counts
+/// down for 60 seconds first, so it's never an impulse.
+struct GateControl: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Group {
+            if let at = model.turningOffAt, model.enabled {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    HStack(spacing: Space.m) {
+                        Text("Gate off in \(max(0, Int(at.timeIntervalSince(context.date).rounded())))s")
+                            .font(.system(size: 16, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.gkInk)
+                        Spacer()
+                        Button("Keep it on") { model.cancelTurnOff() }
+                            .font(.system(size: 13, weight: .heavy).width(.condensed))
+                            .textCase(.uppercase)
+                            .foregroundStyle(Color.gkInk)
+                    }
+                    .onChange(of: context.date) { _, now in
+                        if now >= at { model.setEnabled(false) }
+                    }
+                }
+            } else {
+                Toggle(isOn: Binding(
+                    get: { model.enabled },
+                    set: { on in on ? model.setEnabled(true) : model.requestTurnOff() }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.enabled ? "The gate is on" : "The gate is off")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Color.gkInk)
+                        Text(model.enabled ? "Turning it off takes 60 seconds." : "Your apps open freely.")
+                            .font(TypeScale.footnote)
+                            .foregroundStyle(Color.gkInkSoft)
+                    }
+                }
+                .tint(Color.gkInk)
+            }
+        }
+        .slip(padding: Space.m)
     }
 }

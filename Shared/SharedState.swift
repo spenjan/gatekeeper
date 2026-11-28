@@ -75,7 +75,7 @@ enum SharedState {
         static let onboarded = "onboarded"
     }
 
-    static let rulingLimit = 300
+    static let rulingLimit = 3000
 
     // MARK: Setup
 

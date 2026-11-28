@@ -36,11 +36,6 @@ struct SettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: Space.s) {
-                        GroupLabel("The gate")
-                        gateControl.slip(padding: Space.m)
-                    }
-
-                    VStack(alignment: .leading, spacing: Space.s) {
                         GroupLabel("House rules")
                         VStack(alignment: .leading, spacing: Space.s) {
                             rule("Cases need at least \(Rules.minimumWords) words.")
@@ -60,33 +55,6 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
-        }
-    }
-
-    @ViewBuilder private var gateControl: some View {
-        if !model.enabled {
-            VStack(alignment: .leading, spacing: Space.m) {
-                Text("The gate is off.").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.gkInk)
-                Button("Turn the gate on") { model.setEnabled(true) }.buttonStyle(.ink)
-            }
-        } else if let at = model.turningOffAt {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                VStack(alignment: .leading, spacing: Space.m) {
-                    Text("Turning off in \(max(0, Int(at.timeIntervalSince(context.date).rounded()))) seconds")
-                        .font(.system(size: 16, weight: .semibold)).monospacedDigit().foregroundStyle(Color.gkInk)
-                    Button("Keep the gate on") { model.cancelTurnOff() }.buttonStyle(.ink)
-                }
-                .onChange(of: context.date) { _, now in
-                    if now >= at { model.setEnabled(false) }
-                }
-            }
-        } else {
-            VStack(alignment: .leading, spacing: Space.m) {
-                Text("The gate is on.").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.gkInk)
-                Text("Turning it off takes 60 seconds, so it\u{2019}s never an impulse.")
-                    .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft)
-                Button("Turn the gate off") { model.requestTurnOff() }.buttonStyle(.quiet)
             }
         }
     }

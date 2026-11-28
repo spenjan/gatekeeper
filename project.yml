@@ -46,6 +46,7 @@ targets:
       - target: GatekeeperShieldConfig
       - target: GatekeeperShieldAction
       - target: GatekeeperMonitor
+      - target: GatekeeperReport
 
   # Draws the shield over a blocked app and posts the "Why do you need it?" banner.
   GatekeeperShieldConfig:
@@ -121,3 +122,26 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.monitor
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_MONITOR)
+
+  # Draws "Your top sites this week" from Screen Time. Sealed: it can't send anything back.
+  GatekeeperReport:
+    type: extensionkit-extension
+    platform: iOS
+    sources:
+      - ActivityReport
+      - Shared/Theme.swift
+      - Shared/PrivacyInfo.xcprivacy
+    info:
+      path: ActivityReport/Info.plist
+      properties:
+        CFBundleDisplayName: Gatekeeper Report
+        EXAppExtensionAttributes:
+          EXExtensionPointIdentifier: com.apple.deviceactivityui.report-extension
+    entitlements:
+      path: ActivityReport/ActivityReport.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.report
+        PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_REPORT)

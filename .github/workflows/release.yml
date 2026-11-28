@@ -110,6 +110,7 @@ jobs:
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" DEVELOPMENT_TEAM="$TEAM_ID" \
             GK_PROFILE_APP="$GK_PROFILE_APP" GK_PROFILE_SHIELDCONFIG="$GK_PROFILE_SHIELDCONFIG" \
             GK_PROFILE_SHIELDACTION="$GK_PROFILE_SHIELDACTION" GK_PROFILE_MONITOR="$GK_PROFILE_MONITOR" \
+            GK_PROFILE_REPORT="$GK_PROFILE_REPORT" \
             | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
           APP=build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app
           test -d "$APP" || { grep -B2 -A6 "error:" build/archive.log | head -150; tail -60 build/archive.log; exit 1; }

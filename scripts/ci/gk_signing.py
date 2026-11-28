@@ -47,6 +47,13 @@ TARGETS = {
     "SHIELDCONFIG": "com.spencerjanis.gatekeeper.shieldconfig",
     "SHIELDACTION": "com.spencerjanis.gatekeeper.shieldaction",
     "MONITOR": "com.spencerjanis.gatekeeper.monitor",
+    "REPORT": "com.spencerjanis.gatekeeper.report",
+}
+
+# Ids this script may register itself if missing, with the capabilities they need.
+# (The first four were registered by hand with the App Group as well.)
+CREATABLE = {
+    "com.spencerjanis.gatekeeper.report": ("Gatekeeper Report", ["FAMILY_CONTROLS"]),
 }
 
 
@@ -86,9 +93,29 @@ def find_bundle_id(identifier):
             caps = sorted(c["attributes"].get("capabilityType", "?") for c in res.get("included", [])
                           if c.get("type") == "bundleIdCapabilities")
             print(f"{identifier}: capabilities {', '.join(caps) or 'none'}")
+            for needed in CREATABLE.get(identifier, ("", []))[1]:
+                if needed not in caps:
+                    enable(item["id"], needed)
             return item["id"]
+    if identifier in CREATABLE:
+        name, caps = CREATABLE[identifier]
+        res = call("POST", "/bundleIds", {"data": {"type": "bundleIds", "attributes": {
+            "identifier": identifier, "name": name, "platform": "IOS"}}})
+        bid = res["data"]["id"]
+        print(f"Registered {identifier}")
+        for cap in caps:
+            enable(bid, cap)
+        return bid
     sys.exit(f"Bundle id {identifier} isn't registered. It was created by Xcode for the prototype; "
              "register it with Family Controls and App Groups at developer.apple.com.")
+
+
+def enable(bid, capability):
+    call("POST", "/bundleIdCapabilities", {"data": {
+        "type": "bundleIdCapabilities",
+        "attributes": {"capabilityType": capability},
+        "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}}}})
+    print(f"Enabled {capability}")
 
 
 def p12_bytes(key, cert, password):

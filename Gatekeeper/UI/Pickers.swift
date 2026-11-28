@@ -1,3 +1,4 @@
+import DeviceActivity
 import FamilyControls
 import SwiftUI
 
@@ -102,6 +103,7 @@ struct SitePickerSheet: View {
                         Text("That\u{2019}s \(Rules.siteLimit), as many as Safari can block by name.")
                             .font(TypeScale.footnote).foregroundStyle(Color.gkWaiting).wraps()
                     }
+                    if query.isEmpty, !Screenshots.active { topSites }
                     let yours = draft.filter { !Rules.popularSites.contains($0) && matches($0) }
                     if !yours.isEmpty { list("Yours", yours) }
                     let popular = Rules.popularSites.filter(matches)
@@ -123,6 +125,27 @@ struct SitePickerSheet: View {
                 }
             }
         }
+    }
+
+    /// Drawn by the report extension from Screen Time. The app can't read it, so it's
+    /// for looking: type or check what you see.
+    private var topSites: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            GroupLabel("Your top sites this week")
+            DeviceActivityReport(.topSites, filter: Self.lastWeek)
+                .frame(height: 5 * 44)
+                .clipShape(.rect(cornerRadius: Space.slipRadius))
+                .overlay(RoundedRectangle(cornerRadius: Space.slipRadius).stroke(Color.gkRule, lineWidth: 1))
+        }
+    }
+
+    private static var lastWeek: DeviceActivityFilter {
+        let now = Date.now
+        return DeviceActivityFilter(
+            segment: .daily(during: DateInterval(start: now.addingTimeInterval(-7 * 86_400), end: now)),
+            users: .all,
+            devices: .init([.iPhone])
+        )
     }
 
     private var field: some View {
@@ -201,4 +224,9 @@ struct SitePickerSheet: View {
     private func toggle(_ site: String) {
         if let i = draft.firstIndex(of: site) { draft.remove(at: i) } else if !full { draft.append(site) }
     }
+}
+
+extension DeviceActivityReport.Context {
+    /// Must match the report extension's context name.
+    static let topSites = Self("topSites")
 }

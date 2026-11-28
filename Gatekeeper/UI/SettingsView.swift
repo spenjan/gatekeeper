@@ -46,6 +46,17 @@ struct SettingsView: View {
                         }
                         .slip(padding: Space.m)
                     }
+
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        GroupLabel("About")
+                        VStack(alignment: .leading, spacing: Space.s) {
+                            Link("Privacy policy", destination: URL(string: "https://gatekeeper.spencerjanis.work/privacy")!)
+                            Link("Support", destination: URL(string: "https://gatekeeper.spencerjanis.work/support")!)
+                        }
+                        .font(TypeScale.callout)
+                        .foregroundStyle(Color.gkInk)
+                        .slip(padding: Space.m)
+                    }
                 }
                 .padding(.horizontal, Space.xl)
                 .padding(.vertical, Space.l)

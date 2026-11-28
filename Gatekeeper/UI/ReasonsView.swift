@@ -55,9 +55,7 @@ struct ReasonsView: View {
             }
             .paperBackground()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Not now") { finish() }.foregroundStyle(Color.gkInkSoft)
-                }
+                CloseButton { finish() }
             }
         }
         .task { _ = await recorder.requestPermissions() }

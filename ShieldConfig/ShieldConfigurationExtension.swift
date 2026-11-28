@@ -50,7 +50,7 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         if let last = SharedState.lastRuling(for: key), last.outcome == .denied,
            now.timeIntervalSince(last.at) < 600 {
             return shield(.denied, title: "Denied",
-                          subtitle: last.reason + "\nPull down the banner to appeal.", primary: "Appeal")
+                          subtitle: last.reason, primary: "Appeal")
         }
         if let expired = SharedState.expiredAt(key), now.timeIntervalSince(expired) < 600 {
             return shield(.timesUp, title: "Time\u{2019}s up",

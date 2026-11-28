@@ -13,8 +13,6 @@ enum Rules {
     static let cooldownLength: TimeInterval = 5 * 60
     /// A denied case repeated word for word within this time is denied again without asking the model.
     static let repeatWindow: TimeInterval = 30 * 60
-    /// Rulings must fit a banner.
-    static let maxReasonLength = 110
     /// Minutes before a grant ends that the warning arrives.
     static let warningMinutes = 2
 
@@ -56,16 +54,9 @@ enum Rules {
         return normalize(last.words) == normalize(words)
     }
 
-    /// Trims a ruling to fit a banner, at a sentence boundary when possible.
-    static func trim(_ reason: String) -> String {
-        let text = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard text.count > maxReasonLength else { return text }
-        let head = String(text.prefix(maxReasonLength))
-        if let end = head.lastIndex(where: { ".!?".contains($0) }), head.distance(from: head.startIndex, to: end) > 30 {
-            return String(head[...end])
-        }
-        let cut = head.lastIndex(of: " ") ?? head.endIndex
-        return String(head[..<cut]) + "\u{2026}"
+    /// Tidies a ruling for display. Never shortens it: the whole ruling always shows.
+    static func clean(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     private static func normalize(_ s: String) -> String {

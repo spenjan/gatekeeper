@@ -45,6 +45,7 @@ private struct RulingCard: View {
                 TheirWords(ruling.words)
                 Text(ruling.outcome == .granted ? "\(ruling.reason) \(ruling.minutes) min." : ruling.reason)
                     .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             StampView(stamp: ruling.outcome == .granted ? .granted : .denied, width: 84)

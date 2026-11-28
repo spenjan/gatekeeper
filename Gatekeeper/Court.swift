@@ -58,7 +58,7 @@ enum Court {
 
         if verdict.allow {
             let minutes = Rules.snap(verdict.minutes)
-            let reason = Rules.trim(verdict.reason)
+            let reason = Rules.clean(verdict.reason)
             if !c.practice, let token = c.token {
                 try grant(token, key: c.key, appName: c.appName, minutes: minutes, reason: reason, now: now)
                 SharedState.record(Ruling(appKey: c.key, appName: c.appName, words: words, outcome: .granted,
@@ -67,8 +67,8 @@ enum Court {
             return .granted(minutes: minutes, reason: reason)
         }
         let coaching = verdict.whatWouldWork.trimmingCharacters(in: .whitespacesAndNewlines)
-        return deny(c, words: words, reason: Rules.trim(verdict.reason),
-                    coaching: coaching.isEmpty ? "Tell me what you\u{2019}ll do and who it\u{2019}s for." : Rules.trim(coaching))
+        return deny(c, words: words, reason: Rules.clean(verdict.reason),
+                    coaching: coaching.isEmpty ? "Tell me what you\u{2019}ll do and who it\u{2019}s for." : Rules.clean(coaching))
     }
 
     private static func deny(_ c: Case, words: String, reason: String, coaching: String) -> Outcome {

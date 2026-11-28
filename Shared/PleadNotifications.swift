@@ -42,6 +42,7 @@ enum PleadNotifications {
         content.body = "Pull down and say it. One sentence is enough."
         content.categoryIdentifier = askCategory
         content.sound = Sound.knock.notificationSound
+        attach(.ask, to: content)
         add(content, key: key, completion: completion)
     }
 
@@ -63,6 +64,7 @@ enum PleadNotifications {
         content.title = "Granted \u{00B7} \(appName ?? "App"), \(minutes) min"
         content.body = reason
         content.sound = Sound.granted.notificationSound
+        attach(.granted, to: content)
         content.threadIdentifier = key
         content.interruptionLevel = .timeSensitive
         add(content, key: key)
@@ -70,10 +72,11 @@ enum PleadNotifications {
 
     static func postDenied(token: ApplicationToken?, key: String, appName: String?, reason: String) {
         let content = base(key: key, token: token, appName: appName)
-        content.title = "Denied"
-        content.body = reason + " Pull down to appeal."
+        content.title = "Denied. Pull down to appeal."
+        content.body = reason
         content.categoryIdentifier = appealCategory
         content.sound = Sound.denied.notificationSound
+        attach(.denied, to: content)
         add(content, key: key)
     }
 
@@ -82,6 +85,7 @@ enum PleadNotifications {
         content.title = "Take 5"
         content.body = "Three denials in a row. You can make your case for \(appName ?? "this app") again at \(until.clockTime)."
         content.sound = Sound.denied.notificationSound
+        attach(.wait, to: content)
         content.threadIdentifier = key
         content.interruptionLevel = .timeSensitive
         add(content, key: key)
@@ -105,6 +109,7 @@ enum PleadNotifications {
         content.body = "\(appName ?? "The app") is back behind the gate. Need more? Make a new case."
         content.sound = Sound.knock.notificationSound
         content.threadIdentifier = key
+        attach(.timesUp, to: content)
         add(content, key: key)
     }
 
@@ -131,6 +136,10 @@ enum PleadNotifications {
         if let appName { info["name"] = appName }
         content.userInfo = info
         return content
+    }
+
+    private static func attach(_ kind: BannerArt.Kind, to content: UNMutableNotificationContent) {
+        if let attachment = BannerArt.attachment(kind) { content.attachments = [attachment] }
     }
 
     private static func add(_ content: UNMutableNotificationContent, key: String, completion: (() -> Void)? = nil) {

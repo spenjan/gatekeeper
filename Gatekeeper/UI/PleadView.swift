@@ -118,6 +118,7 @@ struct PleadView: View {
                     .frame(maxWidth: .infinity)
                 Headline("\(minutes) minutes", size: 30)
                 Text(reason).font(TypeScale.body).foregroundStyle(Color.gkInk)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("Go back to the Home Screen and open \(name ?? "the app"). The gate closes again on its own.")
                     .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft)
                 Spacer(minLength: 0)
@@ -129,7 +130,9 @@ struct PleadView: View {
                 StampView(stamp: until == nil ? .denied : .wait, width: 220, slam: true)
                     .frame(maxWidth: .infinity)
                 Text(reason).font(TypeScale.body.weight(.semibold)).foregroundStyle(Color.gkInk)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(coaching).font(TypeScale.body).foregroundStyle(Color.gkInkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let until {
                     Text("Three denials in a row. You can make your case again at \(until.clockTime).")
                         .font(TypeScale.callout).foregroundStyle(Color.gkWaiting)

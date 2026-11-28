@@ -7,10 +7,10 @@ struct GateVerdict {
     @Guide(description: "The specific claim the user made, in eight words or fewer, using their own words. Empty if they gave none.")
     var heard: String
 
-    @Guide(description: "One short sentence spoken to the user ('you'). If you allow, mention their specific detail. If you deny, say plainly what was missing. No exclamation marks, no emoji.")
+    @Guide(description: "One short sentence spoken to the user ('you'), under 18 words. If you allow, mention their specific detail. If you deny, say plainly what was missing. No exclamation marks, no emoji.")
     var reason: String
 
-    @Guide(description: "Only when denying: a short sentence telling the user what would convince you, for example naming a person, a task or a deadline. Empty when allowing.")
+    @Guide(description: "Only when denying: one sentence under 14 words telling the user what would convince you, for example naming a person, a task or a deadline. Empty when allowing.")
     var whatWouldWork: String
 
     @Guide(description: "true only if the case is convincing under the stated standard")

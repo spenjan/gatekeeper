@@ -38,9 +38,9 @@ private struct RulingCard: View {
         HStack(alignment: .top, spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.s) {
                 HStack(spacing: Space.s) {
-                    Text(ruling.appName ?? "App").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.gkInk)
+                    Text(ruling.appName ?? "App").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.gkInk).wraps()
                     Text(ruling.at.formatted(date: .abbreviated, time: .shortened))
-                        .font(TypeScale.wordsSmall).foregroundStyle(Color.gkInkSoft)
+                        .font(TypeScale.wordsSmall).foregroundStyle(Color.gkInkSoft).wraps()
                 }
                 TheirWords(ruling.words)
                 Text(ruling.outcome == .granted ? "\(ruling.reason) \(ruling.minutes) min." : ruling.reason)

@@ -129,8 +129,8 @@ struct OnboardingView: View {
     private func sample(words: String, stamp: Stamp, ruling: String) -> some View {
         HStack(alignment: .center, spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text("\u{201C}\(words)\u{201D}").font(TypeScale.wordsSmall).foregroundStyle(Color.gkInk)
-                Text(ruling).font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft)
+                Text("\u{201C}\(words)\u{201D}").font(TypeScale.wordsSmall).foregroundStyle(Color.gkInk).wraps()
+                Text(ruling).font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft).wraps()
             }
             Spacer(minLength: 0)
             StampView(stamp: stamp, width: 96)
@@ -140,7 +140,7 @@ struct OnboardingView: View {
     private func stepRow(_ n: Int, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Text("\(n)").font(TypeScale.title).foregroundStyle(Color.gkInk).frame(width: 18)
-            Text(text).font(TypeScale.callout).foregroundStyle(Color.gkInk)
+            Text(text).font(TypeScale.callout).foregroundStyle(Color.gkInk).wraps()
         }
     }
 

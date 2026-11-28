@@ -162,3 +162,8 @@ struct StatusTag: View {
             .background(color, in: .rect(cornerRadius: 3))
     }
 }
+
+extension View {
+    /// House rule: text never truncates. It takes the height it needs and wraps.
+    func wraps() -> some View { fixedSize(horizontal: false, vertical: true) }
+}

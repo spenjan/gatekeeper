@@ -16,8 +16,8 @@ struct SettingsView: View {
                                 Button { model.setStrictness(s) } label: {
                                     HStack(alignment: .top) {
                                         VStack(alignment: .leading, spacing: 2) {
-                                            Text(s.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.gkInk)
-                                            Text(s.detail).font(TypeScale.callout).foregroundStyle(Color.gkInkSoft)
+                                            Text(s.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.gkInk).wraps()
+                                            Text(s.detail).font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
                                         }
                                         Spacer()
                                         if model.strictness == s {
@@ -62,7 +62,7 @@ struct SettingsView: View {
     private func rule(_ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Rectangle().fill(Color.gkInk).frame(width: 5, height: 5).offset(y: -3)
-            Text(text).font(TypeScale.callout).foregroundStyle(Color.gkInk)
+            Text(text).font(TypeScale.callout).foregroundStyle(Color.gkInk).wraps()
         }
     }
 }

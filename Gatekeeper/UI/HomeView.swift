@@ -86,6 +86,7 @@ struct HomeView: View {
                 .font(TypeScale.display(40))
                 .textCase(.uppercase)
                 .foregroundStyle(Color.gkInk)
+                .wraps()
         }
     }
 
@@ -151,6 +152,7 @@ struct AppRow: View {
                 Label(token).labelStyle(.titleOnly)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color.gkInk)
+                    .wraps()
                 KeptOff(appKey: key)
                 Group {
                     if let grant {
@@ -158,7 +160,7 @@ struct AppRow: View {
                     } else if let cooldown {
                         Text("Again at \(cooldown.clockTime)")
                     } else if let last {
-                        Text("\(last.outcome == .granted ? "Granted" : "Denied") \(last.at, style: .relative) ago")
+                        Text("\(last.outcome == .granted ? "Granted" : "Denied") \(last.at.formatted(.relative(presentation: .named)))")
                     } else {
                         Text("Gated")
                     }
@@ -166,6 +168,7 @@ struct AppRow: View {
                 .font(TypeScale.wordsSmall)
                 .foregroundStyle(Color.gkInkSoft)
                 .monospacedDigit()
+                .wraps()
             }
             Spacer(minLength: Space.s)
             if let grant {
@@ -181,6 +184,8 @@ struct AppRow: View {
                     .font(.system(size: 13, weight: .heavy).width(.condensed))
                     .textCase(.uppercase)
                     .foregroundStyle(Color.gkInk)
+                    .multilineTextAlignment(.trailing)
+                    .wraps()
                     .disabled(!model.enabled)
             }
         }
@@ -200,6 +205,7 @@ struct KeptOff: View {
                 .foregroundStyle(Color.gkInk)
                 .monospacedDigit()
                 .contentTransition(.numericText())
+                .wraps()
         }
         .accessibilityLabel("Kept off for \(Duration.seconds(BlockedTime.seconds(for: appKey)).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide)))")
     }
@@ -219,6 +225,7 @@ struct GateControl: View {
                             .font(.system(size: 16, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(Color.gkInk)
+                            .wraps()
                         Spacer()
                         Button("Keep it on") { model.cancelTurnOff() }
                             .font(.system(size: 13, weight: .heavy).width(.condensed))
@@ -238,12 +245,14 @@ struct GateControl: View {
                         Text(model.enabled ? "The gate is on" : "The gate is off")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(Color.gkInk)
+                            .wraps()
                         Text(model.enabled ? "Turning it off takes 60 seconds." : "Your apps open freely.")
                             .font(TypeScale.footnote)
                             .foregroundStyle(Color.gkInkSoft)
+                            .wraps()
                     }
                 }
-                .tint(Color.gkInk)
+                .tint(Color.gkGranted)
             }
         }
         .slip(padding: Space.m)

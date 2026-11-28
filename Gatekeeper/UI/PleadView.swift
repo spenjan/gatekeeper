@@ -26,7 +26,7 @@ struct PleadView: View {
                 HStack(spacing: Space.m) {
                     Label(request.token).labelStyle(.iconOnly).scaleEffect(1.6).frame(width: 44, height: 44)
                     Label(request.token).labelStyle(.titleOnly)
-                        .font(TypeScale.title).textCase(.uppercase).foregroundStyle(Color.gkInk)
+                        .font(TypeScale.title).textCase(.uppercase).foregroundStyle(Color.gkInk).wraps()
                 }
                 switch phase {
                 case .listening: listening

@@ -93,7 +93,29 @@ final class AppModel {
         }
     }
 
-    func plead(for token: ApplicationToken) {
+    /// Apps behind the gate, in a stable order.
+    var gatedApps: [GatedApp] {
+        if let standIns { return standIns }
+        return selection.applicationTokens.map(GatedApp.init(token:)).sorted { $0.key < $1.key }
+    }
+
+    /// Screenshot mode only: stand-in apps shown instead of the Screen Time selection.
+    var standIns: [GatedApp]?
+    /// Screenshot mode only: a plead screen shown for a stand-in app.
+    var standInPlea: StandInPlea?
+
+    struct StandInPlea: Identifiable {
+        var app: GatedApp
+        var transcript: String?
+        var phase: PleadView.Phase
+        var id: String { app.key }
+    }
+
+    func plead(for app: GatedApp) {
+        guard let token = app.token else {
+            standInPlea = StandInPlea(app: app, transcript: nil, phase: .listening)
+            return
+        }
         let request = AccessRequest(token: token, createdAt: .now)
         SharedState.pendingRequest = request
         pending = request
@@ -102,6 +124,7 @@ final class AppModel {
     func finishPleading() {
         SharedState.pendingRequest = nil
         pending = nil
+        standInPlea = nil
     }
 
     func relock(_ grant: UnlockGrant) {

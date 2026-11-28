@@ -15,7 +15,11 @@ struct ContentView: View {
             }
         }
         .sheet(item: $model.pending) { request in
-            PleadView(request: request)
+            PleadView(app: GatedApp(token: request.token), transcript: request.transcript)
+                .interactiveDismissDisabled()
+        }
+        .sheet(item: $model.standInPlea) { plea in
+            PleadView(app: plea.app, transcript: plea.transcript, startAt: plea.phase)
                 .interactiveDismissDisabled()
         }
     }

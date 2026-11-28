@@ -4,12 +4,19 @@ import SwiftUI
 
 /// Making your case inside the app: speak, see your words, get the ruling stamped.
 struct PleadView: View {
-    let request: AccessRequest
+    let app: GatedApp
+    let transcript: String?
 
     @Environment(AppModel.self) private var model
     @State private var recorder = VoiceRecorder()
-    @State private var phase: Phase = .listening
+    @State private var phase: Phase
     @State private var error: String?
+
+    init(app: GatedApp, transcript: String?, startAt phase: Phase = .listening) {
+        self.app = app
+        self.transcript = transcript
+        _phase = State(initialValue: phase)
+    }
 
     enum Phase: Equatable {
         case listening
@@ -17,15 +24,15 @@ struct PleadView: View {
         case ruled(Court.Outcome)
     }
 
-    private var key: String { SharedState.key(for: request.token) ?? "" }
-    private var name: String? { model.appName(for: request.token) }
+    private var key: String { app.key }
+    private var name: String? { app.knownName }
 
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: Space.xl) {
                 HStack(spacing: Space.m) {
-                    Label(request.token).labelStyle(.iconOnly).scaleEffect(1.6).frame(width: 44, height: 44)
-                    Label(request.token).labelStyle(.titleOnly)
+                    AppIcon(app: app, side: 44)
+                    AppName(app: app)
                         .font(TypeScale.title).textCase(.uppercase).foregroundStyle(Color.gkInk).wraps()
                 }
                 switch phase {
@@ -49,12 +56,13 @@ struct PleadView: View {
             }
         }
         .task {
-            if let text = request.transcript, recorder.transcript.isEmpty { recorder.transcript = text }
+            if let transcript, recorder.transcript.isEmpty { recorder.transcript = transcript }
+            if case .ruled = phase { return }
             if let until = Rules.cooldownEnds(for: key, rulings: SharedState.rulings) {
                 phase = .ruled(.cooldown(until: until))
                 return
             }
-            _ = await recorder.requestPermissions()
+            if !Screenshots.active { _ = await recorder.requestPermissions() }
         }
     }
 
@@ -171,7 +179,7 @@ struct PleadView: View {
         phase = .weighing
         Task {
             do {
-                let outcome = try await Court.hear(.init(words: words, token: request.token, key: key, appName: name))
+                let outcome = try await Court.hear(.init(words: words, token: app.token, key: key, appName: name))
                 phase = .ruled(outcome)
                 model.refresh()
             } catch {

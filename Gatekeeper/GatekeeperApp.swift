@@ -5,7 +5,14 @@ import UserNotifications
 struct GatekeeperApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
-    @State private var model = AppModel.shared
+    @State private var model: AppModel
+
+    init() {
+        Screenshots.prepareStorage()
+        let model = AppModel.shared
+        Screenshots.apply(to: model)
+        _model = State(initialValue: model)
+    }
 
     var body: some Scene {
         WindowGroup {

@@ -8,7 +8,7 @@ struct HomeView: View {
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
     @State private var showSettings = false
-    @State private var showRulings = false
+    @State private var showRulings = Screenshots.scene == "rulings"
     @AppStorage("homePeriod") private var period: AppModel.Period = .today
 
     var body: some View {
@@ -17,7 +17,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: Space.xl) {
                     GateControl()
                     record
-                    if let problem = Judge.availabilityProblem {
+                    if !Screenshots.active, let problem = Judge.availabilityProblem {
                         Text(problem)
                             .font(TypeScale.callout)
                             .foregroundStyle(Color.gkDenied)
@@ -105,17 +105,17 @@ struct HomeView: View {
                 .foregroundStyle(Color.gkInk)
             }
             VStack(spacing: 0) {
-                let tokens = Array(model.selection.applicationTokens)
-                if tokens.isEmpty {
+                let apps = model.gatedApps
+                if apps.isEmpty {
                     Text("No apps yet. Tap Edit to pick some.")
                         .font(TypeScale.callout)
                         .foregroundStyle(Color.gkInkSoft)
                         .padding(.vertical, Space.m)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                ForEach(Array(tokens.enumerated()), id: \.element) { index, token in
+                ForEach(Array(apps.enumerated()), id: \.element) { index, app in
                     if index > 0 { Divider().overlay(Color.gkRule) }
-                    AppRow(token: token)
+                    AppRow(app: app)
                 }
             }
             .slip(padding: Space.m)
@@ -137,19 +137,19 @@ struct HomeView: View {
 
 /// One gated app: icon and name from Screen Time, its state, and what you can do.
 struct AppRow: View {
-    let token: ApplicationToken
+    let app: GatedApp
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let key = SharedState.key(for: token) ?? ""
-        let grant = model.grant(for: token)
+        let key = app.key
+        let grant = app.token.flatMap { model.grant(for: $0) }
         let cooldown = Rules.cooldownEnds(for: key, rulings: model.rulings)
         let last = model.rulings.last { $0.appKey == key && $0.outcome != .walkedAway }
 
         HStack(spacing: Space.m) {
-            Label(token).labelStyle(.iconOnly).scaleEffect(1.3).frame(width: 36, height: 36)
+            AppIcon(app: app, side: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Label(token).labelStyle(.titleOnly)
+                AppName(app: app)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color.gkInk)
                     .wraps()
@@ -180,7 +180,7 @@ struct AppRow: View {
             } else if cooldown != nil {
                 StatusTag(text: "WAIT", color: .gkWaiting)
             } else {
-                Button("Make your case") { model.plead(for: token) }
+                Button("Make your case") { model.plead(for: app) }
                     .font(.system(size: 13, weight: .heavy).width(.condensed))
                     .textCase(.uppercase)
                     .foregroundStyle(Color.gkInk)

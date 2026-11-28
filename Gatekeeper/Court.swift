@@ -60,7 +60,7 @@ enum Court {
 
         if verdict.allow {
             let minutes = Rules.snap(verdict.minutes)
-            let reason = Rules.clean(verdict.reason)
+            let reason = Rules.sentence(verdict.reason)
             if !c.practice, let token = c.token {
                 try grant(token, key: c.key, appName: c.appName, minutes: minutes, reason: reason, now: now)
                 SharedState.record(Ruling(appKey: c.key, appName: c.appName, words: words, outcome: .granted,
@@ -69,8 +69,8 @@ enum Court {
             return .granted(minutes: minutes, reason: reason)
         }
         let coaching = verdict.whatWouldWork.trimmingCharacters(in: .whitespacesAndNewlines)
-        return deny(c, words: words, reason: Rules.clean(verdict.reason),
-                    coaching: coaching.isEmpty ? "Tell me what you\u{2019}ll do and who it\u{2019}s for." : Rules.clean(coaching))
+        return deny(c, words: words, reason: Rules.sentence(verdict.reason),
+                    coaching: coaching.isEmpty ? "Tell me what you\u{2019}ll do and who it\u{2019}s for." : Rules.sentence(coaching))
     }
 
     // MARK: Releases
@@ -91,7 +91,7 @@ enum Court {
         }
         if Rules.wordCount(words) < Rules.minimumWords {
             return deny(c, words: words, reason: "That\u{2019}s too short to weigh.",
-                        coaching: "Say what changed and why the gate no longer fits.")
+                        coaching: release.fallbackCoaching)
         }
         if Rules.isRepeat(words, key: gateKey, rulings: rulings, now: now) {
             return deny(c, words: words, reason: "Same case, same ruling.",
@@ -109,7 +109,7 @@ enum Court {
         do {
             verdict = try await Judge.askRelease(words: words, release: release, reasons: reasons,
                                                  strictness: SharedState.strictness,
-                                                 rules: SharedState.customRules.map(\.text), now: now)
+                                                 rules: rulesInForce(besides: release), now: now)
         } catch let error as LanguageModelSession.GenerationError {
             if case .guardrailViolation = error {
                 return deny(c, words: words, reason: "I can\u{2019}t rule on that one.",
@@ -118,14 +118,21 @@ enum Court {
             throw error
         }
         if verdict.allow {
-            let reason = Rules.clean(verdict.reason)
+            let reason = Rules.sentence(verdict.reason)
             SharedState.record(Ruling(appKey: gateKey, appName: gateName, words: words, outcome: .granted,
                                       reason: reason, at: now))
             return .granted(minutes: 0, reason: reason)
         }
         let coaching = verdict.whatWouldWork.trimmingCharacters(in: .whitespacesAndNewlines)
-        return deny(c, words: words, reason: Rules.clean(verdict.reason),
-                    coaching: coaching.isEmpty ? "Make a case for one app, or use a free pass." : Rules.clean(coaching))
+        return deny(c, words: words, reason: Rules.sentence(verdict.reason),
+                    coaching: coaching.isEmpty ? release.fallbackCoaching : Rules.sentence(coaching))
+    }
+
+    /// The user's house rules, minus the one this case is about.
+    private static func rulesInForce(besides release: Judge.Release) -> [String] {
+        let texts = SharedState.customRules.map(\.text)
+        guard case .changeRule(let old, _) = release else { return texts }
+        return texts.filter { $0 != old }
     }
 
     /// App names the shield has seen, keyed by app key.

@@ -33,44 +33,43 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         if let display { SharedState.setAppName(display, for: token) }
 
         let now = Date.now
-        let rulings = SharedState.rulings
-
-        if let until = Rules.cooldownEnds(for: key, rulings: rulings, now: now) {
+        if let until = Rules.cooldownEnds(for: key, rulings: SharedState.rulings, now: now) {
             return shield(.wait, title: "Take 5",
                           subtitle: "You can make your case again at \(until.clockTime).", primary: nil)
         }
-
-        // Ask right away, no button tap needed. Debounced per app.
-        if SharedState.isEnabled, SharedState.shouldPrompt(for: key, now: now) {
-            SharedState.pendingRequest = AccessRequest(token: token, createdAt: now)
-            PleadNotifications.registerCategories()
-            PleadNotifications.postQuestion(token: token, key: key, appName: display)
-        }
-
         if let last = SharedState.lastRuling(for: key), last.outcome == .denied,
            now.timeIntervalSince(last.at) < 600 {
-            return shield(.denied, title: "Denied",
-                          subtitle: last.reason, primary: "Appeal")
+            return shield(.denied, title: "Denied", subtitle: last.reason, primary: "Appeal")
         }
         if let expired = SharedState.expiredAt(key), now.timeIntervalSince(expired) < 600 {
             return shield(.timesUp, title: "Time\u{2019}s up",
-                          subtitle: "Your time on \(name) ended. Need more? Pull down the banner and make a new case.",
-                          primary: "Show the banner again")
+                          subtitle: "Your time on \(name) ended. Need more? Make a new case.",
+                          primary: "Make your case")
         }
         return shield(.gated, title: "\(name) is behind the gate",
-                      subtitle: "Pull down the banner and make your case.", primary: "Show the banner again")
+                      subtitle: "Make your case in Gatekeeper. Say or type why you need it.",
+                      primary: "Make your case")
+    }
+
+    /// The shield draws outside the app, where dynamic colours don't always resolve to
+    /// the system appearance, so it uses the night palette in both appearances.
+    private enum Night {
+        static let paper = UIColor(hex: 0x10172A)
+        static let ink = UIColor(hex: 0xE6EBF0)
+        static let inkSoft = UIColor(hex: 0x9AA8BF)
+        static let onInk = UIColor(hex: 0x10172A)
     }
 
     private func shield(_ stamp: Stamp, title: String, subtitle: String, primary: String?) -> ShieldConfiguration {
         ShieldConfiguration(
             backgroundBlurStyle: nil,
-            backgroundColor: Palette.paper,
-            icon: StampArt.image(stamp, width: 180),
-            title: .init(text: title, color: Palette.ink),
-            subtitle: .init(text: subtitle, color: Palette.inkSoft),
-            primaryButtonLabel: .init(text: primary ?? "Never mind", color: Palette.onInk),
-            primaryButtonBackgroundColor: Palette.ink,
-            secondaryButtonLabel: primary == nil ? nil : .init(text: "Never mind", color: Palette.inkSoft)
+            backgroundColor: Night.paper,
+            icon: StampArt.image(stamp, width: 180, style: .dark),
+            title: .init(text: title, color: Night.ink),
+            subtitle: .init(text: subtitle, color: Night.inkSoft),
+            primaryButtonLabel: .init(text: primary ?? "Close", color: Night.onInk),
+            primaryButtonBackgroundColor: Night.ink,
+            secondaryButtonLabel: primary == nil ? nil : .init(text: "Never mind", color: Night.inkSoft)
         )
     }
 }

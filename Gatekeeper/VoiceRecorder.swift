@@ -10,6 +10,7 @@ final class VoiceRecorder {
     var transcript = ""
     var isRecording = false
     var error: String?
+    private var prefix = ""
 
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -38,7 +39,9 @@ final class VoiceRecorder {
             return
         }
 
-        transcript = ""
+        // Speech adds to whatever is already typed.
+        let typed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        prefix = typed.isEmpty ? "" : typed + " "
         error = nil
 
         do {
@@ -80,7 +83,7 @@ final class VoiceRecorder {
     }
 
     private func handle(text: String?, finished: Bool) {
-        if let text { transcript = text }
+        if let text { transcript = prefix + text }
         if finished {
             task = nil
             if isRecording { teardown() }

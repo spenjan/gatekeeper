@@ -20,14 +20,12 @@ enum PleadNotifications {
         var notificationSound: UNNotificationSound { UNNotificationSound(named: UNNotificationSoundName(file)) }
     }
 
+    /// Cases are made in Gatekeeper itself, so the notifications carry no reply field:
+    /// tapping one opens the case screen.
     static func registerCategories() {
-        let ask = UNTextInputNotificationAction(identifier: replyAction, title: "Make your case", options: [],
-                                                textInputButtonTitle: "Send", textInputPlaceholder: placeholder)
-        let appeal = UNTextInputNotificationAction(identifier: replyAction, title: "Appeal", options: [],
-                                                   textInputButtonTitle: "Send", textInputPlaceholder: placeholder)
         UNUserNotificationCenter.current().setNotificationCategories([
-            UNNotificationCategory(identifier: askCategory, actions: [ask], intentIdentifiers: [], options: []),
-            UNNotificationCategory(identifier: appealCategory, actions: [appeal], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: askCategory, actions: [], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: appealCategory, actions: [], intentIdentifiers: [], options: []),
         ])
     }
 
@@ -38,11 +36,10 @@ enum PleadNotifications {
     static func postQuestion(token: ApplicationToken?, key: String, appName: String?,
                              completion: (() -> Void)? = nil) {
         let content = base(key: key, token: token, appName: appName)
-        content.title = "Why do you need \(appName ?? "this app")?"
-        content.body = "Pull down and say it. One sentence is enough."
+        content.title = "Make your case for \(appName ?? "this app")"
+        content.body = "Tap to open Gatekeeper, then say or type why you need it."
         content.categoryIdentifier = askCategory
         content.sound = Sound.knock.notificationSound
-        attach(.ask, to: content)
         add(content, key: key, completion: completion)
     }
 
@@ -72,7 +69,7 @@ enum PleadNotifications {
 
     static func postDenied(token: ApplicationToken?, key: String, appName: String?, reason: String) {
         let content = base(key: key, token: token, appName: appName)
-        content.title = "Denied. Pull down to appeal."
+        content.title = "Denied. Tap to appeal."
         content.body = reason
         content.categoryIdentifier = appealCategory
         content.sound = Sound.denied.notificationSound

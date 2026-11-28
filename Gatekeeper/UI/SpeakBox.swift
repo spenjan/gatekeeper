@@ -1,37 +1,42 @@
 import SwiftUI
 
-/// What you've said so far on a slip, and the big mic button under it.
+/// Say it or type it: one editable slip that the mic fills in, with the mic beside it.
 struct SpeakBox: View {
-    let recorder: VoiceRecorder
-    var prompt = "Tap the mic and say it. One sentence is enough."
+    @Bindable var recorder: VoiceRecorder
+    var prompt = "Say it or type it. One sentence is enough."
+    @FocusState private var typing: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.xl) {
-            Group {
-                if recorder.transcript.isEmpty {
-                    Text(recorder.isRecording ? "Listening\u{2026}" : prompt)
-                        .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
-                } else {
-                    TheirWords(recorder.transcript)
-                }
-            }
-            .frame(minHeight: 96, alignment: .topLeading)
-            .slip()
+        VStack(alignment: .leading, spacing: Space.m) {
+            TextField(recorder.isRecording ? "Listening\u{2026}" : prompt, text: $recorder.transcript, axis: .vertical)
+                .font(TypeScale.words)
+                .foregroundStyle(Color.gkInk)
+                .lineLimit(4...)
+                .focused($typing)
+                .disabled(recorder.isRecording)
+                .slip()
 
-            HStack {
-                Spacer()
+            HStack(spacing: Space.m) {
                 Button {
-                    recorder.isRecording ? recorder.stop() : recorder.start()
+                    if recorder.isRecording {
+                        recorder.stop()
+                    } else {
+                        typing = false
+                        recorder.start()
+                    }
                 } label: {
                     Image(systemName: recorder.isRecording ? "stop.fill" : "mic.fill")
-                        .font(.system(size: 30, weight: .bold))
+                        .font(.system(size: 24, weight: .bold))
                         .foregroundStyle(Color.gkOnInk)
-                        .frame(width: 84, height: 84)
+                        .frame(width: 64, height: 64)
                         .background(recorder.isRecording ? Color.gkDenied : Color.gkInk, in: .circle)
                         .symbolEffect(.pulse, isActive: recorder.isRecording)
                 }
                 .accessibilityLabel(recorder.isRecording ? "Stop" : "Start speaking")
-                Spacer()
+                Text(recorder.isRecording ? "Listening. Tap to stop." : "Tap to speak, or tap above to type.")
+                    .font(TypeScale.callout)
+                    .foregroundStyle(Color.gkInkSoft)
+                    .wraps()
             }
         }
     }

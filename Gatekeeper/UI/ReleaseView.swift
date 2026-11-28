@@ -148,7 +148,7 @@ struct ReleaseView: View {
                 }
             }
             ForEach(release.others, id: \.self) { other in
-                Text("And \(other)").font(TypeScale.callout).foregroundStyle(Color.gkInk).wraps()
+                Text(release.apps.isEmpty ? other : "And \(other)").font(TypeScale.callout).foregroundStyle(Color.gkInk).wraps()
             }
         }
     }

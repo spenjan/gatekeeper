@@ -39,12 +39,11 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, Space.xl)
         .paperBackground()
-        .familyActivityPicker(isPresented: $picking, selection: $draft)
-        .onChange(of: picking) { _, open in
-            if !open {
-                model.saveSelection(draft)
-                if !draft.applicationTokens.isEmpty { advance() }
-            }
+        .sheet(isPresented: $picking, onDismiss: {
+            model.saveSelection(draft)
+            if !draft.applicationTokens.isEmpty { advance() }
+        }) {
+            AppPickerSheet(selection: draft) { draft = $0 }
         }
         .animation(.easeInOut(duration: 0.25), value: step)
     }

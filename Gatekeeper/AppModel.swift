@@ -20,6 +20,7 @@ final class AppModel {
     var passUses = SharedState.passUses
     var everythingPass = SharedState.everythingPass
     var customRules = SharedState.customRules
+    var sites = SharedState.blockedSites
     var pending: AccessRequest?
     /// Anything that makes the gate weaker (switching it off, taking apps out, a softer
     /// judge, a new reason for blocking) waits 60 seconds first, so it's never an impulse.
@@ -28,6 +29,7 @@ final class AppModel {
     enum Loosening {
         case turnOff
         case apps(FamilyActivitySelection)
+        case sites([String])
         case strictness(Strictness)
         case reason(key: String, text: String)
         case rules([HouseRule])
@@ -135,6 +137,28 @@ final class AppModel {
         applySelection(new)
     }
 
+    /// Sites by name. Adding is instant; taking one out takes a case, like an app.
+    func saveSites(_ new: [String]) {
+        let old = sites
+        let removed = old.filter { !new.contains($0) }
+        if onboarded, enabled, !removed.isEmpty {
+            applySites(old + new.filter { !old.contains($0) })
+            sheets.append(.release(Release(change: .sites(new), apps: [], others: removed)))
+            return
+        }
+        applySites(new)
+    }
+
+    private func applySites(_ new: [String]) {
+        sites = new
+        SharedState.blockedSites = new
+        if !new.isEmpty, !enabled {
+            setEnabled(true)
+        } else {
+            refresh()
+        }
+    }
+
     // MARK: Why each app is blocked
 
     func blockReason(for key: String) -> String? {
@@ -230,6 +254,8 @@ final class AppModel {
             setEnabled(false)
         case .apps(let new):
             applySelection(new)
+        case .sites(let new):
+            applySites(new)
         case .strictness(let s):
             strictness = s
             SharedState.strictness = s
@@ -252,6 +278,7 @@ final class AppModel {
         passUses = SharedState.passUses
         everythingPass = SharedState.everythingPass
         customRules = SharedState.customRules
+        sites = SharedState.blockedSites
         authorized = AuthorizationCenter.shared.authorizationStatus == .approved
         if let request = SharedState.pendingRequest, Date.now.timeIntervalSince(request.createdAt) < 600,
            request.transcript != nil {

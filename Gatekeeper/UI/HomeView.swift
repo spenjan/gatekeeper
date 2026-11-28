@@ -6,8 +6,11 @@ import SwiftUI
 /// Each app is one line; everything else about it is a tap away.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
-    @State private var picking = false
-    @State private var draft = FamilyActivitySelection()
+    @State private var pickingApps = false
+    @State private var pickingSites = false
+    /// Saved once the picker is gone, so a sheet that follows (reasons, a case) can show.
+    @State private var pickedApps: FamilyActivitySelection?
+    @State private var pickedSites: [String]?
     @State private var showSettings = false
     @State private var showRulings = Screenshots.scene == "rulings"
     @AppStorage("homePeriod") private var period: AppModel.Period = .today
@@ -50,9 +53,17 @@ struct HomeView: View {
                 case .app(let app): AppDetailView(app: app)
                 }
             }
-            .familyActivityPicker(isPresented: $picking, selection: $draft)
-            .onChange(of: picking) { _, open in
-                if !open { model.saveSelection(draft) }
+            .sheet(isPresented: $pickingApps, onDismiss: {
+                if let picked = pickedApps { model.saveSelection(picked) }
+                pickedApps = nil
+            }) {
+                AppPickerSheet(selection: model.selection) { pickedApps = $0 }
+            }
+            .sheet(isPresented: $pickingSites, onDismiss: {
+                if let picked = pickedSites { model.saveSites(picked) }
+                pickedSites = nil
+            }) {
+                SitePickerSheet(sites: model.sites) { pickedSites = $0 }
             }
         }
     }
@@ -105,22 +116,22 @@ struct HomeView: View {
 
     private var apps: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            HStack {
+            HStack(spacing: Space.l) {
                 GroupLabel("Behind the gate")
                 Spacer()
-                Button("Edit") {
-                    draft = model.selection
-                    picking = true
-                }
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.gkInk)
+                Button { pickingApps = true } label: { Label("Add app", systemImage: "plus") }
+                Button { pickingSites = true } label: { Label("Add site", systemImage: "plus") }
             }
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(Color.gkInk)
             VStack(spacing: 0) {
                 let apps = model.gatedApps
                 let sites = model.selection.webDomainTokens
+                let named = model.sites
+                let siteCount = sites.count + named.count
                 let categories = model.selection.categoryTokens
-                if apps.isEmpty, sites.isEmpty, categories.isEmpty {
-                    Text("No apps yet. Tap Edit to pick some.")
+                if apps.isEmpty, siteCount == 0, categories.isEmpty {
+                    Text("Nothing yet. Add an app or a site.")
                         .font(TypeScale.callout)
                         .foregroundStyle(Color.gkInkSoft)
                         .padding(.vertical, Space.m)
@@ -130,23 +141,24 @@ struct HomeView: View {
                     if index > 0 { Divider().overlay(Color.gkRule) }
                     AppRow(app: app)
                 }
-                if !sites.isEmpty {
+                if siteCount > 0 {
                     if !apps.isEmpty { Divider().overlay(Color.gkRule) }
                     BlockedGroup(title: "Safari", symbol: "safari.fill", color: 0x1E88E5,
-                                 count: sites.count == 1 ? "1 website" : "\(sites.count) websites") {
-                        ForEach(Array(sites), id: \.self) { Label($0) }
+                                 count: siteCount == 1 ? "1 website" : "\(siteCount) websites") {
+                        ForEach(named, id: \.self) { Text($0).wraps() }
+                        ForEach(Array(sites), id: \.self) { SwiftUI.Label($0) }
                     }
                 }
                 if !categories.isEmpty {
-                    if !apps.isEmpty || !sites.isEmpty { Divider().overlay(Color.gkRule) }
+                    if !apps.isEmpty || siteCount > 0 { Divider().overlay(Color.gkRule) }
                     BlockedGroup(title: "Categories", symbol: "square.grid.2x2.fill", color: 0x4B5A72,
                                  count: categories.count == 1 ? "1 category" : "\(categories.count) categories") {
-                        ForEach(Array(categories), id: \.self) { Label($0) }
+                        ForEach(Array(categories), id: \.self) { SwiftUI.Label($0) }
                     }
                 }
             }
             .slip(padding: Space.m)
-            if !model.selection.categoryTokens.isEmpty || !model.selection.webDomainTokens.isEmpty {
+            if !model.selection.categoryTokens.isEmpty || !model.selection.webDomainTokens.isEmpty || !model.sites.isEmpty {
                 Text("Websites and whole categories stay blocked. Pick apps one by one to make a case for them.")
                     .font(TypeScale.footnote)
                     .foregroundStyle(Color.gkInkSoft)
@@ -443,6 +455,7 @@ struct LooseningCountdown: View {
         switch change {
         case .turnOff: return "Gate off in \(left)"
         case .apps: return "Apps leave the gate in \(left)"
+        case .sites: return "Sites leave the gate in \(left)"
         case .strictness(let s): return "\(s.title) in \(left)"
         case .reason: return "New reason in \(left)"
         case .rules: return "Rule change in \(left)"
@@ -452,7 +465,7 @@ struct LooseningCountdown: View {
     private func keep(_ change: AppModel.Loosening) -> String {
         switch change {
         case .turnOff: return "Keep it on"
-        case .apps: return "Keep them"
+        case .apps, .sites: return "Keep them"
         case .strictness: return "Keep \(model.strictness.title)"
         case .reason: return "Keep the old one"
         case .rules: return "Keep my rules"

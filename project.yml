@@ -1,6 +1,6 @@
 name: Gatekeeper
 options:
-  bundleIdPrefix: com.spencerjanis.poc
+  bundleIdPrefix: com.spencerjanis
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
@@ -27,10 +27,10 @@ targets:
       properties:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups:
-          - group.com.spencerjanis.poc.gatekeeper
+          - group.com.spencerjanis.gatekeeper
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.poc.gatekeeper
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_APP)
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Gatekeeper
@@ -66,10 +66,10 @@ targets:
       properties:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups:
-          - group.com.spencerjanis.poc.gatekeeper
+          - group.com.spencerjanis.gatekeeper
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.poc.gatekeeper.shieldconfig
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.shieldconfig
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_SHIELDCONFIG)
 
   # Handles the shield's two buttons: show the banner again, or walk away.
@@ -91,10 +91,10 @@ targets:
       properties:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups:
-          - group.com.spencerjanis.poc.gatekeeper
+          - group.com.spencerjanis.gatekeeper
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.poc.gatekeeper.shieldaction
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.shieldaction
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_SHIELDACTION)
 
   # Warns 2 minutes before a grant ends and puts the shield back when it does.
@@ -116,8 +116,8 @@ targets:
       properties:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups:
-          - group.com.spencerjanis.poc.gatekeeper
+          - group.com.spencerjanis.gatekeeper
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.poc.gatekeeper.monitor
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.monitor
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_MONITOR)

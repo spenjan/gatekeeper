@@ -2,7 +2,7 @@
 """Publish an ad hoc .ipa for tap-to-install (itms-services) on Backblaze B2.
 
   ota_publish.py --ipa build/adhoc/gatekeeper.ipa --build 2611280420 \
-      --version 1.0 --bundle-id com.spencerjanis.poc.gatekeeper --note "commit message"
+      --version 1.0 --bundle-id com.spencerjanis.gatekeeper --note "commit message"
 
 Env: B2_KEY_ID, B2_APP_KEY (see b2.py). Files, under the unguessable folder:
   <secret>/index.html          install page (always the latest build)

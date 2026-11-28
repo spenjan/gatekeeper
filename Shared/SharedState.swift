@@ -5,7 +5,7 @@ import ManagedSettings
 
 /// State shared between the app and its extensions through the App Group.
 enum Gate {
-    static let appGroup = "group.com.spencerjanis.poc.gatekeeper"
+    static let appGroup = "group.com.spencerjanis.gatekeeper"
     static let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("gatekeeper"))
     static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
 }

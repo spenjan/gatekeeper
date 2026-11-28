@@ -43,10 +43,10 @@ IDENTITY_FILE = "signing/dev-identity.json"
 
 # Target name (as used in project.yml's GK_PROFILE_* settings) -> bundle id.
 TARGETS = {
-    "APP": "com.spencerjanis.poc.gatekeeper",
-    "SHIELDCONFIG": "com.spencerjanis.poc.gatekeeper.shieldconfig",
-    "SHIELDACTION": "com.spencerjanis.poc.gatekeeper.shieldaction",
-    "MONITOR": "com.spencerjanis.poc.gatekeeper.monitor",
+    "APP": "com.spencerjanis.gatekeeper",
+    "SHIELDCONFIG": "com.spencerjanis.gatekeeper.shieldconfig",
+    "SHIELDACTION": "com.spencerjanis.gatekeeper.shieldaction",
+    "MONITOR": "com.spencerjanis.gatekeeper.monitor",
 }
 
 

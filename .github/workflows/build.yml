@@ -1,0 +1,169 @@
+# Builds Gatekeeper on a GitHub-hosted Mac and puts it on your iPhone. No laptop involved.
+#
+#   push to main (e.g. merging a PR)  -> build, development-sign, publish to the install page
+#   Actions tab -> "Run workflow"     -> same, on demand
+#   pull request                      -> build only (compile check)
+#
+# Development signing, because Apple hasn't approved the Family Controls (Distribution)
+# entitlement yet: TestFlight and ad hoc builds can't carry it until then. A development
+# build installs over the air on every iPhone registered to the team.
+#
+# Repository secrets (same values as listen's):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   App Store Connect API key (Admin)
+#   B2_KEY_ID, B2_APP_KEY                   Backblaze B2 key for listen's public bucket
+# Without them every run is build-only.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && github.ref || 'ship' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SCHEME: Gatekeeper
+  TEAM_ID: LGQ7A69GG9
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      SHIP: ${{ github.event_name != 'pull_request' && secrets.ASC_KEY_ID != '' && secrets.B2_KEY_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen >/dev/null
+          xcodegen generate
+
+      - name: Build number
+        run: echo "BUILD_NUMBER=$(date -u +%y%m%d%H%M)" >> "$GITHUB_ENV"
+
+      - name: Compile check (unsigned)
+        if: env.SHIP != 'true'
+        run: |
+          set -o pipefail
+          xcodebuild build -project Gatekeeper.xcodeproj -scheme "$SCHEME" -configuration Debug \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee build.log | grep -E "error:|\*\* BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED" build.log || { grep -B2 -A6 "error:" build.log | head -150; exit 1; }
+          echo "### Build $BUILD_NUMBER compiled (not shipped: pull request, or secrets not set yet)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: App Store Connect key
+        if: env.SHIP == 'true'
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY=~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography
+
+      - name: Development certificate and profiles
+        if: env.SHIP == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
+        run: |
+          python3 scripts/ci/gk_signing.py cleanup
+          python3 scripts/ci/gk_signing.py setup --out "$RUNNER_TEMP/signing"
+          cat "$RUNNER_TEMP/signing/signing.env" >> "$GITHUB_ENV"
+
+      - name: Install certificate and profiles
+        if: env.SHIP == 'true'
+        run: |
+          KC="$RUNNER_TEMP/ci.keychain-db"
+          KC_PW=$(uuidgen)
+          security create-keychain -p "$KC_PW" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KC_PW" "$KC"
+          curl -fsSL -o "$RUNNER_TEMP/wwdr.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer
+          security import "$RUNNER_TEMP/wwdr.cer" -k "$KC" -T /usr/bin/codesign || true
+          security import "$RUNNER_TEMP/signing/dev.p12" -k "$KC" -P "$P12_PASSWORD" -f pkcs12 -A -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PW" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC"
+          for d in ~/Library/MobileDevice/Provisioning\ Profiles ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles; do
+            mkdir -p "$d"
+            cp "$RUNNER_TEMP/signing/app.mobileprovision" "$d/$GK_UUID_APP.mobileprovision"
+            cp "$RUNNER_TEMP/signing/shieldconfig.mobileprovision" "$d/$GK_UUID_SHIELDCONFIG.mobileprovision"
+            cp "$RUNNER_TEMP/signing/shieldaction.mobileprovision" "$d/$GK_UUID_SHIELDACTION.mobileprovision"
+            cp "$RUNNER_TEMP/signing/monitor.mobileprovision" "$d/$GK_UUID_MONITOR.mobileprovision"
+          done
+
+      - name: Archive (signed for development)
+        if: env.SHIP == 'true'
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild archive -project Gatekeeper.xcodeproj -scheme "$SCHEME" -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Gatekeeper.xcarchive \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM="$TEAM_ID" \
+            GK_PROFILE_APP="$GK_PROFILE_APP" GK_PROFILE_SHIELDCONFIG="$GK_PROFILE_SHIELDCONFIG" \
+            GK_PROFILE_SHIELDACTION="$GK_PROFILE_SHIELDACTION" GK_PROFILE_MONITOR="$GK_PROFILE_MONITOR" \
+            | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
+          test -d build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app || { grep -B2 -A6 "error:" build/archive.log | head -150; tail -60 build/archive.log; exit 1; }
+          codesign -d --entitlements :- build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app | head -40
+
+      - name: Export development .ipa
+        if: env.SHIP == 'true'
+        run: |
+          cat > "$RUNNER_TEMP/Export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>debugging</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Development</string>
+            <key>provisioningProfiles</key><dict>
+              <key>${GK_BUNDLE_APP}</key><string>${GK_PROFILE_APP}</string>
+              <key>${GK_BUNDLE_SHIELDCONFIG}</key><string>${GK_PROFILE_SHIELDCONFIG}</string>
+              <key>${GK_BUNDLE_SHIELDACTION}</key><string>${GK_PROFILE_SHIELDACTION}</string>
+              <key>${GK_BUNDLE_MONITOR}</key><string>${GK_PROFILE_MONITOR}</string>
+            </dict>
+            <key>thinning</key><string>&lt;none&gt;</string>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath build/Gatekeeper.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/Export.plist" -exportPath build/dev
+          ls -l build/dev
+
+      - name: Publish install page
+        if: env.SHIP == 'true'
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
+          NOTE: ${{ github.event.head_commit.message }}
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' build/Gatekeeper.xcarchive/Info.plist)
+          python3 scripts/ci/ota_publish.py --ipa build/dev/*.ipa --build "$BUILD_NUMBER" \
+            --version "$VERSION" --bundle-id "$GK_BUNDLE_APP" --note "$NOTE"
+
+      - name: Delete profiles
+        if: always() && env.SHIP == 'true' && env.ASC_KEY_PATH != ''
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 scripts/ci/gk_signing.py cleanup || true
+          security delete-keychain "$RUNNER_TEMP/ci.keychain-db" 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/signing" ~/.appstoreconnect

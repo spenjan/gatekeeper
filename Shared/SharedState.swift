@@ -1,0 +1,220 @@
+import CryptoKit
+import FamilyControls
+import Foundation
+import ManagedSettings
+
+/// State shared between the app and its extensions through the App Group.
+enum Gate {
+    static let appGroup = "group.com.spencerjanis.poc.gatekeeper"
+    static let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("gatekeeper"))
+    static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
+}
+
+/// One granted unlock of one app.
+struct UnlockGrant: Codable, Identifiable, Hashable {
+    var id: UUID
+    var token: ApplicationToken
+    var appName: String?
+    var reason: String
+    var minutes: Int
+    var granted: Date
+    var expires: Date
+}
+
+/// A plead waiting to be finished in the app (the banner couldn't be judged in the
+/// background, or the user tapped the banner instead of replying).
+struct AccessRequest: Codable, Equatable {
+    var token: ApplicationToken
+    var createdAt: Date
+    var transcript: String? = nil
+}
+
+/// Every case heard, plus walk-aways. Kept on the device only.
+struct Ruling: Codable, Identifiable, Hashable {
+    enum Outcome: String, Codable { case granted, denied, walkedAway }
+    var id = UUID()
+    var appKey: String
+    var appName: String?
+    var words: String
+    var outcome: Outcome
+    var reason: String
+    var minutes: Int = 0
+    var at: Date = .now
+}
+
+enum Strictness: Int, Codable, CaseIterable, Identifiable {
+    case lenient, fair, strict
+    var id: Int { rawValue }
+    var title: String {
+        switch self {
+        case .lenient: return "Lenient"
+        case .fair: return "Fair"
+        case .strict: return "Strict"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .lenient: return "Any concrete reason gets in."
+        case .fair: return "A real task, person or deadline gets in."
+        case .strict: return "Only what truly can't wait gets in."
+        }
+    }
+}
+
+enum SharedState {
+    private enum Key {
+        static let selection = "selection"
+        static let enabled = "enabled"
+        static let grants = "grants"
+        static let pending = "pendingRequest"
+        static let names = "appNames"
+        static let prompted = "lastPromptedAt"
+        static let rulings = "rulings"
+        static let expired = "expiredAt"
+        static let strictness = "strictness"
+        static let onboarded = "onboarded"
+    }
+
+    static let rulingLimit = 300
+
+    // MARK: Setup
+
+    static var selection: FamilyActivitySelection {
+        get { read(Key.selection) ?? FamilyActivitySelection() }
+        set { write(newValue, Key.selection) }
+    }
+
+    static var isEnabled: Bool {
+        get { Gate.defaults.bool(forKey: Key.enabled) }
+        set { Gate.defaults.set(newValue, forKey: Key.enabled) }
+    }
+
+    static var onboarded: Bool {
+        get { Gate.defaults.bool(forKey: Key.onboarded) }
+        set { Gate.defaults.set(newValue, forKey: Key.onboarded) }
+    }
+
+    static var strictness: Strictness {
+        get { Strictness(rawValue: Gate.defaults.object(forKey: Key.strictness) as? Int ?? 1) ?? .fair }
+        set { Gate.defaults.set(newValue.rawValue, forKey: Key.strictness) }
+    }
+
+    // MARK: Grants and requests
+
+    static var grants: [UnlockGrant] {
+        get { read(Key.grants) ?? [] }
+        set { write(newValue, Key.grants) }
+    }
+
+    static var pendingRequest: AccessRequest? {
+        get { read(Key.pending) }
+        set {
+            if let newValue { write(newValue, Key.pending) } else { Gate.defaults.removeObject(forKey: Key.pending) }
+        }
+    }
+
+    // MARK: Rulings
+
+    static var rulings: [Ruling] {
+        get { read(Key.rulings) ?? [] }
+        set { write(Array(newValue.suffix(rulingLimit)), Key.rulings) }
+    }
+
+    static func record(_ ruling: Ruling) {
+        rulings = rulings + [ruling]
+    }
+
+    /// The most recent ruling for an app, if any.
+    static func lastRuling(for key: String) -> Ruling? {
+        rulings.last { $0.appKey == key && $0.outcome != .walkedAway }
+    }
+
+    // MARK: Expiry (for the shield's "Time's up" state)
+
+    static func markExpired(_ key: String, at date: Date = .now) {
+        var map = (Gate.defaults.dictionary(forKey: Key.expired) as? [String: Double]) ?? [:]
+        map[key] = date.timeIntervalSince1970
+        Gate.defaults.set(map, forKey: Key.expired)
+    }
+
+    static func expiredAt(_ key: String) -> Date? {
+        guard let t = (Gate.defaults.dictionary(forKey: Key.expired) as? [String: Double])?[key] else { return nil }
+        return Date(timeIntervalSince1970: t)
+    }
+
+    // MARK: Shield prompt debounce
+
+    /// iOS can ask for the shield configuration several times per display.
+    static func shouldPrompt(for key: String, now: Date = .now, every seconds: TimeInterval = 20) -> Bool {
+        var stamps = (Gate.defaults.dictionary(forKey: Key.prompted) as? [String: Double]) ?? [:]
+        if let last = stamps[key], now.timeIntervalSince1970 - last < seconds { return false }
+        stamps[key] = now.timeIntervalSince1970
+        Gate.defaults.set(stamps, forKey: Key.prompted)
+        return true
+    }
+
+    // MARK: App names
+
+    /// The main app only sees opaque tokens. The shield extension sees the display
+    /// name, so it caches it here for prompts and rulings.
+    static func appName(for token: ApplicationToken) -> String? {
+        guard let key = key(for: token) else { return nil }
+        return (Gate.defaults.dictionary(forKey: Key.names) as? [String: String])?[key]
+    }
+
+    static func setAppName(_ name: String, for token: ApplicationToken) {
+        guard let key = key(for: token) else { return }
+        var names = (Gate.defaults.dictionary(forKey: Key.names) as? [String: String]) ?? [:]
+        guard names[key] != name else { return }
+        names[key] = name
+        Gate.defaults.set(names, forKey: Key.names)
+    }
+
+    // MARK: Token encoding
+
+    /// A short, stable key per app, safe for notification identifiers and lookups.
+    static func key(for token: ApplicationToken) -> String? {
+        guard let data = try? JSONEncoder().encode(token) else { return nil }
+        return SHA256.hash(data: data).prefix(8).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func tokenString(_ token: ApplicationToken) -> String? {
+        (try? JSONEncoder().encode(token))?.base64EncodedString()
+    }
+
+    static func token(from string: String) -> ApplicationToken? {
+        guard let data = Data(base64Encoded: string) else { return nil }
+        return try? JSONDecoder().decode(ApplicationToken.self, from: data)
+    }
+
+    private static func read<T: Decodable>(_ key: String) -> T? {
+        guard let data = Gate.defaults.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    private static func write<T: Encodable>(_ value: T, _ key: String) {
+        if let data = try? JSONEncoder().encode(value) { Gate.defaults.set(data, forKey: key) }
+    }
+}
+
+enum ShieldManager {
+    /// Recomputes the shield from the selection minus apps with a live unlock.
+    /// Pass `ending` to drop a specific grant (used when its monitor interval ends).
+    static func apply(now: Date = .now, ending grantID: UUID? = nil) {
+        let live = SharedState.grants.filter { $0.expires > now && $0.id != grantID }
+        SharedState.grants = live
+
+        guard SharedState.isEnabled else {
+            Gate.store.clearAllSettings()
+            return
+        }
+
+        let unlocked = Set(live.map(\.token))
+        let selection = SharedState.selection
+        let apps = selection.applicationTokens.subtracting(unlocked)
+        Gate.store.shield.applications = apps.isEmpty ? nil : apps
+        Gate.store.shield.applicationCategories = selection.categoryTokens.isEmpty
+            ? nil
+            : .specific(selection.categoryTokens, except: unlocked)
+    }
+}

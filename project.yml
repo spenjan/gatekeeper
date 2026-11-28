@@ -1,0 +1,123 @@
+name: Gatekeeper
+options:
+  bundleIdPrefix: com.spencerjanis.poc
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: LGQ7A69GG9
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    # Bundle ids keep the prototype's names for now: they're already registered with
+    # Family Controls and the App Group. Switch once final ids get the distribution entitlement.
+
+targets:
+  Gatekeeper:
+    type: application
+    platform: iOS
+    sources:
+      - Gatekeeper
+      - Shared
+    entitlements:
+      path: Gatekeeper/Gatekeeper.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.spencerjanis.poc.gatekeeper
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.poc.gatekeeper
+        PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_APP)
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Gatekeeper
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Gatekeeper listens while you make your case for a blocked app.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Gatekeeper turns your case into text on this iPhone. Audio never leaves the device.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - target: GatekeeperShieldConfig
+      - target: GatekeeperShieldAction
+      - target: GatekeeperMonitor
+
+  # Draws the shield over a blocked app and posts the "Why do you need it?" banner.
+  GatekeeperShieldConfig:
+    type: app-extension
+    platform: iOS
+    sources:
+      - ShieldConfig
+      - Shared
+    info:
+      path: ShieldConfig/Info.plist
+      properties:
+        CFBundleDisplayName: Gatekeeper Shield
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfigurationExtension
+    entitlements:
+      path: ShieldConfig/ShieldConfig.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.spencerjanis.poc.gatekeeper
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.poc.gatekeeper.shieldconfig
+        PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_SHIELDCONFIG)
+
+  # Handles the shield's two buttons: show the banner again, or walk away.
+  GatekeeperShieldAction:
+    type: app-extension
+    platform: iOS
+    sources:
+      - ShieldAction
+      - Shared
+    info:
+      path: ShieldAction/Info.plist
+      properties:
+        CFBundleDisplayName: Gatekeeper Shield Action
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldActionExtension
+    entitlements:
+      path: ShieldAction/ShieldAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.spencerjanis.poc.gatekeeper
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.poc.gatekeeper.shieldaction
+        PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_SHIELDACTION)
+
+  # Warns 2 minutes before a grant ends and puts the shield back when it does.
+  GatekeeperMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - ActivityMonitor
+      - Shared
+    info:
+      path: ActivityMonitor/Info.plist
+      properties:
+        CFBundleDisplayName: Gatekeeper Monitor
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ActivityMonitorExtension
+    entitlements:
+      path: ActivityMonitor/ActivityMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.spencerjanis.poc.gatekeeper
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.poc.gatekeeper.monitor
+        PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_MONITOR)

@@ -1,0 +1,134 @@
+import FamilyControls
+import Foundation
+import ManagedSettings
+import Observation
+import UserNotifications
+
+@MainActor
+@Observable
+final class AppModel {
+    static let shared = AppModel()
+
+    var authorized = AuthorizationCenter.shared.authorizationStatus == .approved
+    var onboarded = SharedState.onboarded
+    var selection = SharedState.selection
+    var enabled = SharedState.isEnabled
+    var grants = SharedState.grants
+    var rulings = SharedState.rulings
+    var strictness = SharedState.strictness
+    var pending: AccessRequest?
+    /// When a requested switch-off takes effect (a 60-second wait, so the off switch is never an impulse).
+    var turningOffAt: Date?
+
+    // MARK: Permissions
+
+    func requestScreenTime() async -> String? {
+        do {
+            try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+        } catch {
+            authorized = AuthorizationCenter.shared.authorizationStatus == .approved
+            return authorized ? nil : "Screen Time access wasn\u{2019}t granted. Gatekeeper can\u{2019}t put a gate on apps without it."
+        }
+        authorized = AuthorizationCenter.shared.authorizationStatus == .approved
+        return nil
+    }
+
+    func requestNotifications() async -> Bool {
+        let granted = (try? await UNUserNotificationCenter.current()
+            .requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        return granted
+    }
+
+    func notificationsAllowed() async -> Bool {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        return settings.authorizationStatus == .authorized
+    }
+
+    func finishOnboarding() {
+        SharedState.onboarded = true
+        onboarded = true
+        refresh()
+    }
+
+    // MARK: Apps
+
+    func saveSelection(_ new: FamilyActivitySelection) {
+        selection = new
+        SharedState.selection = new
+        if !new.applicationTokens.isEmpty || !new.categoryTokens.isEmpty, !enabled {
+            setEnabled(true)
+        } else {
+            refresh()
+        }
+    }
+
+    func setEnabled(_ on: Bool) {
+        enabled = on
+        turningOffAt = nil
+        SharedState.isEnabled = on
+        refresh()
+    }
+
+    func requestTurnOff() {
+        turningOffAt = Date.now.addingTimeInterval(60)
+    }
+
+    func cancelTurnOff() { turningOffAt = nil }
+
+    func setStrictness(_ s: Strictness) {
+        strictness = s
+        SharedState.strictness = s
+    }
+
+    /// Re-reads shared state, prunes expired unlocks and re-applies the shield.
+    func refresh() {
+        if let at = turningOffAt, at <= .now { setEnabled(false); return }
+        ShieldManager.apply()
+        grants = SharedState.grants
+        rulings = SharedState.rulings
+        authorized = AuthorizationCenter.shared.authorizationStatus == .approved
+        if let request = SharedState.pendingRequest, Date.now.timeIntervalSince(request.createdAt) < 600,
+           request.transcript != nil {
+            pending = request
+        }
+    }
+
+    func plead(for token: ApplicationToken) {
+        let request = AccessRequest(token: token, createdAt: .now)
+        SharedState.pendingRequest = request
+        pending = request
+    }
+
+    func finishPleading() {
+        SharedState.pendingRequest = nil
+        pending = nil
+    }
+
+    func relock(_ grant: UnlockGrant) {
+        Court.relock(grant)
+        refresh()
+    }
+
+    func appName(for token: ApplicationToken) -> String? { SharedState.appName(for: token) }
+
+    func grant(for token: ApplicationToken) -> UnlockGrant? {
+        grants.first { $0.token == token && $0.expires > .now }
+    }
+
+    // MARK: Today
+
+    struct Record { var granted = 0, denied = 0, walkedAway = 0 }
+
+    var today: Record {
+        let start = Calendar.current.startOfDay(for: .now)
+        var r = Record()
+        for ruling in rulings where ruling.at >= start {
+            switch ruling.outcome {
+            case .granted: r.granted += 1
+            case .denied: r.denied += 1
+            case .walkedAway: r.walkedAway += 1
+            }
+        }
+        return r
+    }
+}

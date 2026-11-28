@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy . Gatekeeper</title>
+<meta name="description" content="Gatekeeper does not collect, store or transmit any of your data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #E6EBF0;
+    --slip: #F4F6F9;
+    --rule: #C3CCD8;
+    --ink: #1B2A44;
+    --ink-2: #4B5A72;
+    --granted: #1F7A4D;
+    --denied: #C2362B;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #10172A;
+      --slip: #18213A;
+      --rule: #2A3654;
+      --ink: #E6EBF0;
+      --ink-2: #9AA8BF;
+      --granted: #3FA874;
+      --denied: #E0584B;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 640px; margin: 0 auto; padding: 56px 24px 96px; }
+  header { display: flex; align-items: center; gap: 14px; }
+  .brand {
+    font-family: "Barlow Condensed", -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 30px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .stamp {
+    display: inline-block;
+    font-family: "Barlow Condensed", -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    padding: 2px 8px;
+    border: 2px solid currentColor;
+    outline: 1px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 3px;
+    transform: rotate(-8deg);
+  }
+  .stamp.granted { color: var(--granted); }
+  .stamp.denied { color: var(--denied); }
+  h1 {
+    font-family: "Barlow Condensed", -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 44px;
+    line-height: 1.02;
+    text-transform: uppercase;
+    margin: 40px 0 8px;
+  }
+  .sub { color: var(--ink-2); font-size: 15px; margin: 0 0 28px; }
+  .lede { font-size: 19px; margin: 0 0 28px; }
+  h2 {
+    font-family: "Barlow Condensed", -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-2);
+    margin: 36px 0 10px;
+  }
+  h3 { font-size: 17px; font-weight: 600; margin: 24px 0 6px; }
+  p { margin: 0 0 14px; }
+  ul { margin: 0 0 14px; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--ink); }
+  .slip {
+    background: var(--slip);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 16px 18px;
+    margin: 0 0 14px;
+  }
+  .case { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .case + .case { border-top: 1px dashed var(--rule); margin-top: 12px; padding-top: 12px; }
+  .words { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 15px; }
+  .ruling { color: var(--ink-2); font-size: 14px; }
+  .links { display: flex; gap: 20px; flex-wrap: wrap; }
+  footer {
+    margin-top: 64px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  footer a { color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header><a href="/" class="brand">Gatekeeper</a></header>
+
+  <h1>Privacy</h1>
+  <p class="sub">Last updated November 28, 2026</p>
+
+  <p>Gatekeeper does not collect, store or transmit any of your data. Everything stays on your iPhone.</p>
+
+  <h2>What you say</h2>
+  <p>When you make your case, your speech is turned into text by Apple&rsquo;s on-device speech recognition. Gatekeeper requires on-device recognition, so audio is never sent to Apple&rsquo;s servers or anyone else. The audio isn&rsquo;t saved.</p>
+
+  <h2>How cases are judged</h2>
+  <p>Your words are judged by Apple&rsquo;s on-device foundation model, part of Apple Intelligence. It runs entirely on your iPhone. Your words and every ruling are kept only in Gatekeeper&rsquo;s storage on the device.</p>
+
+  <h2>The apps you block</h2>
+  <p>Gatekeeper uses Apple&rsquo;s Screen Time framework. Apple never tells Gatekeeper which apps you use. Gatekeeper only knows the apps you pick, as private tokens, plus each oneGatekeeper only sees the apps you pick, as private tokens it can&rsquo;t read, plus names you see on screen.rsquo;s name so it can show it to you. These stay on your iPhone.</p>
+
+  <h2>Notifications</h2>
+  <p>The banners are local notifications made on your iPhone. Gatekeeper has no server and sends no push notifications.</p>
+
+  <h2>What we collect</h2>
+  <p>Nothing.</p>
+
+  <h2>What we share</h2>
+  <p>Nothing.</p>
+
+  <h2>Analytics, tracking, ads</h2>
+  <p>None. Gatekeeper makes no network calls. There are no third-party SDKs, no advertising identifier and no crash reporter that contacts a server.</p>
+
+  <h2>Accounts</h2>
+  <p>There are none. No sign-in and no email address.</p>
+
+  <h2>Your data, your device</h2>
+  <p>Your rulings and settings live on your iPhone. They&rsquo;re included in your iCloud device backup if you have it turned on, and that backup is covered by Apple&rsquo;s privacy policy, not this one. Deleting Gatekeeper deletes everything it stored.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>If this policy changes, the new version will be posted here with a new date.</p>
+
+  <h2>Contact</h2>
+  <p>Questions: <a href="mailto:gatekeeper@spencerjanis.work">gatekeeper@spencerjanis.work</a></p>
+
+  <footer><a href="/">Gatekeeper</a> . <a href="/support">Support</a> . <a href="https://spencerjanis.work">spencerjanis.work</a></footer>
+</div>
+</body>
+</html>

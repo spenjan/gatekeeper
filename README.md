@@ -20,7 +20,8 @@ Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (App Store Connect key "Gat
 Apple Distribution certificate and App Store profiles, then uploads to App Store Connect. It can't succeed until
 Apple approves the Family Controls (Distribution) entitlement for every bundle id in `scripts/ci/gk_signing.py`.
 
-The marketing, privacy and support pages live in the `spenjan/spencerjanis.work` repo under `/gatekeeper/`.
+`appstore/` is the website at https://gatekeeper.spencerjanis.work (Cloudflare Pages project `gatekeeper`, output
+directory `appstore`): home, `/privacy` and `/support`, the URLs App Store Connect uses.
 Support email: gatekeeper@spencerjanis.work (forwards to Spencer's Gmail).
 `Shared/PrivacyInfo.xcprivacy` is the privacy manifest bundled into the app and each extension.
 

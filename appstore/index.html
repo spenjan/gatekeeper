@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gatekeeper</title>
+<meta name="description" content="Block the apps you choose. To open one, make your case to an AI on your iPhone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #E6EBF0;
+    --slip: #F4F6F9;
+    --rule: #C3CCD8;
+    --ink: #1B2A44;
+    --ink-2: #4B5A72;
+    --granted: #1F7A4D;
+    --denied: #C2362B;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #10172A;
+      --slip: #18213A;
+      --rule: #2A3654;
+      --ink: #E6EBF0;
+      --ink-2: #9AA8BF;
+      --granted: #3FA874;
+      --denied: #E0584B;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 640px; margin: 0 auto; padding: 56px 24px 96px; }
+  header { display: flex; align-items: center; gap: 14px; }
+  .brand {
+    font-family: "Barlow Condensed", -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 30px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .stamp {
+    display: inline-block;
+    font-family: "Barlow Condensed", -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    padding: 2px 8px;
+    border: 2px solid currentColor;
+    outline: 1px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 3px;
+    transform: rotate(-8deg);
+  }
+  .stamp.granted { color: var(--granted); }
+  .stamp.denied { color: var(--denied); }
+  h1 {
+    font-family: "Barlow Condensed", -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 44px;
+    line-height: 1.02;
+    text-transform: uppercase;
+    margin: 40px 0 8px;
+  }
+  .sub { color: var(--ink-2); font-size: 15px; margin: 0 0 28px; }
+  .lede { font-size: 19px; margin: 0 0 28px; }
+  h2 {
+    font-family: "Barlow Condensed", -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-2);
+    margin: 36px 0 10px;
+  }
+  h3 { font-size: 17px; font-weight: 600; margin: 24px 0 6px; }
+  p { margin: 0 0 14px; }
+  ul { margin: 0 0 14px; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--ink); }
+  .slip {
+    background: var(--slip);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 16px 18px;
+    margin: 0 0 14px;
+  }
+  .case { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .case + .case { border-top: 1px dashed var(--rule); margin-top: 12px; padding-top: 12px; }
+  .words { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 15px; }
+  .ruling { color: var(--ink-2); font-size: 14px; }
+  .links { display: flex; gap: 20px; flex-wrap: wrap; }
+  footer {
+    margin-top: 64px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  footer a { color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header><a href="/" class="brand">Gatekeeper</a></header>
+
+  <h1>Every app you block becomes a case you have to make.</h1>
+  <p class="lede">Pick the apps you want a gate on. To get in, say why. An AI on your iPhone decides, and nothing you say leaves it.</p>
+
+  <div class="slip">
+    <div class="case">
+      <div><div class="words">&ldquo;just checking&rdquo;</div><div class="ruling">Checking what? Say what you need.</div></div>
+      <span class="stamp denied">DENIED</span>
+    </div>
+    <div class="case">
+      <div><div class="words">&ldquo;reply to Maya about Saturday&rdquo;</div><div class="ruling">A real errand. 15 minutes.</div></div>
+      <span class="stamp granted">GRANTED</span>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <ul>
+    <li>Open a blocked app and a banner asks why you need it.</li>
+    <li>Pull the banner down and say it. You never leave the app.</li>
+    <li>Apple Intelligence on your iPhone weighs the case and grants 15 to 60 minutes, or says what was missing.</li>
+    <li>When the time is up, the gate closes again on its own.</li>
+  </ul>
+
+  <h2>What it needs</h2>
+  <p>An iPhone with Apple Intelligence, running iOS 26 or later.</p>
+
+  <h2>Links</h2>
+  <div class="links">
+    <a href="/privacy">Privacy</a>
+    <a href="/support">Support</a>
+  </div>
+
+  <footer><a href="https://spencerjanis.work">spencerjanis.work</a> . made by Spencer Janis</footer>
+</div>
+</body>
+</html>

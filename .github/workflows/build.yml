@@ -8,9 +8,9 @@
 # entitlement yet: TestFlight and ad hoc builds can't carry it until then. A development
 # build installs over the air on every iPhone registered to the team.
 #
-# Repository secrets (same values as listen's):
+# Repository secrets (an App Store Connect key made for Gatekeeper):
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   App Store Connect API key (Admin)
-#   B2_KEY_ID, B2_APP_KEY                   Backblaze B2 key for listen's public bucket
+#   B2_KEY_ID, B2_APP_KEY                   Backblaze B2 key for the gatekeeper-ota bucket
 # Without them every run is build-only.
 name: Build
 

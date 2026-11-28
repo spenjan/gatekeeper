@@ -1,0 +1,142 @@
+# Builds Gatekeeper for the App Store and uploads it to App Store Connect. No laptop involved.
+#
+#   Actions tab -> "Release" -> Run workflow    -> archive, App Store sign, upload
+#   push a tag like v1.0                        -> same
+#
+# The upload lands in TestFlight first. Submitting for review happens in App Store Connect.
+#
+# Needs Apple's approval of the Family Controls (Distribution) entitlement for every bundle id
+# in scripts/ci/gk_signing.py. Until then the App Store profiles can't carry Screen Time, so
+# the archive step fails with a provisioning error, and nothing is uploaded.
+#
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (same key as the Build workflow).
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  SCHEME: Gatekeeper
+  TEAM_ID: LGQ7A69GG9
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen >/dev/null
+          xcodegen generate
+
+      - name: Build number
+        # UTC timestamp YYMMDDHHMM: always increasing and unique per run.
+        run: echo "BUILD_NUMBER=$(date -u +%y%m%d%H%M)" >> "$GITHUB_ENV"
+
+      - name: App Store Connect key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY=~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography
+
+      - name: Distribution certificate and App Store profiles
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 scripts/ci/asc_signing.py cleanup
+          IDS=$(python3 -c 'import sys; sys.path.insert(0, "scripts/ci"); import gk_signing as g; print(" ".join("--bundle-id " + v for v in g.TARGETS.values()))')
+          rc=0
+          python3 scripts/ci/asc_signing.py setup $IDS --team "$TEAM_ID" --out "$RUNNER_TEMP/signing" || rc=$?
+          cat "$RUNNER_TEMP/signing/signing.env" >> "$GITHUB_ENV" 2>/dev/null || true
+          # GK_PROFILE_<TARGET>=<profile name>, for the PROVISIONING_PROFILE_SPECIFIER settings in project.yml.
+          python3 - >> "$GITHUB_ENV" <<'PY' || true
+          import plistlib, os, sys
+          sys.path.insert(0, "scripts/ci")
+          import gk_signing as g
+          opts = plistlib.load(open(os.path.join(os.environ["RUNNER_TEMP"], "signing", "ExportOptions.plist"), "rb"))
+          for target, bundle in g.TARGETS.items():
+              print(f"GK_PROFILE_{target}={opts['provisioningProfiles'][bundle]}")
+          PY
+          exit $rc
+
+      - name: Install certificate and profiles
+        run: |
+          KC="$RUNNER_TEMP/ci.keychain-db"
+          KC_PW=$(uuidgen)
+          security create-keychain -p "$KC_PW" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KC_PW" "$KC"
+          curl -fsSL -o "$RUNNER_TEMP/wwdr.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer
+          security import "$RUNNER_TEMP/wwdr.cer" -k "$KC" -T /usr/bin/codesign || true
+          security import "$RUNNER_TEMP/signing/dist.p12" -k "$KC" -P "$P12_PASSWORD" -f pkcs12 -A -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PW" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC"
+          for d in ~/Library/MobileDevice/Provisioning\ Profiles ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles; do
+            mkdir -p "$d"; cp "$RUNNER_TEMP"/signing/profiles/*.mobileprovision "$d/"
+          done
+
+      - name: Archive (signed for the App Store)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild archive -project Gatekeeper.xcodeproj -scheme "$SCHEME" -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Gatekeeper.xcarchive \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" DEVELOPMENT_TEAM="$TEAM_ID" \
+            GK_PROFILE_APP="$GK_PROFILE_APP" GK_PROFILE_SHIELDCONFIG="$GK_PROFILE_SHIELDCONFIG" \
+            GK_PROFILE_SHIELDACTION="$GK_PROFILE_SHIELDACTION" GK_PROFILE_MONITOR="$GK_PROFILE_MONITOR" \
+            | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
+          APP=build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app
+          test -d "$APP" || { grep -B2 -A6 "error:" build/archive.log | head -150; tail -60 build/archive.log; exit 1; }
+          codesign -d --entitlements :- "$APP" | head -40
+          echo "VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" >> "$GITHUB_ENV"
+
+      - name: Export App Store .ipa
+        run: |
+          xcodebuild -exportArchive -archivePath build/Gatekeeper.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/signing/ExportOptions.plist" -exportPath build/export
+          ls -l build/export
+
+      - name: Upload to App Store Connect
+        timeout-minutes: 15
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcrun altool --upload-app --type ios -f build/export/*.ipa \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          {
+            echo "### Uploaded Gatekeeper $VERSION ($BUILD_NUMBER) to App Store Connect"
+            echo "Apple processes it in about 5 to 15 minutes. Then it shows in TestFlight and can be picked for review."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete profiles and throwaway certificate
+        if: always() && env.ASC_KEY_PATH != ''
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 scripts/ci/asc_signing.py cleanup || true
+          security delete-keychain "$RUNNER_TEMP/ci.keychain-db" 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/signing" ~/.appstoreconnect

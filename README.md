@@ -12,7 +12,16 @@ Every push to `main` builds on a GitHub-hosted Mac, signs for development and pu
 (`.github/workflows/build.yml`). Pull requests get a compile check. Development signing is used until Apple
 approves the Family Controls (Distribution) entitlement; then this moves to TestFlight like listen.
 
-Secrets (same as listen's): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `B2_KEY_ID`, `B2_APP_KEY`.
+Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (App Store Connect key "Gatekeeper CI"), `B2_KEY_ID`, `B2_APP_KEY` (bucket `gatekeeper-ota-q7m4x2`).
+
+## App Store
+
+`.github/workflows/release.yml` (Actions → Release → Run workflow, or push a `v*` tag) archives with a throwaway
+Apple Distribution certificate and App Store profiles, then uploads to App Store Connect. It can't succeed until
+Apple approves the Family Controls (Distribution) entitlement for every bundle id in `scripts/ci/gk_signing.py`.
+
+`appstore/` holds the marketing, privacy and support pages served from spencerjanis.work/gatekeeper.
+`Shared/PrivacyInfo.xcprivacy` is the privacy manifest bundled into the app and each extension.
 
 ## Targets
 

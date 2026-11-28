@@ -17,8 +17,20 @@ final class AppModel {
     var rulings = SharedState.rulings
     var strictness = SharedState.strictness
     var pending: AccessRequest?
-    /// When a requested switch-off takes effect (a 60-second wait, so the off switch is never an impulse).
-    var turningOffAt: Date?
+    /// Anything that makes the gate weaker (switching it off, taking apps out, a softer
+    /// judge) waits 60 seconds first, so it's never an impulse. Making it stronger is instant.
+    enum Loosening {
+        case turnOff
+        case apps(FamilyActivitySelection)
+        case strictness(Strictness)
+    }
+    static let looseningDelay: TimeInterval = 60
+    private(set) var loosening: Loosening?
+    private(set) var looseningAt: Date?
+    var turningOffAt: Date? {
+        if case .turnOff = loosening { return looseningAt }
+        return nil
+    }
 
     // MARK: Permissions
 
@@ -53,6 +65,24 @@ final class AppModel {
     // MARK: Apps
 
     func saveSelection(_ new: FamilyActivitySelection) {
+        let old = selection
+        let onlyAdds = new.applicationTokens.isSuperset(of: old.applicationTokens)
+            && new.categoryTokens.isSuperset(of: old.categoryTokens)
+            && new.webDomainTokens.isSuperset(of: old.webDomainTokens)
+        if onboarded, enabled, !onlyAdds {
+            // Additions take effect now; removals wait.
+            var now = old
+            now.applicationTokens.formUnion(new.applicationTokens)
+            now.categoryTokens.formUnion(new.categoryTokens)
+            now.webDomainTokens.formUnion(new.webDomainTokens)
+            applySelection(now)
+            loosen(.apps(new))
+            return
+        }
+        applySelection(new)
+    }
+
+    private func applySelection(_ new: FamilyActivitySelection) {
         selection = new
         SharedState.selection = new
         if !new.applicationTokens.isEmpty || !new.categoryTokens.isEmpty, !enabled {
@@ -64,25 +94,56 @@ final class AppModel {
 
     func setEnabled(_ on: Bool) {
         enabled = on
-        turningOffAt = nil
+        if case .turnOff = loosening { cancelLoosening() }
         SharedState.isEnabled = on
         refresh()
     }
 
-    func requestTurnOff() {
-        turningOffAt = Date.now.addingTimeInterval(60)
-    }
+    func requestTurnOff() { loosen(.turnOff) }
 
-    func cancelTurnOff() { turningOffAt = nil }
+    func cancelTurnOff() { cancelLoosening() }
 
     func setStrictness(_ s: Strictness) {
+        if onboarded, s.rawValue < strictness.rawValue {
+            loosen(.strictness(s))
+            return
+        }
+        if case .strictness = loosening { cancelLoosening() }
         strictness = s
         SharedState.strictness = s
     }
 
+    private func loosen(_ change: Loosening) {
+        loosening = change
+        looseningAt = Date.now.addingTimeInterval(Self.looseningDelay)
+    }
+
+    func cancelLoosening() {
+        loosening = nil
+        looseningAt = nil
+    }
+
+    /// Carries out a waiting loosening once its 60 seconds are up. True if it did.
+    @discardableResult
+    func settleLoosening(now: Date = .now) -> Bool {
+        guard let change = loosening, let at = looseningAt, at <= now else { return false }
+        cancelLoosening()
+        switch change {
+        case .turnOff:
+            setEnabled(false)
+        case .apps(let new):
+            applySelection(new)
+        case .strictness(let s):
+            strictness = s
+            SharedState.strictness = s
+            refresh()
+        }
+        return true
+    }
+
     /// Re-reads shared state, prunes expired unlocks and re-applies the shield.
     func refresh() {
-        if let at = turningOffAt, at <= .now { setEnabled(false); return }
+        if settleLoosening() { return }
         ShieldManager.apply()
         grants = SharedState.grants
         rulings = SharedState.rulings
@@ -135,7 +196,7 @@ final class AppModel {
     func appName(for token: ApplicationToken) -> String? { SharedState.appName(for: token) }
 
     func grant(for token: ApplicationToken) -> UnlockGrant? {
-        grants.first { $0.token == token && $0.expires > .now }
+        grants.first { $0.token == token && $0.isLive() }
     }
 
     // MARK: Today

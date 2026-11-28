@@ -31,7 +31,10 @@ struct SettingsView: View {
                             }
                         }
                         .slip(padding: Space.m)
-                        Text("Strictness changes only how the AI judges. The time limits and cooldowns stay the same.")
+                        if case .strictness = model.loosening {
+                            LooseningCountdown().slip(padding: Space.m)
+                        }
+                        Text("Strictness changes only how the AI judges. The time limits and cooldowns stay the same. Going softer takes 60 seconds.")
                             .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft)
                     }
 

@@ -21,6 +21,10 @@ concurrency:
   group: release
   cancel-in-progress: false
 
+# Nothing here writes to the repo.
+permissions:
+  contents: read
+
 env:
   SCHEME: Gatekeeper
   TEAM_ID: LGQ7A69GG9

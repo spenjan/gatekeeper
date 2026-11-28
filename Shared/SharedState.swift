@@ -19,6 +19,23 @@ struct UnlockGrant: Codable, Identifiable, Hashable {
     var minutes: Int
     var granted: Date
     var expires: Date
+    /// Seconds since boot when granted (keeps counting while the phone sleeps). Changing
+    /// the date or time zone moves `expires`, but not this.
+    var bootClockAtGrant: TimeInterval? = nil
+
+    /// Live until `expires` on the wall clock and `minutes` on the boot clock, whichever
+    /// comes first. A restart during an unlock ends it.
+    func isLive(now: Date = .now, bootClock: TimeInterval = BootClock.now) -> Bool {
+        guard expires > now else { return false }
+        guard let start = bootClockAtGrant else { return true }
+        let elapsed = bootClock - start
+        return elapsed >= 0 && elapsed < TimeInterval(minutes * 60)
+    }
+}
+
+/// Time since boot, including sleep. Unaffected by changes to the date, time or time zone.
+enum BootClock {
+    static var now: TimeInterval { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / 1_000_000_000 }
 }
 
 /// A plead waiting to be finished in the app (the banner couldn't be judged in the
@@ -201,7 +218,7 @@ enum ShieldManager {
     /// Recomputes the shield from the selection minus apps with a live unlock.
     /// Pass `ending` to drop a specific grant (used when its monitor interval ends).
     static func apply(now: Date = .now, ending grantID: UUID? = nil) {
-        let live = SharedState.grants.filter { $0.expires > now && $0.id != grantID }
+        let live = SharedState.grants.filter { $0.isLive(now: now) && $0.id != grantID }
         SharedState.grants = live
 
         guard SharedState.isEnabled else {
@@ -224,5 +241,10 @@ enum ShieldManager {
         Gate.store.shield.applicationCategories = selection.categoryTokens.isEmpty
             ? nil
             : .specific(selection.categoryTokens, except: unlocked)
+        // Websites picked one by one, and the websites in picked categories.
+        Gate.store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
+        Gate.store.shield.webDomainCategories = selection.categoryTokens.isEmpty
+            ? nil
+            : .specific(selection.categoryTokens)
     }
 }

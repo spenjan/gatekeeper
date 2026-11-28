@@ -144,6 +144,7 @@ struct AppRow: View {
                 Label(token).labelStyle(.titleOnly)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Color.gkInk)
+                KeptOff(appKey: key)
                 Group {
                     if let grant {
                         Text("Open \u{00B7} \(Text(grant.expires, style: .timer)) left")
@@ -177,5 +178,22 @@ struct AppRow: View {
             }
         }
         .padding(.vertical, Space.s)
+    }
+}
+
+/// Total time this app has spent behind the gate, ticking while it's shut.
+struct KeptOff: View {
+    let appKey: String
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let seconds = BlockedTime.seconds(for: appKey, at: context.date)
+            Text("\(seconds.tally) kept off")
+                .font(TypeScale.wordsSmall.weight(.bold))
+                .foregroundStyle(Color.gkInk)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+        }
+        .accessibilityLabel("Kept off for \(Duration.seconds(BlockedTime.seconds(for: appKey)).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide)))")
     }
 }

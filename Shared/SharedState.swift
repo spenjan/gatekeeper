@@ -206,12 +206,20 @@ enum ShieldManager {
 
         guard SharedState.isEnabled else {
             Gate.store.clearAllSettings()
+            BlockedTime.settle(now: now, shielded: [], unlockedUntil: [:])
             return
         }
 
         let unlocked = Set(live.map(\.token))
         let selection = SharedState.selection
         let apps = selection.applicationTokens.subtracting(unlocked)
+
+        var openUntil: [String: Date] = [:]
+        for grant in live where selection.applicationTokens.contains(grant.token) {
+            if let k = SharedState.key(for: grant.token) { openUntil[k] = grant.expires }
+        }
+        BlockedTime.settle(now: now, shielded: Set(apps.compactMap { SharedState.key(for: $0) }),
+                           unlockedUntil: openUntil)
         Gate.store.shield.applications = apps.isEmpty ? nil : apps
         Gate.store.shield.applicationCategories = selection.categoryTokens.isEmpty
             ? nil

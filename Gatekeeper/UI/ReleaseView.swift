@@ -37,10 +37,7 @@ struct ReleaseView: View {
             }
             .paperBackground()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(keepLabel) { close() }
-                        .foregroundStyle(Color.gkInkSoft)
-                }
+                CloseButton(disabled: phase == .weighing) { close() }
             }
         }
         .interactiveDismissDisabled(phase == .weighing)

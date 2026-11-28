@@ -63,9 +63,7 @@ struct RuleEditor: View {
             }
             .paperBackground()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { done(nil) }.foregroundStyle(Color.gkInkSoft)
-                }
+                CloseButton { done(nil) }
             }
         }
         .onAppear {

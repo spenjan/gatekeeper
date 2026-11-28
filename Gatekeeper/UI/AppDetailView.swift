@@ -64,9 +64,7 @@ struct AppDetailView: View {
             }
             .paperBackground()
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { model.closeSheet() }
-                }
+                CloseButton { model.closeSheet() }
             }
         }
     }

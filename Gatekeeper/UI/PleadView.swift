@@ -49,13 +49,7 @@ struct PleadView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .paperBackground()
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { close(walkedAway: phase == .listening) } label: {
-                        Image(systemName: "xmark")
-                    }
-                    .accessibilityLabel("Close")
-                    .disabled(phase == .weighing)
-                }
+                CloseButton(disabled: phase == .weighing) { close(walkedAway: phase == .listening) }
             }
         }
         .task {

@@ -25,7 +25,7 @@ struct RulingsView: View {
             .navigationTitle("Rulings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                CloseButton { dismiss() }
             }
         }
     }

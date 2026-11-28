@@ -78,7 +78,7 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                CloseButton { dismiss() }
             }
             .sheet(item: $editing, onDismiss: {
                 release = pendingRelease

@@ -163,6 +163,18 @@ struct StatusTag: View {
     }
 }
 
+/// The one way to dismiss a sheet: the system close button (an X), top left.
+struct CloseButton: ToolbarContent {
+    var disabled = false
+    let action: () -> Void
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button(role: .close, action: action)
+                .disabled(disabled)
+        }
+    }
+}
+
 extension View {
     /// House rule: text never truncates. It takes the height it needs and wraps.
     func wraps() -> some View { fixedSize(horizontal: false, vertical: true) }

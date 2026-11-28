@@ -149,8 +149,7 @@ def setup(out):
     iphones = [d for d in devices if d["attributes"].get("deviceClass") in ("IPHONE", "IPAD", "IPOD")] or devices
     if not iphones:
         sys.exit("No registered iPhone on the team. Register its UDID at developer.apple.com/account/resources/devices.")
-    print("Devices: " + ", ".join(f"{d['attributes']['name']} ({d['attributes'].get('model') or d['attributes']['deviceClass']})"
-                                   for d in iphones))
+    print(f"Registered iPhones: {len(iphones)}")
 
     stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
     env = []

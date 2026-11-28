@@ -12,7 +12,11 @@ Every push to `main` builds on a GitHub-hosted Mac, signs for development and pu
 (`.github/workflows/build.yml`). Pull requests get a compile check. Development signing is used until Apple
 approves the Family Controls (Distribution) entitlement; then this moves to TestFlight like listen.
 
-Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (App Store Connect key "Gatekeeper CI"), `B2_KEY_ID`, `B2_APP_KEY` (bucket `gatekeeper-ota-q7m4x2`).
+This repo is public, so workflow logs and summaries are too. They never print the install page URL or device
+names. The page lives at a fixed address under the bucket's unguessable folder; only Spencer has it. Development
+builds install only on the team's registered iPhones.
+
+Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (App Store Connect key "Gatekeeper CI"), `B2_KEY_ID`, `B2_APP_KEY`.
 
 ## App Store
 

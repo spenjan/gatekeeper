@@ -63,7 +63,9 @@ p{{opacity:.7;margin:6px 0}}</style></head><body>
 <p>Installs over the current app and keeps your data.</p></body></html>
 """
     page_url = put("index.html", page.encode(), "text/html; charset=utf-8")
-    print(f"INSTALL_PAGE={page_url}")
+    # The repo is public, so its logs are too: never print the page URL (its folder also
+    # holds the encrypted signing identity). The URL is stable; it lives in project notes.
+    print("Published the install page")
     try:
         kept, deleted = bucket.prune()
         print(f"B2: kept {kept} files, deleted {deleted} old versions")
@@ -71,7 +73,7 @@ p{{opacity:.7;margin:6px 0}}</style></head><body>
         print(f"::warning::Could not delete old B2 file versions: {e}")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-            f.write(f"### Development build {a.build}: [install page]({page_url})\n")
+            f.write(f"### Development build {a.build} published to the install page\n")
 
 
 if __name__ == "__main__":

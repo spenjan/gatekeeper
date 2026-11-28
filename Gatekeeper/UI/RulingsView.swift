@@ -42,13 +42,13 @@ private struct RulingCard: View {
                     Text(ruling.at.formatted(date: .abbreviated, time: .shortened))
                         .font(TypeScale.wordsSmall).foregroundStyle(Color.gkInkSoft).wraps()
                 }
-                TheirWords(ruling.words)
-                Text(ruling.outcome == .granted ? "\(ruling.reason) \(ruling.minutes) min." : ruling.reason)
+                if !ruling.words.isEmpty { TheirWords(ruling.words) }
+                Text(ruling.minutes > 0 ? "\(ruling.reason) \(ruling.minutes) min." : ruling.reason)
                     .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            StampView(stamp: ruling.outcome == .granted ? .granted : .denied, width: 84)
+            StampView(stamp: ruling.outcome == .denied ? .denied : .granted, width: 84)
         }
         .slip(padding: Space.m)
     }

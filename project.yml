@@ -38,7 +38,7 @@ targets:
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: Gatekeeper listens while you make your case for a blocked app.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Gatekeeper listens while you say why you're blocking an app, or make your case for one.
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Gatekeeper turns your case into text on this iPhone. Audio never leaves the device.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

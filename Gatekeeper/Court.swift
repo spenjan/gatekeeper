@@ -46,8 +46,9 @@ enum Court {
 
         let verdict: GateVerdict
         do {
-            verdict = try await Judge.ask(words: words, appName: c.appName, appeal: appeal,
-                                          strictness: SharedState.strictness, now: now)
+            verdict = try await Judge.ask(words: words, appName: c.appName,
+                                          blockReason: c.practice ? nil : SharedState.blockReason(for: c.key),
+                                          appeal: appeal, strictness: SharedState.strictness, now: now)
         } catch let error as LanguageModelSession.GenerationError {
             if case .guardrailViolation = error {
                 return deny(c, words: words, reason: "I can\u{2019}t rule on that one.",
@@ -69,6 +70,146 @@ enum Court {
         let coaching = verdict.whatWouldWork.trimmingCharacters(in: .whitespacesAndNewlines)
         return deny(c, words: words, reason: Rules.clean(verdict.reason),
                     coaching: coaching.isEmpty ? "Tell me what you\u{2019}ll do and who it\u{2019}s for." : Rules.clean(coaching))
+    }
+
+    // MARK: Releases
+
+    /// Rulings about the whole gate are filed under this key, with their own cooldown.
+    static let gateKey = "gate"
+    static let gateName = "The gate"
+
+    /// A case for turning the gate off or taking apps out. Same code rules as an unlock
+    /// (length, repeats, cooldowns); a grant here only starts the 60-second wait.
+    static func hearRelease(words raw: String, release: Judge.Release, appKeys: [String],
+                            now: Date = .now) async throws -> Outcome {
+        let words = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let c = Case(words: words, token: nil, key: gateKey, appName: gateName)
+        let rulings = SharedState.rulings
+        if let until = Rules.cooldownEnds(for: gateKey, rulings: rulings, now: now) {
+            return .cooldown(until: until)
+        }
+        if Rules.wordCount(words) < Rules.minimumWords {
+            return deny(c, words: words, reason: "That\u{2019}s too short to judge.",
+                        coaching: "Say what changed and why the gate no longer fits.")
+        }
+        if Rules.isRepeat(words, key: gateKey, rulings: rulings, now: now) {
+            return deny(c, words: words, reason: "Same case, same ruling.",
+                        coaching: "Say what\u{2019}s different now.")
+        }
+
+        let all = SharedState.blockReasons
+        let names = appNames()
+        let reasons = appKeys.compactMap { key -> (app: String, reason: String)? in
+            guard let reason = all[key], !reason.isEmpty else { return nil }
+            return (names[key] ?? "An app", reason)
+        }
+
+        let verdict: GateVerdict
+        do {
+            verdict = try await Judge.askRelease(words: words, release: release, reasons: reasons,
+                                                 strictness: SharedState.strictness, now: now)
+        } catch let error as LanguageModelSession.GenerationError {
+            if case .guardrailViolation = error {
+                return deny(c, words: words, reason: "I can\u{2019}t rule on that one.",
+                            coaching: "Try saying what you need in plain words.")
+            }
+            throw error
+        }
+        if verdict.allow {
+            let reason = Rules.clean(verdict.reason)
+            SharedState.record(Ruling(appKey: gateKey, appName: gateName, words: words, outcome: .granted,
+                                      reason: reason, at: now))
+            return .granted(minutes: 0, reason: reason)
+        }
+        let coaching = verdict.whatWouldWork.trimmingCharacters(in: .whitespacesAndNewlines)
+        return deny(c, words: words, reason: Rules.clean(verdict.reason),
+                    coaching: coaching.isEmpty ? "Make a case for one app, or use a free pass." : Rules.clean(coaching))
+    }
+
+    /// App names the shield has seen, keyed by app key.
+    private static func appNames() -> [String: String] {
+        var map: [String: String] = [:]
+        for token in SharedState.selection.applicationTokens {
+            if let key = SharedState.key(for: token), let name = SharedState.appName(for: token) { map[key] = name }
+        }
+        return map
+    }
+
+    // MARK: Free passes
+
+    enum PassError: LocalizedError {
+        case noneLeft(Date?)
+        var errorDescription: String? {
+            switch self {
+            case .noneLeft(let back):
+                if let back { return "No free passes left. The next one comes back \(back.dayAndTime)." }
+                return "No free passes left."
+            }
+        }
+    }
+
+    static let passReason = "Free pass"
+
+    private static func spendPass(appKey: String?, now: Date) throws {
+        let uses = SharedState.passUses
+        guard Rules.passesLeft(uses, now: now) > 0 else { throw PassError.noneLeft(Rules.nextPassBack(uses, now: now)) }
+        // Keep only what can still count, so the list never grows.
+        let kept = Rules.spentPasses(uses, now: now)
+        SharedState.passUses = kept + [PassUse(at: now, bootClock: BootClock.now, bootSession: BootClock.session,
+                                               appKey: appKey)]
+    }
+
+    /// Opens one app for `Rules.passMinutes`, no case needed.
+    static func usePass(for token: ApplicationToken, key: String, appName: String?, now: Date = .now) throws {
+        let uses = SharedState.passUses
+        guard Rules.passesLeft(uses, now: now) > 0 else { throw PassError.noneLeft(Rules.nextPassBack(uses, now: now)) }
+        try grant(token, key: key, appName: appName, minutes: Rules.passMinutes, reason: passReason, now: now)
+        try spendPass(appKey: key, now: now)
+        SharedState.record(Ruling(appKey: key, appName: appName, words: "", outcome: .freePass,
+                                  reason: passReason, minutes: Rules.passMinutes, at: now))
+    }
+
+    /// Opens everything behind the gate for `Rules.passMinutes`. The relock is scheduled
+    /// before the shield lifts, with a usage cap as a backstop against clock changes.
+    static func usePassForEverything(now: Date = .now) throws {
+        let uses = SharedState.passUses
+        guard Rules.passesLeft(uses, now: now) > 0 else { throw PassError.noneLeft(Rules.nextPassBack(uses, now: now)) }
+        let minutes = Rules.passMinutes
+        let pass = EverythingPass(minutes: minutes, granted: now,
+                                  expires: now.addingTimeInterval(TimeInterval(minutes * 60)),
+                                  bootClockAtGrant: BootClock.now)
+        let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        let calendar = Calendar.current
+        let schedule = DeviceActivitySchedule(
+            intervalStart: calendar.dateComponents(parts, from: now),
+            intervalEnd: calendar.dateComponents(parts, from: pass.expires),
+            repeats: false,
+            warningTime: DateComponents(minute: Rules.warningMinutes)
+        )
+        let center = DeviceActivityCenter()
+        if let old = SharedState.everythingPass {
+            center.stopMonitoring([DeviceActivityName("pass.\(old.id.uuidString)")])
+        }
+        let selection = SharedState.selection
+        var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
+        if !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty {
+            events[DeviceActivityEvent.Name("used")] = DeviceActivityEvent(
+                applications: selection.applicationTokens, categories: selection.categoryTokens,
+                webDomains: selection.webDomainTokens, threshold: DateComponents(minute: minutes),
+                includesPastActivity: false)
+        }
+        try center.startMonitoring(DeviceActivityName("pass.\(pass.id.uuidString)"), during: schedule, events: events)
+        try spendPass(appKey: nil, now: now)
+        SharedState.everythingPass = pass
+        SharedState.record(Ruling(appKey: gateKey, appName: "Everything", words: "", outcome: .freePass,
+                                  reason: passReason, minutes: minutes, at: now))
+        ShieldManager.apply(now: now)
+    }
+
+    static func endEverythingPass() {
+        guard let pass = SharedState.everythingPass else { return }
+        DeviceActivityCenter().stopMonitoring([DeviceActivityName("pass.\(pass.id.uuidString)")])
+        ShieldManager.apply(ending: pass.id)
     }
 
     private static func deny(_ c: Case, words: String, reason: String, coaching: String) -> Outcome {

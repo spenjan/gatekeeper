@@ -8,12 +8,23 @@ import Foundation
 final class ActivityMonitorExtension: DeviceActivityMonitor {
     override func intervalWillEndWarning(for activity: DeviceActivityName) {
         super.intervalWillEndWarning(for: activity)
+        if pass(for: activity) != nil {
+            PleadNotifications.postPassWarning()
+            return
+        }
         guard let grant = grant(for: activity), let key = SharedState.key(for: grant.token) else { return }
         PleadNotifications.postWarning(key: key, appName: grant.appName ?? SharedState.appName(for: grant.token))
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
+        if let id = passID(activity) {
+            let wasLive = SharedState.everythingPass?.id == id
+            ShieldManager.apply(ending: id)
+            DeviceActivityCenter().stopMonitoring([activity])
+            if wasLive { PleadNotifications.postPassOver() }
+            return
+        }
         let grant = grant(for: activity)
         ShieldManager.apply(ending: grantID(activity))
         DeviceActivityCenter().stopMonitoring([activity])
@@ -27,6 +38,13 @@ final class ActivityMonitorExtension: DeviceActivityMonitor {
     /// was changed to stretch the unlock, the boot clock catches it and the shield returns.
     override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {
         super.eventDidReachThreshold(event, activity: activity)
+        if let pass = pass(for: activity) {
+            guard !pass.isLive(bootClock: BootClock.now + 60) else { return }
+            ShieldManager.apply(ending: pass.id)
+            DeviceActivityCenter().stopMonitoring([activity])
+            PleadNotifications.postPassOver()
+            return
+        }
         // A minute of slack, since usage is counted in whole minutes.
         guard let grant = grant(for: activity), !grant.isLive(bootClock: BootClock.now + 60) else { return }
         ShieldManager.apply(ending: grant.id)
@@ -35,6 +53,17 @@ final class ActivityMonitorExtension: DeviceActivityMonitor {
             SharedState.markExpired(key)
             PleadNotifications.postTimesUp(key: key, appName: grant.appName ?? SharedState.appName(for: grant.token))
         }
+    }
+
+    private func passID(_ activity: DeviceActivityName) -> UUID? {
+        let raw = activity.rawValue
+        guard raw.hasPrefix("pass.") else { return nil }
+        return UUID(uuidString: String(raw.dropFirst("pass.".count)))
+    }
+
+    private func pass(for activity: DeviceActivityName) -> EverythingPass? {
+        guard let id = passID(activity), let pass = SharedState.everythingPass, pass.id == id else { return nil }
+        return pass
     }
 
     private func grantID(_ activity: DeviceActivityName) -> UUID? {

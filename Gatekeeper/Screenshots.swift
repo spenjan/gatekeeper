@@ -53,6 +53,10 @@ enum Screenshots {
             entries[app.key] = BlockedTime.Entry(total: hours * 3600, since: nil)
         }
         BlockedTime.entries = entries
+        SharedState.blockReasons = [
+            a[0].key: "I scroll it in bed and lose an hour of sleep.",
+            a[1].key: "It eats my evenings. I want them back for reading.",
+        ]
         #endif
     }
 

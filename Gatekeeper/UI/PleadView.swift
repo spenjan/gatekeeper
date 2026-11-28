@@ -71,38 +71,25 @@ struct PleadView: View {
     private var listening: some View {
         VStack(alignment: .leading, spacing: Space.xl) {
             Headline("Why do you need \(name ?? "it") right now?", size: 30)
-            Group {
-                if recorder.transcript.isEmpty {
-                    Text(recorder.isRecording ? "Listening\u{2026}" : "Tap the mic and say it. One sentence is enough.")
-                        .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft)
-                } else {
-                    TheirWords(recorder.transcript)
-                }
-            }
-            .frame(minHeight: 96, alignment: .topLeading)
-            .slip()
-
-            HStack {
-                Spacer()
-                Button {
-                    recorder.isRecording ? recorder.stop() : recorder.start()
-                } label: {
-                    Image(systemName: recorder.isRecording ? "stop.fill" : "mic.fill")
-                        .font(.system(size: 30, weight: .bold))
-                        .foregroundStyle(Color.gkOnInk)
-                        .frame(width: 84, height: 84)
-                        .background(recorder.isRecording ? Color.gkDenied : Color.gkInk, in: .circle)
-                        .symbolEffect(.pulse, isActive: recorder.isRecording)
-                }
-                .accessibilityLabel(recorder.isRecording ? "Stop" : "Start speaking")
-                Spacer()
-            }
+            SpeakBox(recorder: recorder)
 
             Spacer(minLength: 0)
             Button("Make your case") { submit() }
                 .buttonStyle(.ink)
-                .disabled(recorder.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(!recorder.hasWords)
+            passInstead
                 .padding(.bottom, Space.l)
+        }
+    }
+
+    /// Skip the case: a free pass opens this app for 15 minutes.
+    @ViewBuilder private var passInstead: some View {
+        if app.token != nil {
+            FreePassButton(what: name ?? "this app") {
+                if recorder.isRecording { recorder.stop() }
+                try model.usePass(for: app)
+                phase = .ruled(.granted(minutes: Rules.passMinutes, reason: "A free pass. No case needed."))
+            }
         }
     }
 
@@ -154,6 +141,7 @@ struct PleadView: View {
                     }
                     .buttonStyle(.ink)
                 }
+                passInstead
                 Button("Never mind") { close(walkedAway: true) }.buttonStyle(.quiet)
                     .padding(.bottom, Space.l)
             }
@@ -162,8 +150,9 @@ struct PleadView: View {
                 StampView(stamp: .wait, width: 220).frame(maxWidth: .infinity)
                 Headline("Take 5", size: 30)
                 Text("You can make your case for \(name ?? "this app") again at \(until.clockTime).")
-                    .font(TypeScale.body).foregroundStyle(Color.gkInk)
+                    .font(TypeScale.body).foregroundStyle(Color.gkInk).wraps()
                 Spacer(minLength: 0)
+                passInstead
                 Button("OK") { close(walkedAway: true) }.buttonStyle(.ink)
                     .padding(.bottom, Space.l)
             }

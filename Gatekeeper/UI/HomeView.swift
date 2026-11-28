@@ -212,30 +212,15 @@ struct KeptOff: View {
 }
 
 /// The gate's master switch. Turning it on is instant; turning it off counts
-/// down for 60 seconds first, so it's never an impulse.
+/// down for 60 seconds first, so it's never an impulse. Taking apps out and
+/// softening the judge wait the same way.
 struct GateControl: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         Group {
-            if let at = model.turningOffAt, model.enabled {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    HStack(spacing: Space.m) {
-                        Text("Gate off in \(max(0, Int(at.timeIntervalSince(context.date).rounded())))s")
-                            .font(.system(size: 16, weight: .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(Color.gkInk)
-                            .wraps()
-                        Spacer()
-                        Button("Keep it on") { model.cancelTurnOff() }
-                            .font(.system(size: 13, weight: .heavy).width(.condensed))
-                            .textCase(.uppercase)
-                            .foregroundStyle(Color.gkInk)
-                    }
-                    .onChange(of: context.date) { _, now in
-                        if now >= at { model.setEnabled(false) }
-                    }
-                }
+            if model.loosening != nil {
+                LooseningCountdown()
             } else {
                 Toggle(isOn: Binding(
                     get: { model.enabled },
@@ -256,5 +241,47 @@ struct GateControl: View {
             }
         }
         .slip(padding: Space.m)
+    }
+}
+
+/// The 60 seconds before anything that weakens the gate takes effect, with a way out.
+struct LooseningCountdown: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let change = model.loosening, let at = model.looseningAt {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let left = max(0, Int(at.timeIntervalSince(context.date).rounded()))
+                HStack(spacing: Space.m) {
+                    Text(title(change, left))
+                        .font(.system(size: 16, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.gkInk)
+                        .wraps()
+                    Spacer()
+                    Button(keep(change)) { model.cancelLoosening() }
+                        .font(.system(size: 13, weight: .heavy).width(.condensed))
+                        .textCase(.uppercase)
+                        .foregroundStyle(Color.gkInk)
+                }
+                .onChange(of: context.date) { _, now in model.settleLoosening(now: now) }
+            }
+        }
+    }
+
+    private func title(_ change: AppModel.Loosening, _ left: Int) -> String {
+        switch change {
+        case .turnOff: return "Gate off in \(left)s"
+        case .apps: return "Apps leave the gate in \(left)s"
+        case .strictness(let s): return "\(s.title) in \(left)s"
+        }
+    }
+
+    private func keep(_ change: AppModel.Loosening) -> String {
+        switch change {
+        case .turnOff: return "Keep it on"
+        case .apps: return "Keep them"
+        case .strictness: return "Keep \(model.strictness.title)"
+        }
     }
 }

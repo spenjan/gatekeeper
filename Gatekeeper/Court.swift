@@ -83,7 +83,8 @@ enum Court {
     static func grant(_ token: ApplicationToken, key: String, appName: String?, minutes: Int, reason: String,
                       now: Date = .now) throws {
         let grant = UnlockGrant(id: UUID(), token: token, appName: appName, reason: reason, minutes: minutes,
-                                granted: now, expires: now.addingTimeInterval(TimeInterval(minutes * 60)))
+                                granted: now, expires: now.addingTimeInterval(TimeInterval(minutes * 60)),
+                                bootClockAtGrant: BootClock.now)
         let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
         let calendar = Calendar.current
         let schedule = DeviceActivitySchedule(
@@ -96,7 +97,12 @@ enum Court {
         for old in SharedState.grants where old.token == token {
             center.stopMonitoring([DeviceActivityName("unlock.\(old.id.uuidString)")])
         }
-        try center.startMonitoring(DeviceActivityName("unlock.\(grant.id.uuidString)"), during: schedule)
+        // Backstop that ignores the clock: after `minutes` of actual use, the monitor
+        // re-checks the grant against the boot clock (see UnlockGrant.isLive).
+        let usageCap = DeviceActivityEvent(applications: [token], threshold: DateComponents(minute: minutes),
+                                           includesPastActivity: false)
+        try center.startMonitoring(DeviceActivityName("unlock.\(grant.id.uuidString)"), during: schedule,
+                                   events: [DeviceActivityEvent.Name("used"): usageCap])
         SharedState.grants = SharedState.grants.filter { $0.token != token } + [grant]
         ShieldManager.apply(now: now)
     }

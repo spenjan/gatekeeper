@@ -24,6 +24,10 @@ concurrency:
   group: build-${{ github.event_name == 'pull_request' && github.ref || 'ship' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Nothing here writes to the repo.
+permissions:
+  contents: read
+
 env:
   SCHEME: Gatekeeper
   TEAM_ID: LGQ7A69GG9

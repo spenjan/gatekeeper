@@ -48,7 +48,8 @@ enum Court {
         do {
             verdict = try await Judge.ask(words: words, appName: c.appName,
                                           blockReason: c.practice ? nil : SharedState.blockReason(for: c.key),
-                                          appeal: appeal, strictness: SharedState.strictness, now: now)
+                                          appeal: appeal, strictness: SharedState.strictness,
+                                          rules: c.practice ? [] : SharedState.customRules.map(\.text), now: now)
         } catch let error as LanguageModelSession.GenerationError {
             if case .guardrailViolation = error {
                 return deny(c, words: words, reason: "I can\u{2019}t rule on that one.",
@@ -107,7 +108,8 @@ enum Court {
         let verdict: GateVerdict
         do {
             verdict = try await Judge.askRelease(words: words, release: release, reasons: reasons,
-                                                 strictness: SharedState.strictness, now: now)
+                                                 strictness: SharedState.strictness,
+                                                 rules: SharedState.customRules.map(\.text), now: now)
         } catch let error as LanguageModelSession.GenerationError {
             if case .guardrailViolation = error {
                 return deny(c, words: words, reason: "I can\u{2019}t rule on that one.",

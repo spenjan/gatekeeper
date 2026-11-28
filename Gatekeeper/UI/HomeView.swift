@@ -329,6 +329,7 @@ struct LooseningCountdown: View {
         case .apps: return "Apps leave the gate in \(left)"
         case .strictness(let s): return "\(s.title) in \(left)"
         case .reason: return "New reason in \(left)"
+        case .rules: return "Rule change in \(left)"
         }
     }
 
@@ -338,6 +339,7 @@ struct LooseningCountdown: View {
         case .apps: return "Keep them"
         case .strictness: return "Keep \(model.strictness.title)"
         case .reason: return "Keep the old one"
+        case .rules: return "Keep my rules"
         }
     }
 }

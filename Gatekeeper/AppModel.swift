@@ -19,6 +19,7 @@ final class AppModel {
     var blockReasons = SharedState.blockReasons
     var passUses = SharedState.passUses
     var everythingPass = SharedState.everythingPass
+    var customRules = SharedState.customRules
     var pending: AccessRequest?
     /// Anything that makes the gate weaker (switching it off, taking apps out, a softer
     /// judge, a new reason for blocking) waits 60 seconds first, so it's never an impulse.
@@ -29,6 +30,7 @@ final class AppModel {
         case apps(FamilyActivitySelection)
         case strictness(Strictness)
         case reason(key: String, text: String)
+        case rules([HouseRule])
     }
 
     /// A case to turn the gate off or take apps out, waiting to be heard.
@@ -38,6 +40,8 @@ final class AppModel {
         /// The apps it would free, with their keys for looking up why they were blocked.
         var apps: [GatedApp]
         var others: [String] = []
+        /// Set when the case is for rewriting or deleting one of your own rules.
+        var rule: (old: String, new: String?)? = nil
         var isTurnOff: Bool {
             if case .turnOff = change { return true }
             return false
@@ -225,6 +229,8 @@ final class AppModel {
             refresh()
         case .reason(let key, let text):
             storeReason(text, for: key)
+        case .rules(let rules):
+            storeRules(rules)
         }
         return true
     }
@@ -238,6 +244,7 @@ final class AppModel {
         blockReasons = SharedState.blockReasons
         passUses = SharedState.passUses
         everythingPass = SharedState.everythingPass
+        customRules = SharedState.customRules
         authorized = AuthorizationCenter.shared.authorizationStatus == .approved
         if let request = SharedState.pendingRequest, Date.now.timeIntervalSince(request.createdAt) < 600,
            request.transcript != nil {
@@ -285,6 +292,38 @@ final class AppModel {
     }
 
     func appName(for token: ApplicationToken) -> String? { SharedState.appName(for: token) }
+
+    // MARK: Your own house rules
+
+    /// Adding a rule makes the gate stricter, so it's instant.
+    func addRule(_ text: String) {
+        let text = Rules.clean(text)
+        guard !text.isEmpty, customRules.count < Rules.customRuleLimit else { return }
+        storeRules(customRules + [HouseRule(text: String(text.prefix(Rules.customRuleLength)))])
+    }
+
+    /// Rewrites (or with `text` nil, deletes) a rule. With the gate on, that takes a case
+    /// the judge accepts and then 60 seconds: the returned case is to be heard first.
+    func changeRule(_ rule: HouseRule, to text: String?) -> Release? {
+        let cleaned = text.map(Rules.clean).map { String($0.prefix(Rules.customRuleLength)) }
+        if let cleaned, cleaned.isEmpty || cleaned == rule.text { return nil }
+        var rules = customRules
+        if let cleaned, let i = rules.firstIndex(where: { $0.id == rule.id }) {
+            rules[i].text = cleaned
+        } else {
+            rules.removeAll { $0.id == rule.id }
+        }
+        guard onboarded, enabled else {
+            storeRules(rules)
+            return nil
+        }
+        return Release(change: .rules(rules), apps: gatedApps, rule: (rule.text, cleaned))
+    }
+
+    private func storeRules(_ rules: [HouseRule]) {
+        SharedState.customRules = rules
+        customRules = rules
+    }
 
     // MARK: Free passes
 

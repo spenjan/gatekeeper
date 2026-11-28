@@ -63,6 +63,12 @@ struct EverythingPass: Codable, Identifiable, Hashable {
     }
 }
 
+/// A rule the user wrote for themselves. The judge applies it on top of the built-in ones.
+struct HouseRule: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var text: String
+}
+
 /// One free pass spent. Passes come back `Rules.passWindow` after they're used.
 struct PassUse: Codable, Hashable {
     var at: Date
@@ -131,6 +137,7 @@ enum SharedState {
         static let reasons = "blockReasons"
         static let passes = "passUses"
         static let everything = "everythingPass"
+        static let customRules = "customRules"
     }
 
     static let rulingLimit = 3000
@@ -167,6 +174,13 @@ enum SharedState {
 
     static func blockReason(for key: String) -> String? {
         blockReasons[key].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    // MARK: The user's own house rules
+
+    static var customRules: [HouseRule] {
+        get { read(Key.customRules) ?? [] }
+        set { write(newValue, Key.customRules) }
     }
 
     // MARK: Free passes

@@ -4,6 +4,8 @@ import SwiftUI
 /// against why you blocked them. If it's accepted, the change still waits 60 seconds.
 struct ReleaseView: View {
     let release: AppModel.Release
+    /// Where to go when done. Defaults to the next sheet over Home.
+    var onClose: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
     @State private var recorder = VoiceRecorder()
@@ -36,7 +38,7 @@ struct ReleaseView: View {
             .paperBackground()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(release.isTurnOff ? "Keep it on" : "Keep them") { close() }
+                    Button(keepLabel) { close() }
                         .foregroundStyle(Color.gkInkSoft)
                 }
             }
@@ -52,6 +54,7 @@ struct ReleaseView: View {
     }
 
     private var title: String {
+        if let rule = release.rule { return rule.new == nil ? "Why delete this rule?" : "Why change this rule?" }
         if release.isTurnOff { return "Why turn the gate off?" }
         return release.apps.count + release.others.count == 1 ? "Why take it out?" : "Why take these out?"
     }
@@ -71,7 +74,9 @@ struct ReleaseView: View {
     private var listening: some View {
         VStack(alignment: .leading, spacing: Space.xl) {
             Headline(title, size: 30)
-            if !release.isTurnOff { leaving }
+            if let rule = release.rule {
+                ruleChange(rule)
+            } else if !release.isTurnOff { leaving }
             if reasons.isEmpty {
                 Text(release.isTurnOff
                      ? "Every app opens freely until you turn it back on. Say what changed."
@@ -116,6 +121,20 @@ struct ReleaseView: View {
         }
     }
 
+    /// The rule as it is, and what it would become.
+    private func ruleChange(_ rule: (old: String, new: String?)) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            GroupLabel("Your rule")
+            Text(rule.old).font(TypeScale.callout).foregroundStyle(Color.gkInk)
+                .strikethrough(rule.new == nil).wraps()
+            if let new = rule.new {
+                GroupLabel("Would become")
+                Text(new).font(TypeScale.callout).foregroundStyle(Color.gkInk).wraps()
+            }
+        }
+        .slip(padding: Space.m)
+    }
+
     /// The apps that would leave the gate.
     private var leaving: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -149,9 +168,7 @@ struct ReleaseView: View {
             VStack(alignment: .leading, spacing: Space.l) {
                 StampView(stamp: .granted, width: 220, slam: true).frame(maxWidth: .infinity)
                 Text(reason).font(TypeScale.body).foregroundStyle(Color.gkInk).wraps()
-                Text(release.isTurnOff
-                     ? "The gate turns off in 60 seconds. You can still keep it on."
-                     : "They leave the gate in 60 seconds. You can still keep them.")
+                Text(grantedNote)
                     .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
                 Button("Done") { close() }.buttonStyle(InkButtonStyle(color: .gkGranted))
             }
@@ -172,7 +189,7 @@ struct ReleaseView: View {
                     .buttonStyle(.ink)
                 }
                 passInstead
-                Button(release.isTurnOff ? "Keep it on" : "Keep them") { close() }.buttonStyle(.quiet)
+                Button(keepLabel) { close() }.buttonStyle(.quiet)
             }
         case .cooldown(let until):
             VStack(alignment: .leading, spacing: Space.l) {
@@ -202,9 +219,14 @@ struct ReleaseView: View {
         let words = recorder.transcript
         error = nil
         phase = .weighing
-        let judgeRelease: Judge.Release = release.isTurnOff
-            ? .turnOff
-            : .remove(appNames: release.apps.map { $0.knownName ?? "an app" } + release.others)
+        let judgeRelease: Judge.Release
+        if let rule = release.rule {
+            judgeRelease = .changeRule(old: rule.old, new: rule.new)
+        } else if release.isTurnOff {
+            judgeRelease = .turnOff
+        } else {
+            judgeRelease = .remove(appNames: release.apps.map { $0.knownName ?? "an app" } + release.others)
+        }
         let keys = release.apps.map(\.key)
         Task {
             do {
@@ -219,8 +241,20 @@ struct ReleaseView: View {
         }
     }
 
+    private var grantedNote: String {
+        if release.rule != nil { return "Your rule changes in 60 seconds. You can still keep it." }
+        return release.isTurnOff
+            ? "The gate turns off in 60 seconds. You can still keep it on."
+            : "They leave the gate in 60 seconds. You can still keep them."
+    }
+
+    private var keepLabel: String {
+        if release.rule != nil { return "Keep my rule" }
+        return release.isTurnOff ? "Keep it on" : "Keep them"
+    }
+
     private func close() {
         if recorder.isRecording { recorder.stop() }
-        model.closeSheet()
+        if let onClose { onClose() } else { model.closeSheet() }
     }
 }

@@ -138,6 +138,7 @@ enum SharedState {
         static let passes = "passUses"
         static let everything = "everythingPass"
         static let customRules = "customRules"
+        static let sites = "blockedSites"
     }
 
     static let rulingLimit = 3000
@@ -181,6 +182,14 @@ enum SharedState {
     static var customRules: [HouseRule] {
         get { read(Key.customRules) ?? [] }
         set { write(newValue, Key.customRules) }
+    }
+
+    // MARK: Websites typed or checked by name
+
+    /// Sites blocked in Safari by name, like "reddit.com". Separate from the picker's tokens.
+    static var blockedSites: [String] {
+        get { read(Key.sites) ?? [] }
+        set { write(newValue, Key.sites) }
     }
 
     // MARK: Free passes
@@ -343,5 +352,10 @@ enum ShieldManager {
         Gate.store.shield.webDomainCategories = selection.categoryTokens.isEmpty
             ? nil
             : .specific(selection.categoryTokens)
+        // Websites added by name: Safari's own content filter blocks them.
+        let sites = SharedState.blockedSites
+        Gate.store.webContent.blockedByFilter = sites.isEmpty
+            ? nil
+            : .specific(Set(sites.map { WebDomain(domain: $0) }))
     }
 }

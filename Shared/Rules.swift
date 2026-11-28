@@ -24,6 +24,27 @@ enum Rules {
     /// Your own house rules: at most this many, each at most this long.
     static let customRuleLimit = 12
     static let customRuleLength = 240
+    /// Safari's content filter takes at most 50 sites by name.
+    static let siteLimit = 50
+    /// Offered on the site picker, one tap each.
+    static let popularSites = ["youtube.com", "reddit.com", "instagram.com", "tiktok.com", "x.com",
+                               "facebook.com", "netflix.com", "twitch.tv", "linkedin.com", "amazon.com"]
+
+    /// "https://www.Reddit.com/r/x" becomes "reddit.com". Nil if it isn't a site name.
+    static func domain(from text: String) -> String? {
+        var s = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let r = s.range(of: "://") { s = String(s[r.upperBound...]) }
+        if let cut = s.firstIndex(where: { "/?#:".contains($0) }) { s = String(s[..<cut]) }
+        while s.hasSuffix(".") { s.removeLast() }
+        if s.hasPrefix("www.") { s.removeFirst(4) }
+        let labels = s.split(separator: ".", omittingEmptySubsequences: false)
+        guard labels.count >= 2, s.count <= 253,
+              labels.allSatisfy({ !$0.isEmpty && $0.count <= 63 && !$0.hasPrefix("-") && !$0.hasSuffix("-")
+                  && $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" } }),
+              let tld = labels.last, tld.count >= 2, tld.allSatisfy(\.isLetter)
+        else { return nil }
+        return s
+    }
 
     /// Turning the gate off or taking apps out takes a case the judge accepts. If Apple
     /// Intelligence can't judge, it waits this long instead.

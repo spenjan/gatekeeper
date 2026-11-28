@@ -3,6 +3,10 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var editing: RuleEditor.Target?
+    @State private var release: AppModel.Release?
+    /// A rule change waiting for its case, heard once the editor closes.
+    @State private var pendingRelease: AppModel.Release?
 
     var body: some View {
         NavigationStack {
@@ -50,7 +54,11 @@ struct SettingsView: View {
                             rule("You get \(Rules.passesPerWindow) free passes. Each opens one app or everything for \(Rules.passMinutes) minutes, no case needed, and comes back 7 days after you use it. \(model.passSummary)")
                         }
                         .slip(padding: Space.m)
+                        Text("These are built in and can\u{2019}t be changed.")
+                            .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft).wraps()
                     }
+
+                    yourRules
 
                     VStack(alignment: .leading, spacing: Space.s) {
                         GroupLabel("About")
@@ -72,6 +80,63 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
+            .sheet(item: $editing, onDismiss: {
+                release = pendingRelease
+                pendingRelease = nil
+            }) { target in
+                RuleEditor(target: target) { result in
+                    pendingRelease = result
+                    editing = nil
+                }
+            }
+            .sheet(item: $release) { r in
+                ReleaseView(release: r) { release = nil }
+            }
+        }
+    }
+
+    // MARK: Your own rules
+
+    private var yourRules: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack {
+                GroupLabel("Your rules")
+                Spacer()
+                if model.customRules.count < Rules.customRuleLimit {
+                    Button("Add") { editing = .new }
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.gkInk)
+                }
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                if model.customRules.isEmpty {
+                    Text("Add rules of your own, like \u{201C}No video apps after 10 PM\u{201D} or \u{201C}Work apps only on weekdays.\u{201D} The judge holds you to them.")
+                        .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
+                        .padding(.vertical, Space.s)
+                }
+                ForEach(Array(model.customRules.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 { Divider().overlay(Color.gkRule) }
+                    Button { editing = .existing(item) } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                            Rectangle().stroke(Color.gkInk, lineWidth: 1.5).frame(width: 6, height: 6).offset(y: -3)
+                            Text(item.text).font(TypeScale.words).foregroundStyle(Color.gkInk)
+                                .multilineTextAlignment(.leading).wraps()
+                            Spacer(minLength: Space.s)
+                            Image(systemName: "pencil").font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Color.gkInkSoft)
+                        }
+                        .padding(.vertical, Space.s)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .slip(padding: Space.m)
+            if case .rules = model.loosening {
+                LooseningCountdown().slip(padding: Space.m)
+            }
+            Text("Adding a rule is instant. Changing or deleting one takes a case the judge accepts, then 60 seconds.")
+                .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft).wraps()
         }
     }
 

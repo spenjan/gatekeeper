@@ -21,6 +21,10 @@ enum Rules {
     static let passWindow: TimeInterval = 7 * 24 * 3600
     static let passMinutes = 15
 
+    /// Your own house rules: at most this many, each at most this long.
+    static let customRuleLimit = 12
+    static let customRuleLength = 240
+
     /// Turning the gate off or taking apps out takes a case the judge accepts. If Apple
     /// Intelligence can't judge, it waits this long instead.
     static let unjudgedLooseningDelay: TimeInterval = 10 * 60

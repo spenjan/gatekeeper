@@ -117,7 +117,9 @@ struct HomeView: View {
             }
             VStack(spacing: 0) {
                 let apps = model.gatedApps
-                if apps.isEmpty {
+                let sites = model.selection.webDomainTokens
+                let categories = model.selection.categoryTokens
+                if apps.isEmpty, sites.isEmpty, categories.isEmpty {
                     Text("No apps yet. Tap Edit to pick some.")
                         .font(TypeScale.callout)
                         .foregroundStyle(Color.gkInkSoft)
@@ -128,10 +130,24 @@ struct HomeView: View {
                     if index > 0 { Divider().overlay(Color.gkRule) }
                     AppRow(app: app)
                 }
+                if !sites.isEmpty {
+                    if !apps.isEmpty { Divider().overlay(Color.gkRule) }
+                    BlockedGroup(title: "Safari", symbol: "safari.fill", color: 0x1E88E5,
+                                 count: sites.count == 1 ? "1 website" : "\(sites.count) websites") {
+                        ForEach(Array(sites), id: \.self) { Label($0) }
+                    }
+                }
+                if !categories.isEmpty {
+                    if !apps.isEmpty || !sites.isEmpty { Divider().overlay(Color.gkRule) }
+                    BlockedGroup(title: "Categories", symbol: "square.grid.2x2.fill", color: 0x4B5A72,
+                                 count: categories.count == 1 ? "1 category" : "\(categories.count) categories") {
+                        ForEach(Array(categories), id: \.self) { Label($0) }
+                    }
+                }
             }
             .slip(padding: Space.m)
             if !model.selection.categoryTokens.isEmpty || !model.selection.webDomainTokens.isEmpty {
-                Text("Whole categories and websites stay blocked. Pick apps one by one to make a case for them.")
+                Text("Websites and whole categories stay blocked. Pick apps one by one to make a case for them.")
                     .font(TypeScale.footnote)
                     .foregroundStyle(Color.gkInkSoft)
                     .wraps()
@@ -213,6 +229,61 @@ struct AppRow: View {
                 Text("\(BlockedTime.seconds(for: app.key, at: context.date).tally) kept off")
                     .foregroundStyle(Color.gkInkSoft)
                     .contentTransition(.numericText())
+            }
+        }
+    }
+}
+
+/// Websites or categories behind the gate, as one row that opens to show each one.
+struct BlockedGroup<Content: View>: View {
+    let title: String
+    let symbol: String
+    let color: UInt32
+    let count: String
+    @ViewBuilder var content: Content
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Button { withAnimation(.easeInOut(duration: 0.2)) { open.toggle() } } label: {
+                HStack(spacing: Space.m) {
+                    RoundedRectangle(cornerRadius: 36 * 0.23, style: .continuous)
+                        .fill(Color(uiColor: UIColor(hex: color)))
+                        .overlay {
+                            Image(systemName: symbol)
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(.white)
+                        }
+                        .frame(width: 36, height: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Color.gkInk)
+                            .wraps()
+                        Text(count)
+                            .font(TypeScale.wordsSmall)
+                            .foregroundStyle(Color.gkInkSoft)
+                            .wraps()
+                    }
+                    Spacer(minLength: Space.s)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.gkInkSoft)
+                        .rotationEffect(.degrees(open ? 180 : 0))
+                }
+                .padding(.vertical, Space.s)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(open ? "Hides the list" : "Shows the list")
+            if open {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    content
+                }
+                .font(TypeScale.callout)
+                .foregroundStyle(Color.gkInk)
+                .padding(.leading, 36 + Space.m)
+                .padding(.bottom, Space.s)
             }
         }
     }

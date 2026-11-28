@@ -33,7 +33,7 @@ struct ReasonsView: View {
                             TheirWords(existing)
                         }
                     }
-                    SpeakBox(recorder: recorder, prompt: "Tap the mic and say why. For example, what it costs you.")
+                    SpeakBox(recorder: recorder, prompt: "Say or type why. For example, what it costs you.")
                     if let message = recorder.error {
                         Text(message).font(TypeScale.footnote).foregroundStyle(Color.gkDenied).wraps()
                     }

@@ -1,8 +1,9 @@
 import Foundation
 import ManagedSettings
 
-/// The shield's buttons. A shield action can't open an app or show UI, so the primary
-/// button re-posts the banner and "Never mind" closes the app and counts as walking away.
+/// The shield's buttons. iOS doesn't let a shield open another app, so "Make your case"
+/// posts one notification that opens Gatekeeper's case screen when tapped, and closes the
+/// blocked app. "Never mind" closes it and counts as walking away.
 final class ShieldActionExtension: ShieldActionDelegate {
     override func handle(action: ShieldAction, for application: ApplicationToken,
                          completionHandler: @escaping (ShieldActionResponse) -> Void) {
@@ -15,7 +16,7 @@ final class ShieldActionExtension: ShieldActionDelegate {
             SharedState.pendingRequest = AccessRequest(token: application, createdAt: .now)
             PleadNotifications.registerCategories()
             PleadNotifications.postQuestion(token: application, key: key, appName: name) {
-                completionHandler(.defer) // keep the shield up and redraw it
+                completionHandler(.close)
             }
         default:
             // "Never mind" (or the only button during a cooldown): the best outcome.

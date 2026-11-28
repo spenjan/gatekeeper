@@ -3,7 +3,7 @@ import SwiftUI
 import UserNotifications
 
 /// Six short screens. Each permission gets one screen of explanation right before
-/// the system prompt, and setup ends with a real practice banner.
+/// the system prompt, and setup ends with how a case goes.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
 
@@ -13,8 +13,6 @@ struct OnboardingView: View {
     @State private var error: String?
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
-    @State private var practiceSent = false
-    @State private var practiceMissing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -96,11 +94,11 @@ struct OnboardingView: View {
                 .font(TypeScale.body).foregroundStyle(Color.gkInkSoft)
 
         case .notifications:
-            Headline("The banner is where you make your case.")
-            Text("When you open a blocked app, a banner asks why. Pull it down, tap the mic on the keyboard and say it. You never leave the app.")
-                .font(TypeScale.body).foregroundStyle(Color.gkInkSoft)
-            Text("If you use Focus modes, allow Gatekeeper through them so the banner always shows.")
-                .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft)
+            Headline("One tap from a blocked app to your case.")
+            Text("When you tap Make your case on a blocked app, a notification appears. Tap it and Gatekeeper opens, ready to listen. Notifications also warn you before your time runs out.")
+                .font(TypeScale.body).foregroundStyle(Color.gkInkSoft).wraps()
+            Text("If you use Focus modes, allow Gatekeeper through them.")
+                .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
 
         case .apps:
             Headline("Pick the apps to gate.")
@@ -111,18 +109,13 @@ struct OnboardingView: View {
             }
 
         case .practice:
-            Headline("Try it once.")
+            Headline("Here\u{2019}s how it goes.")
             VStack(alignment: .leading, spacing: Space.m) {
-                stepRow(1, "Tap the button below. A banner appears at the top.")
-                stepRow(2, "Pull the banner down.")
-                stepRow(3, "Tap the mic on the keyboard and say why you need the app.")
-                stepRow(4, "Tap Send. The ruling arrives as the next banner.")
+                stepRow(1, "Open a blocked app. Gatekeeper covers it.")
+                stepRow(2, "Tap Make your case, then tap the notification.")
+                stepRow(3, "Say or type why you need it. The ruling comes right away.")
             }
             .slip()
-            if practiceMissing {
-                Text("No banner yet. Check that notifications for Gatekeeper are on in Settings, and that a Focus mode isn\u{2019}t hiding them.")
-                    .font(TypeScale.callout).foregroundStyle(Color.gkDenied)
-            }
         }
     }
 
@@ -178,7 +171,7 @@ struct OnboardingView: View {
                         error = nil
                         advance()
                     } else {
-                        error = "Without notifications there\u{2019}s no banner to make your case in. Turn them on in Settings."
+                        error = "Without notifications, a blocked app can\u{2019}t bring you here. Turn them on in Settings."
                     }
                 }
             }
@@ -193,31 +186,15 @@ struct OnboardingView: View {
                 Button("Continue") { advance() }.buttonStyle(.quiet)
             }
         case .practice:
-            Button(practiceSent ? "Send the banner again" : "Send me a practice banner") { sendPractice() }
-                .buttonStyle(.ink)
-            Button(practiceSent ? "Done" : "Skip") {
+            Button("Start") {
                 model.setEnabled(true)
                 model.finishOnboarding()
             }
-            .buttonStyle(.quiet)
+            .buttonStyle(.ink)
         }
     }
 
     private func advance() {
         error = nil
         if let next = Step(rawValue: step.rawValue + 1) { step = next }
-    }
-
-    private func sendPractice() {
-        practiceSent = true
-        practiceMissing = false
-        PleadNotifications.registerCategories()
-        PleadNotifications.postQuestion(token: nil, key: PleadNotifications.practiceKey, appName: "Practice")
-        Task {
-            try? await Task.sleep(for: .seconds(10))
-            let delivered = await UNUserNotificationCenter.current().deliveredNotifications()
-            let id = PleadNotifications.identifier(for: PleadNotifications.practiceKey)
-            practiceMissing = !delivered.contains { $0.request.identifier == id }
-        }
-    }
-}
+    }}

@@ -30,10 +30,10 @@ struct PleadView: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: Space.xl) {
-                HStack(spacing: Space.m) {
-                    AppIcon(app: app, side: 44)
+                HStack(spacing: Space.s) {
+                    AppIcon(app: app, side: 28)
                     AppName(app: app)
-                        .font(TypeScale.title).textCase(.uppercase).foregroundStyle(Color.gkInk).wraps()
+                        .font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.gkInk).wraps()
                 }
                 switch phase {
                 case .listening: listening
@@ -49,9 +49,12 @@ struct PleadView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .paperBackground()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Never mind") { close(walkedAway: phase == .listening) }
-                        .foregroundStyle(Color.gkInkSoft)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { close(walkedAway: phase == .listening) } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel("Close")
+                    .disabled(phase == .weighing)
                 }
             }
         }

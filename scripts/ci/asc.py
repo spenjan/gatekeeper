@@ -32,6 +32,8 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF  # noqa: E402
 
 APP_ID = "6840447044"
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"}
+# Once a version is in a draft submission it reads READY_FOR_REVIEW; status and submit still need it.
+PENDING = EDITABLE | {"READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW"}
 MAGIC = b"GKDROP1"
 
 
@@ -71,9 +73,9 @@ def unseal(blob):
 
 # --- lookups -----------------------------------------------------------------
 
-def version():
+def version(states=EDITABLE):
     vs = call("GET", f"/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS&limit=20")["data"]
-    v = next((v for v in vs if v["attributes"]["appStoreState"] in EDITABLE), None)
+    v = next((v for v in vs if v["attributes"]["appStoreState"] in states), None)
     if not v:
         sys.exit("No editable iOS version. States: " + ", ".join(
             f"{x['attributes']['versionString']}={x['attributes']['appStoreState']}" for x in vs))
@@ -97,7 +99,7 @@ def draft_submission():
 # --- commands ----------------------------------------------------------------
 
 def status():
-    v = version()
+    v = version(PENDING)
     a = v["attributes"]
     print(f"Version {a['versionString']}: {a['appStoreState']}")
     b = call("GET", f"/appStoreVersions/{v['id']}/build", missing_ok=True)
@@ -172,7 +174,7 @@ def attach(path):
 
 
 def add_for_review():
-    v = version()
+    v = version(EDITABLE | {"READY_FOR_REVIEW"})
     sub = draft_submission() or call("POST", "/reviewSubmissions", {"data": {
         "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
         "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}}}})["data"]

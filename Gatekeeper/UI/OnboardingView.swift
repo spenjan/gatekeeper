@@ -2,17 +2,18 @@ import FamilyControls
 import SwiftUI
 import UserNotifications
 
-/// Six short screens. Each permission gets one screen of explanation right before
+/// Seven short screens. Each permission gets one screen of explanation right before
 /// the system prompt, and setup ends with how a case goes.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
 
-    enum Step: Int, CaseIterable { case welcome, intelligence, screenTime, notifications, apps, practice }
+    enum Step: Int, CaseIterable { case welcome, intelligence, screenTime, notifications, apps, reasons, practice }
 
     @State private var step: Step = .welcome
     @State private var error: String?
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
+    @State private var recorder = VoiceRecorder()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -46,6 +47,9 @@ struct OnboardingView: View {
             AppPickerSheet(selection: draft) { draft = $0 }
         }
         .animation(.easeInOut(duration: 0.25), value: step)
+        .task(id: step) {
+            if step == .reasons { _ = await recorder.requestPermissions() }
+        }
     }
 
     private var progress: some View {
@@ -105,6 +109,17 @@ struct OnboardingView: View {
                 .font(TypeScale.body).foregroundStyle(Color.gkInkSoft)
             if !model.selection.applicationTokens.isEmpty {
                 appIcons
+            }
+
+        case .reasons:
+            let many = model.selection.applicationTokens.count > 1
+            Headline(many ? "Why are you blocking these?" : "Why are you blocking it?")
+            appIcons
+            Text("When you ask to get back in, the Gatekeeper holds you to it. \(many ? "One reason covers them all. You can" : "You can") change it later.")
+                .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
+            SpeakBox(recorder: recorder, prompt: "Say or type why. For example, what it costs you.")
+            if let message = recorder.error {
+                Text(message).font(TypeScale.footnote).foregroundStyle(Color.gkDenied).wraps()
             }
 
         case .practice:
@@ -184,6 +199,19 @@ struct OnboardingView: View {
             if !model.selection.applicationTokens.isEmpty {
                 Button("Continue") { advance() }.buttonStyle(.quiet)
             }
+        case .reasons:
+            Button("Save") {
+                if recorder.isRecording { recorder.stop() }
+                for app in model.gatedApps { model.setReason(recorder.transcript, for: app.key) }
+                advance()
+            }
+            .buttonStyle(.ink)
+            .disabled(!recorder.hasWords)
+            Button("Skip") {
+                if recorder.isRecording { recorder.stop() }
+                advance()
+            }
+            .buttonStyle(.quiet)
         case .practice:
             Button("Start") {
                 model.setEnabled(true)

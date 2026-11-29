@@ -66,7 +66,7 @@ struct AppDetailView: View {
             }
         case .waiting(let until):
             VStack(alignment: .leading, spacing: Space.s) {
-                Text("Three denials in a row. You can ask again at \(until.clockTime).")
+                Text("Appeal denied. You can make a new case at \(until.clockTime).")
                     .font(TypeScale.callout).foregroundStyle(Color.gkWaiting).wraps()
                 pass
             }

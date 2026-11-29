@@ -103,25 +103,6 @@ struct Ruling: Codable, Identifiable, Hashable {
     var at: Date = .now
 }
 
-enum Strictness: Int, Codable, CaseIterable, Identifiable {
-    case lenient, fair, strict
-    var id: Int { rawValue }
-    var title: String {
-        switch self {
-        case .lenient: return "Lenient"
-        case .fair: return "Fair"
-        case .strict: return "Strict"
-        }
-    }
-    var detail: String {
-        switch self {
-        case .lenient: return "Any concrete reason gets in."
-        case .fair: return "A real task, person or deadline gets in."
-        case .strict: return "Only what truly can't wait gets in."
-        }
-    }
-}
-
 enum SharedState {
     private enum Key {
         static let selection = "selection"
@@ -132,7 +113,6 @@ enum SharedState {
         static let prompted = "lastPromptedAt"
         static let rulings = "rulings"
         static let expired = "expiredAt"
-        static let strictness = "strictness"
         static let onboarded = "onboarded"
         static let reasons = "blockReasons"
         static let passes = "passUses"
@@ -160,10 +140,6 @@ enum SharedState {
         set { Gate.defaults.set(newValue, forKey: Key.onboarded) }
     }
 
-    static var strictness: Strictness {
-        get { Strictness(rawValue: Gate.defaults.object(forKey: Key.strictness) as? Int ?? 1) ?? .fair }
-        set { Gate.defaults.set(newValue.rawValue, forKey: Key.strictness) }
-    }
 
     // MARK: Why each app is blocked
 

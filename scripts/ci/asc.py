@@ -175,6 +175,9 @@ def attach(path):
 
 def add_for_review():
     v = version(EDITABLE | {"READY_FOR_REVIEW"})
+    if v["attributes"]["appStoreState"] == "READY_FOR_REVIEW" and draft_submission():
+        print("Version is already in the draft submission.")
+        return draft_submission()
     sub = draft_submission() or call("POST", "/reviewSubmissions", {"data": {
         "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
         "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}}}})["data"]

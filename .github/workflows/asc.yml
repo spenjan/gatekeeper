@@ -1,0 +1,82 @@
+# App Store Connect chores through the API (scripts/ci/asc.py), so nobody signs in to the website.
+# Actions -> "App Store Connect" -> Run workflow, or dispatch with inputs.
+# Results go to the run summary and to the `asc-out` branch (out.txt). Review contact details are never printed.
+# Files for Apple (demo video) arrive encrypted on the `asc-drop` branch; `arg` is the path there.
+name: App Store Connect
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        type: choice
+        options: [status, builds, set-build, set-notes, attach, add-for-review, submit, pubkey]
+        default: status
+      arg:
+        description: "set-build: build number. set-notes: repo path (default appstore/review-notes.txt). attach: path on asc-drop."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency: asc
+
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: App Store Connect key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          python3 -m pip install --quiet pyjwt cryptography
+
+      - name: Fetch the drop
+        if: inputs.command == 'attach'
+        env:
+          ARG: ${{ inputs.arg }}
+        run: |
+          git fetch --depth 1 origin asc-drop
+          mkdir -p "$RUNNER_TEMP/drop"
+          git show "origin/asc-drop:$ARG" > "$RUNNER_TEMP/drop/$(basename "$ARG")"
+          echo "DROP=$RUNNER_TEMP/drop/$(basename "$ARG")" >> "$GITHUB_ENV"
+
+      - name: Run
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          CMD: ${{ inputs.command }}
+          ARG: ${{ inputs.arg }}
+        run: |
+          case "$CMD" in
+            attach) set -- "$DROP" ;;
+            set-notes) set -- "${ARG:-appstore/review-notes.txt}" ;;
+            *) if [ -n "$ARG" ]; then set -- "$ARG"; else set --; fi ;;
+          esac
+          set +e
+          python3 scripts/ci/asc.py "$CMD" "$@" > "$RUNNER_TEMP/out.txt" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/out.txt"
+          { echo "### asc $CMD"; echo '```'; cat "$RUNNER_TEMP/out.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "RC=$rc" >> "$GITHUB_ENV"
+
+      - name: Publish result to asc-out
+        if: always()
+        env:
+          CMD: ${{ inputs.command }}
+        run: |
+          cd "$RUNNER_TEMP" && rm -rf out-repo && mkdir out-repo && cd out-repo
+          git init -q && git checkout -q -b asc-out
+          { echo "run ${{ github.run_id }} · $CMD · exit ${RC:-?}"; echo; cat "$RUNNER_TEMP/out.txt" 2>/dev/null; } > out.txt
+          git add out.txt
+          git -c user.name=gatekeeper-ci -c user.email=ci@users.noreply.github.com commit -qm "asc $CMD"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" asc-out
+          exit "${RC:-1}"

@@ -11,9 +11,9 @@ settings:
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
+    # iPhone only. XcodeGen's iOS target presets default to "1,2", which outranks this,
+    # so every target repeats it; otherwise App Store upload demands iPad orientations.
     TARGETED_DEVICE_FAMILY: "1"
-    # Bundle ids keep the prototype's names for now: they're already registered with
-    # Family Controls and the App Group. Switch once final ids get the distribution entitlement.
 
 targets:
   Gatekeeper:
@@ -30,6 +30,7 @@ targets:
           - group.com.spencerjanis.gatekeeper
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_APP)
         GENERATE_INFOPLIST_FILE: YES
@@ -70,6 +71,7 @@ targets:
           - group.com.spencerjanis.gatekeeper
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.shieldconfig
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_SHIELDCONFIG)
 
@@ -95,6 +97,7 @@ targets:
           - group.com.spencerjanis.gatekeeper
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.shieldaction
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_SHIELDACTION)
 
@@ -120,6 +123,7 @@ targets:
           - group.com.spencerjanis.gatekeeper
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.monitor
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_MONITOR)
 
@@ -143,5 +147,6 @@ targets:
         com.apple.developer.family-controls: true
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.report
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_REPORT)

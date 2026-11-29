@@ -147,6 +147,14 @@ struct HomeView: View {
                                  count: siteCount == 1 ? "1 website" : "\(siteCount) websites") {
                         ForEach(named, id: \.self) { Text($0).wraps() }
                         ForEach(Array(sites), id: \.self) { SwiftUI.Label($0) }
+                        if !named.isEmpty {
+                            EditLink("Change websites") { pickingSites = true }
+                        }
+                        if !sites.isEmpty {
+                            EditLink(named.isEmpty ? "Change websites" : "Change the ones picked from Screen Time") {
+                                pickingApps = true
+                            }
+                        }
                     }
                 }
                 if !categories.isEmpty {
@@ -154,6 +162,7 @@ struct HomeView: View {
                     BlockedGroup(title: "Categories", symbol: "square.grid.2x2.fill", color: 0x4B5A72,
                                  count: categories.count == 1 ? "1 category" : "\(categories.count) categories") {
                         ForEach(Array(categories), id: \.self) { SwiftUI.Label($0) }
+                        EditLink("Change categories") { pickingApps = true }
                     }
                 }
             }
@@ -243,6 +252,27 @@ struct AppRow: View {
                     .contentTransition(.numericText())
             }
         }
+    }
+}
+
+/// Opens the picker for what's in a group. Taking something out still takes a case.
+struct EditLink: View {
+    let title: String
+    let action: () -> Void
+    init(_ title: String, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: "pencil")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.gkInk)
+                .multilineTextAlignment(.leading)
+                .wraps()
+        }
+        .buttonStyle(.plain)
+        .padding(.top, Space.xs)
     }
 }
 

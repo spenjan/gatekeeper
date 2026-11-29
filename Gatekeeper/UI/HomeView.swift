@@ -486,7 +486,6 @@ struct LooseningCountdown: View {
         case .turnOff: return "Gate off in \(left)"
         case .apps: return "Apps leave the gate in \(left)"
         case .sites: return "Sites leave the gate in \(left)"
-        case .strictness(let s): return "\(s.title) in \(left)"
         case .reason: return "New reason in \(left)"
         case .rules: return "Rule change in \(left)"
         }
@@ -496,7 +495,6 @@ struct LooseningCountdown: View {
         switch change {
         case .turnOff: return "Keep it on"
         case .apps, .sites: return "Keep them"
-        case .strictness: return "Keep \(model.strictness.title)"
         case .reason: return "Keep the old one"
         case .rules: return "Keep my rules"
         }

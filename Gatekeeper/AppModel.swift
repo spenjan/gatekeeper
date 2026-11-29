@@ -15,22 +15,20 @@ final class AppModel {
     var enabled = SharedState.isEnabled
     var grants = SharedState.grants
     var rulings = SharedState.rulings
-    var strictness = SharedState.strictness
     var blockReasons = SharedState.blockReasons
     var passUses = SharedState.passUses
     var everythingPass = SharedState.everythingPass
     var customRules = SharedState.customRules
     var sites = SharedState.blockedSites
     var pending: AccessRequest?
-    /// Anything that makes the gate weaker (switching it off, taking apps out, a softer
-    /// judge, a new reason for blocking) waits 60 seconds first, so it's never an impulse.
+    /// Anything that makes the gate weaker (switching it off, taking apps out, a new
+    /// reason for blocking, changing a house rule) waits 60 seconds first, so it's never an impulse.
     /// Switching it off and taking apps out also take a case the judge accepts.
     /// Making the gate stronger is instant.
     enum Loosening {
         case turnOff
         case apps(FamilyActivitySelection)
         case sites([String])
-        case strictness(Strictness)
         case reason(key: String, text: String)
         case rules([HouseRule])
     }
@@ -224,16 +222,6 @@ final class AppModel {
 
     func cancelTurnOff() { cancelLoosening() }
 
-    func setStrictness(_ s: Strictness) {
-        if onboarded, s.rawValue < strictness.rawValue {
-            loosen(.strictness(s))
-            return
-        }
-        if case .strictness = loosening { cancelLoosening() }
-        strictness = s
-        SharedState.strictness = s
-    }
-
     private func loosen(_ change: Loosening, delay: TimeInterval = AppModel.looseningDelay) {
         loosening = change
         looseningAt = Date.now.addingTimeInterval(delay)
@@ -256,10 +244,6 @@ final class AppModel {
             applySelection(new)
         case .sites(let new):
             applySites(new)
-        case .strictness(let s):
-            strictness = s
-            SharedState.strictness = s
-            refresh()
         case .reason(let key, let text):
             storeReason(text, for: key)
         case .rules(let rules):

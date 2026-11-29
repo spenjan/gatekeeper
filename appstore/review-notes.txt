@@ -1,0 +1,22 @@
+Gatekeeper is a personal self-control app. The user picks apps to put behind a gate. To open one, they explain why they need it, and the Gatekeeper (the app's AI, which runs on Apple's on-device foundation model) rules on the reason. No account, no sign-in, no network access: everything runs on the device.
+
+REQUIREMENTS
+- An iPhone that supports Apple Intelligence (iPhone 15 Pro or later) on iOS 26, with Apple Intelligence turned on in Settings. If the model isn't available, the app says so and explains how to turn it on.
+- Screen Time access (Family Controls, individual authorization) and notification permission. Both are requested during setup.
+
+HOW TO TEST
+1. Open Gatekeeper and follow setup: allow Screen Time access and notifications, then pick one app, for example Podcasts.
+2. When asked why you're blocking it, you can type: "I open it out of habit and lose time I meant for other things." (Or tap Skip.) Tap Start.
+3. Open Podcasts from the Home Screen. Gatekeeper's shield covers it. Tap "Ask to open", then tap the notification that appears. Gatekeeper opens, ready to listen.
+4. Type or say a reason:
+   - Denied example: "just checking". The Gatekeeper explains what the case is missing. You get one appeal; if that is denied too, the app waits 15 minutes.
+   - Granted example: "My friend Maya just sent me the episode she needs my notes on before our call at 3pm today, so I need to find it now." The app opens for 15 to 60 minutes, then the gate closes again on its own.
+   The Gatekeeper lets most reasons through; it only turns down pretty bad ones like "just checking" or plain boredom.
+5. The same flow is available inside Gatekeeper: on Home, tap an app, then "Ask to open".
+6. The list icon at the top of Home shows every case and ruling. Turning the gate off or taking an app out takes a case the Gatekeeper accepts, then a 60-second wait, so it can't be done on impulse.
+
+NOTES
+- The Gatekeeper only weighs how convincing a reason is. Unlock lengths, the one-appeal rule, the 15-minute wait and re-locking are enforced in code.
+- Speech recognition runs on the device only.
+- Websites can be gated in Safari but not argued open in this version.
+- A screen recording of the full flow is attached.

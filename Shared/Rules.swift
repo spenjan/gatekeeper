@@ -7,10 +7,12 @@ enum Rules {
     static let minimumWords = 5
     /// Grants are always one of these lengths. 15 is the shortest interval DeviceActivity allows.
     static let durations = [15, 30, 45, 60]
-    /// This many denials for one app inside `cooldownWindow` starts a cooldown.
-    static let cooldownDenials = 3
-    static let cooldownWindow: TimeInterval = 10 * 60
-    static let cooldownLength: TimeInterval = 5 * 60
+    /// One case, then one appeal. A denied appeal starts the wait. The appeal has to come
+    /// within `appealWindow` of the first denial; after that the next case starts fresh.
+    /// Either way there are at most two hearings per app every 15 minutes.
+    static let cooldownDenials = 2
+    static let appealWindow: TimeInterval = 15 * 60
+    static let cooldownLength: TimeInterval = 15 * 60
     /// A denied case repeated word for word within this time is denied again without asking the model.
     static let repeatWindow: TimeInterval = 30 * 60
     /// Minutes before a grant ends that the warning arrives.
@@ -89,25 +91,39 @@ enum Rules {
         durations.min { abs($0 - minutes) < abs($1 - minutes) } ?? 15
     }
 
-    /// When the current cooldown for an app ends, or nil if there is none. Denials are
-    /// counted in streaks: once a streak triggers a cooldown, counting starts over.
-    static func cooldownEnds(for key: String, rulings: [Ruling], now: Date = .now) -> Date? {
-        let denials = rulings
-            .filter { $0.appKey == key && $0.outcome == .denied }
-            .map(\.at)
-            .sorted()
-        var streak: [Date] = []
-        var lastCooldownEnd: Date?
-        for at in denials {
-            if let end = lastCooldownEnd, at < end { continue }
-            streak = streak.filter { at.timeIntervalSince($0) <= cooldownWindow } + [at]
-            if streak.count >= cooldownDenials {
-                lastCooldownEnd = at.addingTimeInterval(cooldownLength)
-                streak = []
+    /// Where an app's denials stand: the denials in the open streak (0 or 1, since a
+    /// second one starts a cooldown), and the cooldown's end if one started. A grant
+    /// ends the streak, and so does letting the appeal window pass.
+    private static func streak(for key: String, rulings: [Ruling]) -> (open: [Date], cooldownEnd: Date?) {
+        let hearings = rulings
+            .filter { $0.appKey == key && $0.outcome.isHearing }
+            .sorted { $0.at < $1.at }
+        var open: [Date] = []
+        var cooldownEnd: Date?
+        for ruling in hearings {
+            if let end = cooldownEnd, ruling.at < end { continue }
+            guard ruling.outcome == .denied else { open = []; continue }
+            open = open.filter { ruling.at.timeIntervalSince($0) <= appealWindow } + [ruling.at]
+            if open.count >= cooldownDenials {
+                cooldownEnd = ruling.at.addingTimeInterval(cooldownLength)
+                open = []
             }
         }
-        if let end = lastCooldownEnd, end > now { return end }
+        return (open, cooldownEnd)
+    }
+
+    /// When the current cooldown for an app ends, or nil if there is none.
+    static func cooldownEnds(for key: String, rulings: [Ruling], now: Date = .now) -> Date? {
+        if let end = streak(for: key, rulings: rulings).cooldownEnd, end > now { return end }
         return nil
+    }
+
+    /// When the appeal on the last denial runs out, or nil if the next case isn't an appeal.
+    static func appealOpenUntil(for key: String, rulings: [Ruling], now: Date = .now) -> Date? {
+        guard cooldownEnds(for: key, rulings: rulings, now: now) == nil,
+              let denied = streak(for: key, rulings: rulings).open.last else { return nil }
+        let until = denied.addingTimeInterval(appealWindow)
+        return until > now ? until : nil
     }
 
     /// True when the same words were just denied for this app.

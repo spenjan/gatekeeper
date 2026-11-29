@@ -36,8 +36,13 @@ enum PleadNotifications {
     static func postQuestion(token: ApplicationToken?, key: String, appName: String?,
                              completion: (() -> Void)? = nil) {
         let content = base(key: key, token: token, appName: appName)
-        content.title = "Ask to open \(appName ?? "this app")"
-        content.body = "Tap, then say or type why you need it."
+        if Rules.appealOpenUntil(for: key, rulings: SharedState.rulings) != nil {
+            content.title = "Your one appeal for \(appName ?? "this app")"
+            content.body = "Tap, then answer what your first case was missing."
+        } else {
+            content.title = "Ask to open \(appName ?? "this app")"
+            content.body = "Tap, then say or type why you need it."
+        }
         content.categoryIdentifier = askCategory
         content.sound = Sound.knock.notificationSound
         add(content, key: key, completion: completion)
@@ -69,7 +74,7 @@ enum PleadNotifications {
 
     static func postDenied(token: ApplicationToken?, key: String, appName: String?, reason: String) {
         let content = base(key: key, token: token, appName: appName)
-        content.title = "Denied. Tap to appeal."
+        content.title = "Denied. You get one appeal."
         content.body = reason
         content.categoryIdentifier = appealCategory
         content.sound = Sound.denied.notificationSound
@@ -79,8 +84,8 @@ enum PleadNotifications {
 
     static func postCooldown(key: String, appName: String?, until: Date) {
         let content = UNMutableNotificationContent()
-        content.title = "Take 5"
-        content.body = "Three denials in a row. You can ask for \(appName ?? "this app") again at \(until.clockTime)."
+        content.title = "Take 15"
+        content.body = "Appeal denied. You can make a new case for \(appName ?? "this app") at \(until.clockTime)."
         content.sound = Sound.denied.notificationSound
         attach(.wait, to: content)
         content.threadIdentifier = key

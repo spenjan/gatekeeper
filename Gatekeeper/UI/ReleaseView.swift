@@ -181,10 +181,11 @@ struct ReleaseView: View {
                 Text(reason).font(TypeScale.body.weight(.semibold)).foregroundStyle(Color.gkInk).wraps()
                 Text(coaching).font(TypeScale.body).foregroundStyle(Color.gkInkSoft).wraps()
                 if let until {
-                    Text("Three denials in a row. You can ask again at \(until.clockTime).")
+                    Text("Appeal denied. You can make a new case at \(until.clockTime).")
                         .font(TypeScale.callout).foregroundStyle(Color.gkWaiting).wraps()
                 } else {
-                    Button("Appeal") {
+                    Button(Rules.appealOpenUntil(for: Court.gateKey, rulings: SharedState.rulings) != nil
+                           ? "Appeal" : "Try again") {
                         recorder.transcript = ""
                         error = nil
                         phase = .listening
@@ -197,7 +198,7 @@ struct ReleaseView: View {
         case .cooldown(let until):
             VStack(alignment: .leading, spacing: Space.l) {
                 StampView(stamp: .wait, width: 220).frame(maxWidth: .infinity)
-                Headline("Take 5", size: 30)
+                Headline("Take 15", size: 30)
                 Text("You can ask again at \(until.clockTime).")
                     .font(TypeScale.body).foregroundStyle(Color.gkInk).wraps()
                 passInstead

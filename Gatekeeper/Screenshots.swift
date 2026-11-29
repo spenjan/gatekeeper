@@ -74,8 +74,8 @@ enum Screenshots {
                 minutes: 15, reason: "Maya is waiting on an answer about Saturday. Fifteen minutes to reply.")))
         case "denied":
             model.standInPlea = .init(app: apps[1], transcript: "just checking", phase: .ruled(.denied(
-                reason: "Checking what? Nothing here says what you need.",
-                coaching: "Tell me who you\u{2019}re replying to or what you need to do.", cooldownUntil: nil)))
+                reason: "Checking what, exactly? You blocked this to stop the idle scroll, and that\u{2019}s all I hear. Nothing here needs it now.",
+                coaching: "Something real, and why it can\u{2019}t wait.", cooldownUntil: nil)))
         default:
             break
         }

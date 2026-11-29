@@ -126,12 +126,12 @@ struct PleadView: View {
                 Text(coaching).font(TypeScale.body).foregroundStyle(Color.gkInkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 if let until {
-                    Text("Three denials in a row. You can ask again at \(until.clockTime).")
+                    Text("Appeal denied. You can make a new case at \(until.clockTime).")
                         .font(TypeScale.callout).foregroundStyle(Color.gkWaiting)
                 }
                 Spacer(minLength: 0)
                 if until == nil {
-                    Button("Appeal") {
+                    Button(appealOpen ? "Appeal" : "Try again") {
                         recorder.transcript = ""
                         error = nil
                         phase = .listening
@@ -145,7 +145,7 @@ struct PleadView: View {
         case .cooldown(let until):
             VStack(alignment: .leading, spacing: Space.l) {
                 StampView(stamp: .wait, width: 220).frame(maxWidth: .infinity)
-                Headline("Take 5", size: 30)
+                Headline("Take 15", size: 30)
                 Text("You can ask for \(name ?? "this app") again at \(until.clockTime).")
                     .font(TypeScale.body).foregroundStyle(Color.gkInk).wraps()
                 Spacer(minLength: 0)
@@ -155,6 +155,9 @@ struct PleadView: View {
             }
         }
     }
+
+    /// The next case is this app's one appeal.
+    private var appealOpen: Bool { Rules.appealOpenUntil(for: key, rulings: SharedState.rulings) != nil }
 
     // MARK: Actions
 

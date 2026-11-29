@@ -34,12 +34,12 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
 
         let now = Date.now
         if let until = Rules.cooldownEnds(for: key, rulings: SharedState.rulings, now: now) {
-            return shield(.wait, title: "Take 5",
+            return shield(.wait, title: "Take 15",
                           subtitle: "You can ask again at \(until.clockTime).", primary: nil)
         }
-        if let last = SharedState.lastRuling(for: key), last.outcome == .denied,
-           now.timeIntervalSince(last.at) < 600 {
-            return shield(.denied, title: "Denied", subtitle: last.reason, primary: "Appeal")
+        if let until = Rules.appealOpenUntil(for: key, rulings: SharedState.rulings, now: now) {
+            return shield(.denied, title: "Denied",
+                          subtitle: "You get one appeal, until \(until.clockTime).", primary: "Appeal")
         }
         if let expired = SharedState.expiredAt(key), now.timeIntervalSince(expired) < 600 {
             return shield(.timesUp, title: "Time\u{2019}s up",

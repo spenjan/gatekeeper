@@ -31,24 +31,27 @@ enum Court {
         }
         if Rules.wordCount(words) < Rules.minimumWords {
             return deny(c, words: words, reason: "That\u{2019}s too short to weigh.",
-                        coaching: "Say what you need to do and why it can\u{2019}t wait.")
+                        coaching: "Say what you need to do and why it can\u{2019}t wait.", counts: false)
         }
         if !c.practice, Rules.isRepeat(words, key: c.key, rulings: rulings, now: now) {
             return deny(c, words: words, reason: "Same case, same ruling.",
-                        coaching: "Add who it\u{2019}s for or when it\u{2019}s due.")
+                        coaching: "Add who it\u{2019}s for or when it\u{2019}s due.", counts: false)
         }
 
         var appeal: Judge.Appeal?
-        if !c.practice, let last = SharedState.lastRuling(for: c.key), last.outcome == .denied,
-           now.timeIntervalSince(last.at) < 600 {
+        var appealed: UUID?
+        if !c.practice, Rules.appealOpenUntil(for: c.key, rulings: rulings, now: now) != nil,
+           let last = SharedState.lastRuling(for: c.key), last.outcome == .denied {
             appeal = Judge.Appeal(words: last.words, reason: last.reason)
+            appealed = last.id
         }
+        let history = c.practice ? [] : Rules.history(for: c.key, rulings: rulings, excluding: appealed, now: now)
 
         let verdict: GateVerdict
         do {
             verdict = try await Judge.ask(words: words, appName: c.appName,
                                           blockReason: c.practice ? nil : SharedState.blockReason(for: c.key),
-                                          appeal: appeal, strictness: SharedState.strictness,
+                                          appeal: appeal, history: history, strictness: SharedState.strictness,
                                           rules: c.practice ? [] : SharedState.customRules.map(\.text), now: now)
         } catch let error as LanguageModelSession.GenerationError {
             if case .guardrailViolation = error {
@@ -91,11 +94,11 @@ enum Court {
         }
         if Rules.wordCount(words) < Rules.minimumWords {
             return deny(c, words: words, reason: "That\u{2019}s too short to weigh.",
-                        coaching: release.fallbackCoaching)
+                        coaching: release.fallbackCoaching, counts: false)
         }
         if Rules.isRepeat(words, key: gateKey, rulings: rulings, now: now) {
             return deny(c, words: words, reason: "Same case, same ruling.",
-                        coaching: "Say what\u{2019}s different now.")
+                        coaching: "Say what\u{2019}s different now.", counts: false)
         }
 
         let all = SharedState.blockReasons
@@ -221,8 +224,11 @@ enum Court {
         ShieldManager.apply(ending: pass.id)
     }
 
-    private static func deny(_ c: Case, words: String, reason: String, coaching: String) -> Outcome {
-        guard !c.practice else { return .denied(reason: reason, coaching: coaching, cooldownUntil: nil) }
+    /// Records a denial. `counts: false` is for cases turned away before the Gatekeeper
+    /// hears them (too short, or the same words again): they don't use up the appeal.
+    private static func deny(_ c: Case, words: String, reason: String, coaching: String,
+                             counts: Bool = true) -> Outcome {
+        guard !c.practice, counts else { return .denied(reason: reason, coaching: coaching, cooldownUntil: nil) }
         SharedState.record(Ruling(appKey: c.key, appName: c.appName, words: words, outcome: .denied, reason: reason))
         let until = Rules.cooldownEnds(for: c.key, rulings: SharedState.rulings)
         return .denied(reason: reason, coaching: coaching, cooldownUntil: until)

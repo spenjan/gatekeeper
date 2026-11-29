@@ -42,7 +42,7 @@ struct AppPickerSheet: View {
     var body: some View {
         NavigationStack {
             FamilyActivityPicker(selection: $draft)
-                .navigationTitle("Apps")
+                .navigationTitle("Apps and sites")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { CloseButton { dismiss() } }
                 .safeAreaInset(edge: .bottom, spacing: 0) {

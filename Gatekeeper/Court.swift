@@ -39,16 +39,19 @@ enum Court {
         }
 
         var appeal: Judge.Appeal?
+        var appealed: UUID?
         if !c.practice, Rules.appealOpenUntil(for: c.key, rulings: rulings, now: now) != nil,
            let last = SharedState.lastRuling(for: c.key), last.outcome == .denied {
             appeal = Judge.Appeal(words: last.words, reason: last.reason)
+            appealed = last.id
         }
+        let history = c.practice ? [] : Rules.history(for: c.key, rulings: rulings, excluding: appealed, now: now)
 
         let verdict: GateVerdict
         do {
             verdict = try await Judge.ask(words: words, appName: c.appName,
                                           blockReason: c.practice ? nil : SharedState.blockReason(for: c.key),
-                                          appeal: appeal, strictness: SharedState.strictness,
+                                          appeal: appeal, history: history, strictness: SharedState.strictness,
                                           rules: c.practice ? [] : SharedState.customRules.map(\.text), now: now)
         } catch let error as LanguageModelSession.GenerationError {
             if case .guardrailViolation = error {

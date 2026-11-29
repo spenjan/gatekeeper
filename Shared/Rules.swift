@@ -15,6 +15,39 @@ enum Rules {
     static let cooldownLength: TimeInterval = 15 * 60
     /// A denied case repeated word for word within this time is denied again without asking the model.
     static let repeatWindow: TimeInterval = 30 * 60
+    /// The Gatekeeper sees this app's past cases, newest first: at most `historyLimit` of
+    /// them from the last `historyWindow`, each clipped for the prompt only. The on-device
+    /// model has a 4,096-token window, so this keeps the history under about 1,000 tokens.
+    static let historyLimit = 8
+    static let historyWindow: TimeInterval = 7 * 24 * 3600
+    static let historyCaseWords = 40
+    static let historyRulingWords = 30
+
+    /// Past hearings for an app, newest first, for the prompt. Leaves out `excluding`
+    /// (the case being appealed, which the prompt quotes on its own).
+    static func history(for key: String, rulings: [Ruling], excluding: UUID? = nil, now: Date = .now) -> [Ruling] {
+        Array(rulings
+            .filter { $0.appKey == key && $0.outcome.isHearing && $0.id != excluding
+                && now.timeIntervalSince($0.at) < historyWindow && !$0.words.isEmpty }
+            .sorted { $0.at > $1.at }
+            .prefix(historyLimit))
+    }
+
+    /// The first `limit` words, with an ellipsis if any were cut. For prompts only.
+    static func clip(_ text: String, words limit: Int) -> String {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        return words.count <= limit ? words.joined(separator: " ")
+            : words.prefix(limit).joined(separator: " ") + "\u{2026}"
+    }
+
+    /// "4 min ago", "3 h ago", "2 days ago".
+    static func ago(_ date: Date, now: Date = .now) -> String {
+        let minutes = max(0, Int(now.timeIntervalSince(date) / 60))
+        if minutes < 60 { return "\(minutes) min ago" }
+        if minutes < 48 * 60 { return "\(minutes / 60) h ago" }
+        return "\(minutes / (24 * 60)) days ago"
+    }
+
     /// Minutes before a grant ends that the warning arrives.
     static let warningMinutes = 2
 

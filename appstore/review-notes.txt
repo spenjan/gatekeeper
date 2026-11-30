@@ -1,11 +1,11 @@
-Gatekeeper is a personal self-control app. The user picks apps to put behind a gate. To open one, they explain why they need it, and the Gatekeeper (the app's AI, which runs on Apple's on-device foundation model) rules on the reason. No account, no sign-in, no network access: everything runs on the device.
+Gatekeeper is a personal self-control app. The user picks apps to put behind a gate. To open one, they explain why they need it, and the Gatekeeper (the app's AI, which runs on Apple's on-device foundation model) rules on the reason. No account and no sign-in; judging runs entirely on the device. The only network traffic is StoreKit.
 
 REQUIREMENTS
 - An iPhone that supports Apple Intelligence (iPhone 15 Pro or later) on iOS 26, with Apple Intelligence turned on in Settings. If the model isn't available, the app says so and explains how to turn it on.
 - Screen Time access (Family Controls, individual authorization) and notification permission. Both are requested during setup.
 
 HOW TO TEST
-1. Open Gatekeeper and follow setup: allow Screen Time access and notifications, then pick one app, for example Podcasts.
+1. Open Gatekeeper. It starts on the paywall: subscribe with a sandbox account to either plan ($0.99 a month or $9.99 a year, no trial). Then follow setup: allow Screen Time access and notifications, then pick one app, for example Podcasts.
 2. When asked why you're blocking it, you can type: "I open it out of habit and lose time I meant for other things." (Or tap Skip.) Tap Start.
 3. Open Podcasts from the Home Screen. Gatekeeper's shield covers it. Tap "Ask to open", then tap the notification that appears. Gatekeeper opens, ready to listen.
 4. Type or say a reason:
@@ -16,6 +16,7 @@ HOW TO TEST
 6. The list icon at the top of Home shows every case and ruling. Turning the gate off or taking an app out takes a case the Gatekeeper accepts, then a 60-second wait, so it can't be done on impulse.
 
 NOTES
+- Without an active subscription the gate pauses and every app opens normally, so a lapsed subscription never locks anyone out. Restore and Manage subscription are on the paywall and in Settings.
 - The Gatekeeper only weighs how convincing a reason is. Unlock lengths, the one-appeal rule, the 15-minute wait and re-locking are enforced in code.
 - Speech recognition runs on the device only.
 - Websites can be gated in Safari but not argued open in this version.

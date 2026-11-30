@@ -1,0 +1,27 @@
+Gatekeeper puts a gate in front of the apps that eat your time. To get in, you say why.
+
+Open a blocked app and Gatekeeper asks why you need it right now. Tap the notification, then answer out loud or type it. The Gatekeeper, an AI running on your iPhone, reads your case and rules on it.
+
+GRANTED: the app opens for 15 to 60 minutes, then the gate closes again on its own.
+DENIED: the Gatekeeper tells you what your case is missing. You get one appeal. If that fails too, the app waits 15 minutes.
+
+Nearly any honest reason gets you in. Saying it out loud is the point. "Let me in" doesn't work. "Reply to Maya about Saturday" does.
+
+WHAT YOU GET
+- A gate on any app or category you choose, using Apple's Screen Time
+- Make your case by voice or text, and the Gatekeeper remembers the excuses you've tried before
+- Every ruling saved with your words and the reason
+- A running count of how long each app has been kept off
+- Turning the gate off takes a case the Gatekeeper accepts, then 60 seconds, so you can't do it on impulse
+
+PRIVATE BY DESIGN
+Your speech is transcribed on the device. The Gatekeeper runs on Apple's on-device foundation model. Gatekeeper has no account, no server and no analytics. Nothing you say leaves your iPhone.
+
+SUBSCRIPTION
+Gatekeeper costs $0.99 a month or $9.99 a year, with no free trial. Payment is charged to your Apple Account. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period, in Settings, your name, Subscriptions. If it ends, the gate pauses and every app opens normally.
+
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://gatekeeper.spencerjanis.work/privacy
+
+REQUIREMENTS
+iOS 26 and an iPhone that supports Apple Intelligence, with Apple Intelligence turned on.

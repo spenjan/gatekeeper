@@ -357,6 +357,24 @@ def cancel():
             "type": "reviewSubmissions", "id": x["id"], "attributes": {"canceled": True}}})
         print(f"Canceled the {x['attributes']['state']} submission. It can take a minute to clear.")
 
+
+def _localization(states=EDITABLE):
+    v = version(states)
+    locs = call("GET", f"/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]
+    return next(l for l in locs if l["attributes"]["locale"] == "en-US")
+
+
+def show_description():
+    print(_localization(PENDING)["attributes"].get("description") or "")
+
+
+def set_description(path):
+    text = open(path).read().strip()
+    loc = _localization()
+    call("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", {"data": {
+        "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"description": text}}})
+    print(f"Description updated ({len(text)} characters).")
+
 def main():
     cmd, args = (sys.argv[1] if len(sys.argv) > 1 else "status"), sys.argv[2:]
     if cmd == "seal":  # local only: seal PUBKEY IN OUT
@@ -367,7 +385,8 @@ def main():
         return
     {"status": status, "builds": builds, "set-build": set_build, "set-notes": set_notes,
      "attach": attach, "add-for-review": add_for_review, "submit": submit, "cancel": cancel,
-     "subs": subs, "subs-status": subs_status, "subs-shot": subs_shot, "subs-submit": subs_submit}[cmd](*args)
+     "subs": subs, "subs-status": subs_status, "subs-shot": subs_shot, "subs-submit": subs_submit,
+     "show-description": show_description, "set-description": set_description}[cmd](*args)
 
 
 if __name__ == "__main__":

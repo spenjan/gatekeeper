@@ -9,7 +9,7 @@ on:
     inputs:
       command:
         type: choice
-        options: [status, builds, set-build, set-notes, attach, add-for-review, submit, pubkey, cancel, subs, subs-status, subs-shot, subs-submit]
+        options: [status, builds, set-build, set-notes, attach, add-for-review, submit, pubkey, cancel, subs, subs-status, subs-shot, subs-submit, show-description, set-description]
         default: status
       arg:
         description: "set-build: build number. set-notes: repo path (default appstore/review-notes.txt). attach: path on asc-drop. subs-shot: branch:path."
@@ -69,6 +69,7 @@ jobs:
           case "$CMD" in
             attach|subs-shot) set -- "$DROP" ;;
             set-notes) set -- "${ARG:-appstore/review-notes.txt}" ;;
+            set-description) set -- "${ARG:-appstore/description.txt}" ;;
             *) if [ -n "$ARG" ]; then set -- "$ARG"; else set --; fi ;;
           esac
           set +e

@@ -66,7 +66,7 @@ jobs:
           for look in light dark; do
             xcrun simctl ui "$UDID" appearance "$look"
             n=1
-            for scene in welcome home listening granted denied rulings; do
+            for scene in welcome home listening granted denied rulings paywall; do
               xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" -GKScene "$scene" >/dev/null
               sleep 5
               xcrun simctl io "$UDID" screenshot "shots/$look-$n-$scene.png"

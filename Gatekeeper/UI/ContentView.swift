@@ -4,11 +4,16 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Store.self) private var store
 
     var body: some View {
         @Bindable var model = model
         Group {
-            if model.onboarded {
+            if store.subscribed == nil {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).paperBackground()
+            } else if store.subscribed == false {
+                PaywallView()
+            } else if model.onboarded {
                 HomeView()
             } else {
                 OnboardingView()

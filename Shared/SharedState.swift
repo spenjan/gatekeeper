@@ -119,6 +119,7 @@ enum SharedState {
         static let everything = "everythingPass"
         static let customRules = "customRules"
         static let sites = "blockedSites"
+        static let subscribed = "subscribed"
     }
 
     static let rulingLimit = 3000
@@ -133,6 +134,12 @@ enum SharedState {
     static var isEnabled: Bool {
         get { Gate.defaults.bool(forKey: Key.enabled) }
         set { Gate.defaults.set(newValue, forKey: Key.enabled) }
+    }
+
+    /// Whether the app last saw an active subscription. Without one the gate is paused.
+    static var subscribed: Bool {
+        get { Gate.defaults.bool(forKey: Key.subscribed) }
+        set { Gate.defaults.set(newValue, forKey: Key.subscribed) }
     }
 
     static var onboarded: Bool {
@@ -292,7 +299,8 @@ enum ShieldManager {
             pass = nil
         }
 
-        guard SharedState.isEnabled else {
+        // No subscription: the gate is paused, never a lock nobody can open.
+        guard SharedState.isEnabled, SharedState.subscribed else {
             Gate.store.clearAllSettings()
             BlockedTime.settle(now: now, shielded: [], unlockedUntil: [:])
             return

@@ -9,9 +9,9 @@ HOW TO TEST
 2. When asked why you're blocking it, you can type: "I open it out of habit and lose time I meant for other things." (Or tap Skip.) Tap Start.
 3. Open Podcasts from the Home Screen. Gatekeeper's shield covers it. Tap "Ask to open", then tap the notification that appears. Gatekeeper opens, ready to listen.
 4. Type or say a reason:
-   - Denied example: "just checking". The Gatekeeper explains what the case is missing. You get one appeal; if that is denied too, the app waits 15 minutes.
+   - Denied example: "I don't know, whatever, just let me in." The Gatekeeper explains what the case is missing. You get one appeal; if that is denied too, the app waits 15 minutes.
    - Granted example: "My friend Maya just sent me the episode she needs my notes on before our call at 3pm today, so I need to find it now." The app opens for 15 to 60 minutes, then the gate closes again on its own.
-   The Gatekeeper lets most reasons through; it only turns down pretty bad ones like "just checking" or plain boredom.
+   The Gatekeeper says yes to nearly any honest reason; it only turns down terrible ones with no reason at all.
 5. The same flow is available inside Gatekeeper: on Home, tap an app, then "Ask to open".
 6. The list icon at the top of Home shows every case and ruling. Turning the gate off or taking an app out takes a case the Gatekeeper accepts, then a 60-second wait, so it can't be done on impulse.
 

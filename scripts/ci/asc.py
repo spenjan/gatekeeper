@@ -295,7 +295,31 @@ def subs():
                     "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": point["id"]}},
                     "territory": {"data": {"type": "territories", "id": "USA"}}}}})
             print(f"  priced at ${price} in the US.")
+        _fill_prices(sid)
     subs_status()
+
+
+def _fill_prices(sid):
+    """Apple wants a price in every territory before review, even with US-only availability.
+    Use Apple's own equalized equivalents of the US price."""
+    have = {p["relationships"]["territory"]["data"]["id"] for p in
+            _all(f"/subscriptions/{sid}/prices?include=territory&limit=200")
+            if (p.get("relationships") or {}).get("territory", {}).get("data")}
+    us = _all(f"/subscriptions/{sid}/prices?filter[territory]=USA&include=subscriptionPricePoint")
+    point_id = us[0]["relationships"]["subscriptionPricePoint"]["data"]["id"]
+    added = 0
+    for eq in _all(f"/subscriptionPricePoints/{point_id}/equalizations?limit=200&include=territory"):
+        terr = eq["relationships"]["territory"]["data"]["id"]
+        if terr in have:
+            continue
+        call("POST", "/subscriptionPrices", {"data": {
+            "type": "subscriptionPrices", "attributes": {"preserveCurrentPrice": False},
+            "relationships": {
+                "subscription": {"data": {"type": "subscriptions", "id": sid}},
+                "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": eq["id"]}},
+                "territory": {"data": {"type": "territories", "id": terr}}}}})
+        added += 1
+    print(f"  equivalent prices added in {added} more territories (still sold in the US only).")
 
 
 def subs_status():

@@ -6,6 +6,7 @@ struct GatekeeperApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: AppModel
+    @State private var store = Store.shared
 
     init() {
         Screenshots.prepareStorage()
@@ -18,9 +19,14 @@ struct GatekeeperApp: App {
         WindowGroup {
             ContentView()
                 .environment(model)
+                .environment(store)
                 .tint(.gkInk)
+                .task { await store.start() }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { model.refresh() }
+                    if phase == .active {
+                        model.refresh()
+                        Task { await store.refresh() }
+                    }
                 }
         }
     }

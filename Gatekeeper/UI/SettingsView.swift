@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -7,6 +8,7 @@ struct SettingsView: View {
     @State private var release: AppModel.Release?
     /// A rule change waiting for its case, heard once the editor closes.
     @State private var pendingRelease: AppModel.Release?
+    @State private var managing = false
 
     var body: some View {
         NavigationStack {
@@ -33,6 +35,8 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: Space.s) {
                         GroupLabel("About")
                         VStack(alignment: .leading, spacing: Space.s) {
+                            Button("Manage subscription") { managing = true }
+                            Link("Terms of use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
                             Link("Privacy policy", destination: URL(string: "https://gatekeeper.spencerjanis.work/privacy")!)
                             Link("Support", destination: URL(string: "https://gatekeeper.spencerjanis.work/support")!)
                         }
@@ -45,6 +49,7 @@ struct SettingsView: View {
                 .padding(.vertical, Space.l)
             }
             .paperBackground()
+            .manageSubscriptionsSheet(isPresented: $managing)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

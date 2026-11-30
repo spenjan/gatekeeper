@@ -305,9 +305,19 @@ def subs_status():
         if not sub:
             print(f"{pid}: missing")
             continue
-        shot = call("GET", f"/subscriptions/{sub['id']}/appStoreReviewScreenshot", missing_ok=True)
-        print(f"{pid}: {sub['attributes'].get('state')}, review screenshot "
-              f"{'yes' if shot and shot.get('data') else 'no'}")
+        sid = sub["id"]
+        shot = call("GET", f"/subscriptions/{sid}/appStoreReviewScreenshot", missing_ok=True)
+        shot_state = ((shot or {}).get("data") or {}).get("attributes", {}).get("assetDeliveryState", {}) or {}
+        locs = [(l["attributes"]["locale"], l["attributes"].get("state")) for l in
+                _all(f"/subscriptions/{sid}/subscriptionLocalizations")]
+        prices = len(_all(f"/subscriptions/{sid}/prices?limit=200"))
+        avail = call("GET", f"/subscriptions/{sid}/subscriptionAvailability", missing_ok=True)
+        print(f"{pid}: {sub['attributes'].get('state')}; screenshot {shot_state.get('state')} "
+              f"{shot_state.get('errors') or ''}; localizations {locs}; prices {prices}; "
+              f"availability {'set' if avail and avail.get('data') else 'none'}")
+    glocs = [(l["attributes"]["locale"], l["attributes"].get("state")) for l in
+             _all(f"/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations")]
+    print(f"group localizations {glocs}")
 
 
 def subs_shot(path):

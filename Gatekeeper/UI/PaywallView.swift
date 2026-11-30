@@ -33,7 +33,13 @@ struct PaywallView: View {
     }
 
     @ViewBuilder private var plans: some View {
-        if store.products.isEmpty {
+        if Screenshots.active {
+            // Stand-in prices: a simulator has no App Store to load products from.
+            VStack(spacing: Space.s) {
+                plan(id: Store.yearly, price: "$9.99")
+                plan(id: Store.monthly, price: "$0.99")
+            }
+        } else if store.products.isEmpty {
             if store.loadFailed {
                 VStack(alignment: .leading, spacing: Space.s) {
                     Text("Couldn\u{2019}t reach the App Store.")
@@ -47,17 +53,17 @@ struct PaywallView: View {
         } else {
             VStack(spacing: Space.s) {
                 ForEach(store.products, id: \.id) { product in
-                    plan(product)
+                    plan(id: product.id, price: product.displayPrice)
                 }
             }
         }
     }
 
-    private func plan(_ product: Product) -> some View {
-        let picked = choice == product.id
-        let yearly = product.id == Store.yearly
+    private func plan(id: String, price: String) -> some View {
+        let picked = choice == id
+        let yearly = id == Store.yearly
         return Button {
-            choice = product.id
+            choice = id
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                 Image(systemName: picked ? "largecircle.fill.circle" : "circle")
@@ -66,7 +72,7 @@ struct PaywallView: View {
                     Text(yearly ? "Yearly" : "Monthly")
                         .font(TypeScale.label).textCase(.uppercase).tracking(1)
                         .foregroundStyle(Color.gkInk)
-                    Text("\(product.displayPrice) a \(yearly ? "year" : "month")")
+                    Text("\(price) a \(yearly ? "year" : "month")")
                         .font(TypeScale.body).foregroundStyle(Color.gkInk).wraps()
                 }
                 Spacer(minLength: 0)
@@ -91,7 +97,7 @@ struct PaywallView: View {
                 Task { message = await store.buy(product) }
             }
             .buttonStyle(.ink)
-            .disabled(store.products.isEmpty)
+            .disabled(store.products.isEmpty && !Screenshots.active)
             Text("Renews automatically until you cancel in Settings, at least 24 hours before it renews.")
                 .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft)
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).wraps()

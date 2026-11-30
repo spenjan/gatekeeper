@@ -15,7 +15,7 @@ final class Store {
     static let productIDs = [yearly, monthly]
 
     /// nil until the first entitlement check finishes.
-    private(set) var subscribed: Bool? = Screenshots.active ? true : nil
+    private(set) var subscribed: Bool? = Screenshots.active ? Screenshots.scene != "paywall" : nil
     private(set) var products: [Product] = []
     private(set) var loadFailed = false
     var busy = false
@@ -33,7 +33,7 @@ final class Store {
 
     func start() async {
         await refresh()
-        if subscribed != true { await loadProducts() }
+        if subscribed != true, !Screenshots.active { await loadProducts() }
     }
 
     func loadProducts() async {
@@ -48,7 +48,7 @@ final class Store {
 
     /// Re-reads the entitlement and lifts or restores the gate to match.
     func refresh() async {
-        if Screenshots.active { subscribed = true; return }
+        if Screenshots.active { return }
         var active = false
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, Self.productIDs.contains(t.productID),

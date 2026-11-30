@@ -9,10 +9,10 @@ on:
     inputs:
       command:
         type: choice
-        options: [status, builds, set-build, set-notes, attach, add-for-review, submit, pubkey]
+        options: [status, builds, set-build, set-notes, attach, add-for-review, submit, pubkey, cancel, subs, subs-status, subs-shot, subs-submit]
         default: status
       arg:
-        description: "set-build: build number. set-notes: repo path (default appstore/review-notes.txt). attach: path on asc-drop."
+        description: "set-build: build number. set-notes: repo path (default appstore/review-notes.txt). attach: path on asc-drop. subs-shot: branch:path."
         required: false
         default: ""
 
@@ -48,6 +48,17 @@ jobs:
           git show "origin/asc-drop:$ARG" > "$RUNNER_TEMP/drop/$(basename "$ARG")"
           echo "DROP=$RUNNER_TEMP/drop/$(basename "$ARG")" >> "$GITHUB_ENV"
 
+      - name: Fetch a file from another branch
+        if: inputs.command == 'subs-shot'
+        env:
+          ARG: ${{ inputs.arg }}
+        run: |
+          BRANCH="${ARG%%:*}"; FILE="${ARG#*:}"
+          git fetch --depth 1 origin "$BRANCH"
+          mkdir -p "$RUNNER_TEMP/drop"
+          git show "origin/$BRANCH:$FILE" > "$RUNNER_TEMP/drop/$(basename "$FILE")"
+          echo "DROP=$RUNNER_TEMP/drop/$(basename "$FILE")" >> "$GITHUB_ENV"
+
       - name: Run
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -56,7 +67,7 @@ jobs:
           ARG: ${{ inputs.arg }}
         run: |
           case "$CMD" in
-            attach) set -- "$DROP" ;;
+            attach|subs-shot) set -- "$DROP" ;;
             set-notes) set -- "${ARG:-appstore/review-notes.txt}" ;;
             *) if [ -n "$ARG" ]; then set -- "$ARG"; else set --; fi ;;
           esac

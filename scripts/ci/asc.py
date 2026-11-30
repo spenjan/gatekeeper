@@ -9,6 +9,10 @@
   asc.py add-for-review            put the version in a draft review submission (does NOT submit)
   asc.py submit                    submit the draft for review
   asc.py pubkey                    print the drop public key (stable; derived from the ASC key)
+  asc.py cancel                    pull a waiting submission back out of review
+  asc.py subs                      create or update the subscription group, both plans, US prices
+  asc.py subs-shot FILE            set FILE as the App Review screenshot for both plans
+  asc.py subs-submit               put both plans in for review alongside the version
 
 Drops: the repo is public, so files for Apple (like the demo video) are encrypted to a
 key only this workflow can derive (X25519 + AES-GCM, see `seal`). Output never includes
@@ -202,6 +206,157 @@ def submit():
     print("Submitted for App Review.")
 
 
+
+# --- subscriptions -----------------------------------------------------------
+
+GROUP_NAME = "Gatekeeper"
+PLANS = [
+    # productId, name, period, level (1 = highest), US price, description (max 55 chars)
+    ("com.spencerjanis.gatekeeper.yearly", "Gatekeeper Yearly", "ONE_YEAR", 1, "9.99",
+     "Every case heard, all year."),
+    ("com.spencerjanis.gatekeeper.monthly", "Gatekeeper Monthly", "ONE_MONTH", 2, "0.99",
+     "Every case heard, month to month."),
+]
+
+
+def _all(path):
+    out, url = [], path
+    while url:
+        res = call("GET", url)
+        out += res.get("data", [])
+        url = (res.get("links") or {}).get("next")
+    return out
+
+
+def _group():
+    groups = _all(f"/apps/{APP_ID}/subscriptionGroups")
+    g = next((g for g in groups if g["attributes"]["referenceName"] == GROUP_NAME), None)
+    if not g:
+        g = call("POST", "/subscriptionGroups", {"data": {
+            "type": "subscriptionGroups", "attributes": {"referenceName": GROUP_NAME},
+            "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}}}})["data"]
+        print("Created subscription group.")
+    locs = _all(f"/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations")
+    if not any(l["attributes"]["locale"] == "en-US" for l in locs):
+        call("POST", "/subscriptionGroupLocalizations", {"data": {
+            "type": "subscriptionGroupLocalizations",
+            "attributes": {"locale": "en-US", "name": "Gatekeeper", "customAppName": "Gatekeeper"},
+            "relationships": {"subscriptionGroup": {"data": {"type": "subscriptionGroups", "id": g["id"]}}}}})
+        print("Added group display name.")
+    return g
+
+
+def _plans():
+    g = _group()
+    existing = {x["attributes"]["productId"]: x for x in _all(f"/subscriptionGroups/{g['id']}/subscriptions")}
+    return g, existing
+
+
+def subs():
+    g, existing = _plans()
+    for pid, name, period, level, price, desc in PLANS:
+        sub = existing.get(pid)
+        if not sub:
+            sub = call("POST", "/subscriptions", {"data": {
+                "type": "subscriptions",
+                "attributes": {"name": name, "productId": pid, "subscriptionPeriod": period,
+                               "groupLevel": level, "familySharable": False,
+                               "reviewNote": "Auto-renewing subscription. The app shows the paywall at launch; "
+                                             "without an active subscription the gate is paused."},
+                "relationships": {"group": {"data": {"type": "subscriptionGroups", "id": g["id"]}}}}})["data"]
+            print(f"Created {pid}.")
+        sid = sub["id"]
+        locs = _all(f"/subscriptions/{sid}/subscriptionLocalizations")
+        if not any(l["attributes"]["locale"] == "en-US" for l in locs):
+            call("POST", "/subscriptionLocalizations", {"data": {
+                "type": "subscriptionLocalizations",
+                "attributes": {"locale": "en-US", "name": name.replace("Gatekeeper ", ""), "description": desc},
+                "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sid}}}}})
+            print(f"  localized {pid}.")
+        avail = call("GET", f"/subscriptions/{sid}/subscriptionAvailability", missing_ok=True)
+        if not (avail and avail.get("data")):
+            call("POST", "/subscriptionAvailabilities", {"data": {
+                "type": "subscriptionAvailabilities", "attributes": {"availableInNewTerritories": False},
+                "relationships": {
+                    "subscription": {"data": {"type": "subscriptions", "id": sid}},
+                    "availableTerritories": {"data": [{"type": "territories", "id": "USA"}]}}}})
+            print("  available in the US only.")
+        prices = _all(f"/subscriptions/{sid}/prices?filter[territory]=USA&include=subscriptionPricePoint")
+        if not prices:
+            points = _all(f"/subscriptions/{sid}/pricePoints?filter[territory]=USA&limit=200")
+            point = next((p for p in points if p["attributes"]["customerPrice"] == price), None)
+            if not point:
+                near = sorted({p["attributes"]["customerPrice"] for p in points}, key=float)
+                sys.exit(f"No US price point at {price}. Nearby: {[x for x in near if 0.5 < float(x) < 12]}")
+            call("POST", "/subscriptionPrices", {"data": {
+                "type": "subscriptionPrices", "attributes": {"preserveCurrentPrice": False},
+                "relationships": {
+                    "subscription": {"data": {"type": "subscriptions", "id": sid}},
+                    "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": point["id"]}},
+                    "territory": {"data": {"type": "territories", "id": "USA"}}}}})
+            print(f"  priced at ${price} in the US.")
+    subs_status()
+
+
+def subs_status():
+    g, existing = _plans()
+    for pid, *_ in PLANS:
+        sub = existing.get(pid)
+        if not sub:
+            print(f"{pid}: missing")
+            continue
+        shot = call("GET", f"/subscriptions/{sub['id']}/appStoreReviewScreenshot", missing_ok=True)
+        print(f"{pid}: {sub['attributes'].get('state')}, review screenshot "
+              f"{'yes' if shot and shot.get('data') else 'no'}")
+
+
+def subs_shot(path):
+    data = open(path, "rb").read()
+    _, existing = _plans()
+    for pid, *_ in PLANS:
+        sid = existing[pid]["id"]
+        old = call("GET", f"/subscriptions/{sid}/appStoreReviewScreenshot", missing_ok=True)
+        if old and old.get("data"):
+            call("DELETE", f"/subscriptionAppStoreReviewScreenshots/{old['data']['id']}")
+        shot = call("POST", "/subscriptionAppStoreReviewScreenshots", {"data": {
+            "type": "subscriptionAppStoreReviewScreenshots",
+            "attributes": {"fileName": os.path.basename(path), "fileSize": len(data)},
+            "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sid}}}}})["data"]
+        for op in shot["attributes"]["uploadOperations"]:
+            req = urllib.request.Request(op["url"], data=data[op["offset"]:op["offset"] + op["length"]], method=op["method"])
+            for h in op.get("requestHeaders") or []:
+                req.add_header(h["name"], h["value"])
+            urllib.request.urlopen(req).read()
+        call("PATCH", f"/subscriptionAppStoreReviewScreenshots/{shot['id']}", {"data": {
+            "type": "subscriptionAppStoreReviewScreenshots", "id": shot["id"],
+            "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+        print(f"Review screenshot set for {pid}.")
+
+
+def subs_submit():
+    _, existing = _plans()
+    for pid, *_ in PLANS:
+        sub = existing[pid]
+        if sub["attributes"].get("state") in {"WAITING_FOR_REVIEW", "IN_REVIEW", "APPROVED"}:
+            print(f"{pid}: already {sub['attributes']['state']}")
+            continue
+        call("POST", "/subscriptionSubmissions", {"data": {
+            "type": "subscriptionSubmissions",
+            "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sub["id"]}}}}})
+        print(f"{pid}: submitted for review with the version.")
+
+
+def cancel():
+    subs_ = call("GET", f"/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS&limit=20")["data"]
+    live = [x for x in subs_ if x["attributes"]["state"] in {"WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES"}]
+    if not live:
+        print("Nothing in review to cancel.")
+        return
+    for x in live:
+        call("PATCH", f"/reviewSubmissions/{x['id']}", {"data": {
+            "type": "reviewSubmissions", "id": x["id"], "attributes": {"canceled": True}}})
+        print(f"Canceled the {x['attributes']['state']} submission. It can take a minute to clear.")
+
 def main():
     cmd, args = (sys.argv[1] if len(sys.argv) > 1 else "status"), sys.argv[2:]
     if cmd == "seal":  # local only: seal PUBKEY IN OUT
@@ -211,7 +366,8 @@ def main():
         print("Drop public key:", base64.b64encode(_raw(_drop_private().public_key())).decode())
         return
     {"status": status, "builds": builds, "set-build": set_build, "set-notes": set_notes,
-     "attach": attach, "add-for-review": add_for_review, "submit": submit}[cmd](*args)
+     "attach": attach, "add-for-review": add_for_review, "submit": submit, "cancel": cancel,
+     "subs": subs, "subs-status": subs_status, "subs-shot": subs_shot, "subs-submit": subs_submit}[cmd](*args)
 
 
 if __name__ == "__main__":

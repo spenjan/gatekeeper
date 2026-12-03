@@ -132,10 +132,12 @@ jobs:
           bad=0
           while IFS= read -r b; do
             id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$b/Info.plist")
-            sig=$(codesign -d --entitlements :- "$b" 2>/dev/null | plutil -extract com.apple.developer.family-controls raw -o - - 2>/dev/null || echo missing)
+            # PlistBuddy, not plutil: plutil key paths split on the dots in the key name.
+            codesign -d --entitlements :- "$b" > "$RUNNER_TEMP/e.plist" 2>/dev/null
+            sig=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.family-controls' "$RUNNER_TEMP/e.plist" 2>/dev/null || echo missing)
             security cms -D -i "$b/embedded.mobileprovision" > "$RUNNER_TEMP/p.plist" 2>/dev/null
-            prof=$(plutil -extract Entitlements.com.apple.developer.family-controls raw -o - "$RUNNER_TEMP/p.plist" 2>/dev/null || echo missing)
-            pname=$(plutil -extract Name raw -o - "$RUNNER_TEMP/p.plist" 2>/dev/null)
+            prof=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.family-controls' "$RUNNER_TEMP/p.plist" 2>/dev/null || echo missing)
+            pname=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/p.plist" 2>/dev/null)
             echo "$id: signature=$sig profile=$prof ($pname)"
             [ "$sig" = "true" ] && [ "$prof" = "true" ] || bad=1
           done < <(find "$RUNNER_TEMP/ipa/Payload" -name '*.app' -o -name '*.appex')

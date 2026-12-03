@@ -128,7 +128,8 @@ def builds():
     res = call("GET", f"/builds?filter[app]={APP_ID}&sort=-uploadedDate&limit=8")["data"]
     for b in res:
         a = b["attributes"]
-        print(a["version"], a["processingState"], a["uploadedDate"], "expired" if a.get("expired") else "")
+        print(a["version"], a["processingState"], a["uploadedDate"], "expired" if a.get("expired") else "",
+              f"encryption={a.get('usesNonExemptEncryption')}")
 
 
 def set_build(number):

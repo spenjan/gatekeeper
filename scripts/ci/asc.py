@@ -441,10 +441,7 @@ def readd_version():
     subs_ = call("GET", f"/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS&limit=20")["data"]
     for x in subs_:
         if x["attributes"]["state"] == "READY_FOR_REVIEW":
-            if not call("GET", f"/reviewSubmissions/{x['id']}/items")["data"]:
-                call("PATCH", f"/reviewSubmissions/{x['id']}", {"data": {
-                    "type": "reviewSubmissions", "id": x["id"], "attributes": {"canceled": True}}})
-                print("Dropped an empty draft submission.")
+            pass  # an empty draft can't be canceled; it's harmless and gets reused later
     open_ = next((x for x in subs_ if x["attributes"]["state"] == "UNRESOLVED_ISSUES"), None)
     if not open_:
         sys.exit("No submission with unresolved issues.")

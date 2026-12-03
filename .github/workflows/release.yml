@@ -123,6 +123,24 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/signing/ExportOptions.plist" -exportPath build/export
           ls -l build/export
 
+      - name: Check Family Controls on every bundle
+        # App Review rejects a build where any Screen Time bundle lacks the entitlement in
+        # either its signature or its App Store profile. Fail here instead.
+        run: |
+          rm -rf "$RUNNER_TEMP/ipa" && mkdir -p "$RUNNER_TEMP/ipa"
+          unzip -q build/export/*.ipa -d "$RUNNER_TEMP/ipa"
+          bad=0
+          while IFS= read -r b; do
+            id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$b/Info.plist")
+            sig=$(codesign -d --entitlements :- "$b" 2>/dev/null | plutil -extract com.apple.developer.family-controls raw -o - - 2>/dev/null || echo missing)
+            security cms -D -i "$b/embedded.mobileprovision" > "$RUNNER_TEMP/p.plist" 2>/dev/null
+            prof=$(plutil -extract Entitlements.com.apple.developer.family-controls raw -o - "$RUNNER_TEMP/p.plist" 2>/dev/null || echo missing)
+            pname=$(plutil -extract Name raw -o - "$RUNNER_TEMP/p.plist" 2>/dev/null)
+            echo "$id: signature=$sig profile=$prof ($pname)"
+            [ "$sig" = "true" ] && [ "$prof" = "true" ] || bad=1
+          done < <(find "$RUNNER_TEMP/ipa/Payload" -name '*.app' -o -name '*.appex')
+          exit $bad
+
       - name: Upload to App Store Connect
         timeout-minutes: 15
         env:

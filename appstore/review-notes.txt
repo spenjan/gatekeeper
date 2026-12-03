@@ -16,6 +16,7 @@ HOW TO TEST
 6. The list icon at the top of Home shows every case and ruling. Turning the gate off or taking an app out takes a case the Gatekeeper accepts, then a 60-second wait, so it can't be done on impulse.
 
 NOTES
+- Screen Time: the team holds the approved Family Controls (Distribution) entitlement. The app and all four Screen Time extensions (shieldconfig, shieldaction, monitor, report) are signed with com.apple.developer.family-controls in both their signatures and App Store provisioning profiles.
 - Without an active subscription the gate pauses and every app opens normally, so a lapsed subscription never locks anyone out. Restore and Manage subscription are on the paywall and in Settings.
 - The Gatekeeper only weighs how convincing a reason is. Unlock lengths, the one-appeal rule, the 15-minute wait and re-locking are enforced in code.
 - Speech recognition runs on the device only.

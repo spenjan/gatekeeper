@@ -9,7 +9,7 @@ on:
     inputs:
       command:
         type: choice
-        options: [status, builds, set-build, set-notes, attach, add-for-review, submit, pubkey, cancel, subs, subs-status, subs-shot, subs-submit, show-description, set-description]
+        options: [status, builds, set-build, set-notes, attach, add-for-review, submit, pubkey, cancel, subs, subs-status, subs-shot, subs-submit, show-description, set-description, submissions, resubmit, readd-version]
         default: status
       arg:
         description: "set-build: build number. set-notes: repo path (default appstore/review-notes.txt). attach: path on asc-drop. subs-shot: branch:path."

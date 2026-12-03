@@ -128,7 +128,8 @@ def builds():
     res = call("GET", f"/builds?filter[app]={APP_ID}&sort=-uploadedDate&limit=8")["data"]
     for b in res:
         a = b["attributes"]
-        print(a["version"], a["processingState"], a["uploadedDate"], "expired" if a.get("expired") else "")
+        print(a["version"], a["processingState"], a["uploadedDate"], "expired" if a.get("expired") else "",
+              f"encryption={a.get('usesNonExemptEncryption')}")
 
 
 def set_build(number):
@@ -409,6 +410,57 @@ def set_description(path):
         "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"description": text}}})
     print(f"Description updated ({len(text)} characters).")
 
+
+def submissions():
+    subs_ = call("GET", f"/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS&limit=20")["data"]
+    for x in subs_:
+        st = x["attributes"]["state"]
+        if st in {"COMPLETE", "CANCELING"}:
+            continue
+        items = call("GET", f"/reviewSubmissions/{x['id']}/items?limit=50")["data"]
+        kinds = []
+        for i in items:
+            rel = {k: v.get("data") for k, v in (i.get("relationships") or {}).items() if isinstance(v, dict)}
+            kinds.append(f"{i['attributes'].get('state')}:" + ",".join(k for k, v in rel.items() if v))
+        print(f"{x['id']} {st} items={len(items)} {kinds}")
+
+
+def resubmit():
+    subs_ = call("GET", f"/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS&limit=20")["data"]
+    open_ = next((x for x in subs_ if x["attributes"]["state"] == "UNRESOLVED_ISSUES"), None)
+    if not open_:
+        sys.exit("No submission with unresolved issues.")
+    call("PATCH", f"/reviewSubmissions/{open_['id']}", {"data": {
+        "type": "reviewSubmissions", "id": open_["id"], "attributes": {"submitted": True}}})
+    print("Resubmitted the rejected submission with its current items.")
+
+
+def readd_version():
+    """After a rejection with a new build: swap the rejected version item in the open
+    submission for a fresh one, keeping the subscription items, then resubmit."""
+    v = version(EDITABLE)
+    subs_ = call("GET", f"/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS&limit=20")["data"]
+    for x in subs_:
+        if x["attributes"]["state"] == "READY_FOR_REVIEW":
+            pass  # an empty draft can't be canceled; it's harmless and gets reused later
+    open_ = next((x for x in subs_ if x["attributes"]["state"] == "UNRESOLVED_ISSUES"), None)
+    if not open_:
+        sys.exit("No submission with unresolved issues.")
+    items = call("GET", f"/reviewSubmissions/{open_['id']}/items?include=appStoreVersion&limit=50")["data"]
+    for i in items:
+        if i["attributes"].get("state") == "REJECTED":
+            call("DELETE", f"/reviewSubmissionItems/{i['id']}")
+            print("Removed the rejected version item.")
+    call("POST", "/reviewSubmissionItems", {"data": {
+        "type": "reviewSubmissionItems",
+        "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": open_["id"]}},
+            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}})
+    print("Added version 1.0 back to the submission.")
+    call("PATCH", f"/reviewSubmissions/{open_['id']}", {"data": {
+        "type": "reviewSubmissions", "id": open_["id"], "attributes": {"submitted": True}}})
+    print("Resubmitted for App Review.")
+
 def main():
     cmd, args = (sys.argv[1] if len(sys.argv) > 1 else "status"), sys.argv[2:]
     if cmd == "seal":  # local only: seal PUBKEY IN OUT
@@ -420,7 +472,8 @@ def main():
     {"status": status, "builds": builds, "set-build": set_build, "set-notes": set_notes,
      "attach": attach, "add-for-review": add_for_review, "submit": submit, "cancel": cancel,
      "subs": subs, "subs-status": subs_status, "subs-shot": subs_shot, "subs-submit": subs_submit,
-     "show-description": show_description, "set-description": set_description}[cmd](*args)
+     "show-description": show_description, "set-description": set_description,
+     "submissions": submissions, "resubmit": resubmit, "readd-version": readd_version}[cmd](*args)
 
 
 if __name__ == "__main__":

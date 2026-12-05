@@ -50,16 +50,15 @@ TARGETS = {
     "MONITOR": "com.spencerjanis.okie.monitor",
 }
 
-# Ids this script registers itself if missing, with the capabilities they need. A capability
-# missing from an id that already exists is switched on too. The App Group itself
-# (group.com.spencerjanis.okie) has to be made and ticked at developer.apple.com: the API
-# can switch App Groups on for an id but can't say which group.
-_SCREEN_TIME = ["FAMILY_CONTROLS", "APP_GROUPS"]
+# Ids this script registers itself if missing, with the capabilities the API can switch on.
+# Three things only developer.apple.com can do (tried 2026-12-05, the API refuses them):
+# tick Family Controls on each id, tick Time Sensitive Notifications on the app id, and
+# make the App Group group.com.spencerjanis.okie and tick it on each id.
 CREATABLE = {
-    "com.spencerjanis.okie": ("Ask Okie", _SCREEN_TIME + ["IN_APP_PURCHASE", "USERNOTIFICATIONS_TIMESENSITIVE"]),
-    "com.spencerjanis.okie.shieldconfig": ("Ask Okie Shield", _SCREEN_TIME),
-    "com.spencerjanis.okie.shieldaction": ("Ask Okie Shield Action", _SCREEN_TIME),
-    "com.spencerjanis.okie.monitor": ("Ask Okie Monitor", _SCREEN_TIME),
+    "com.spencerjanis.okie": ("Ask Okie", ["APP_GROUPS", "IN_APP_PURCHASE"]),
+    "com.spencerjanis.okie.shieldconfig": ("Ask Okie Shield", ["APP_GROUPS"]),
+    "com.spencerjanis.okie.shieldaction": ("Ask Okie Shield Action", ["APP_GROUPS"]),
+    "com.spencerjanis.okie.monitor": ("Ask Okie Monitor", ["APP_GROUPS"]),
 }
 
 

@@ -489,8 +489,8 @@ def ids():
     import dev_signing
     for target, identifier in dev_signing.TARGETS.items():
         dev_signing.find_bundle_id(identifier)
-    print("App Group: make group." + BUNDLE_ID + " at developer.apple.com and tick it on all four ids. "
-          "The API can't do that step.")
+    print("Still to do at developer.apple.com, which the API can't: on each id tick Family Controls "
+          "and App Groups with group." + BUNDLE_ID + "; on the app id also tick Time Sensitive Notifications.")
 
 
 def app():

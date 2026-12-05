@@ -334,9 +334,9 @@ struct PickedRow: View {
 
     @ViewBuilder private var name: some View {
         switch item {
-        case .app(let t): Label(t).labelStyle(.titleOnly).sans(18, .heavy)
-        case .site(let t): Label(t).labelStyle(.titleOnly).sans(18, .heavy)
-        case .category(let t): Label(t).labelStyle(.titleOnly).sans(18, .heavy)
+        case .app(let t): Label(t).labelStyle(.titleOnly).tokenTitle()
+        case .site(let t): Label(t).labelStyle(.titleOnly).tokenTitle()
+        case .category(let t): Label(t).labelStyle(.titleOnly).tokenTitle()
         case .standIn(let name, _, _): OkieText(text: name, size: 18, weight: .heavy)
         }
     }

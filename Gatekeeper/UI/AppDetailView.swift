@@ -110,7 +110,7 @@ struct AppDetailView: View {
                 if let name {
                     OkieTitle(text: name, size: 40, alignment: .natural)
                 } else {
-                    AppName(app: app).hand(40)
+                    AppName(app: app, size: 40, weight: .semibold).hand(40)
                 }
                 let (line, tone) = statusLine(board)
                 // The design asks for 700 but only loads 400/600/800, so it draws 800.

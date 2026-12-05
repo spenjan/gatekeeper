@@ -59,12 +59,24 @@ struct AppIcon: View {
 
 struct AppName: View {
     let app: GatedApp
+    var size: CGFloat = 18
+    var weight: Font.Weight = .heavy
 
     var body: some View {
         if let token = app.token {
-            Label(token).labelStyle(.titleOnly)
+            Label(token).labelStyle(.titleOnly).tokenTitle(size: size, weight: weight)
         } else {
             Text(app.standInName ?? "App")
         }
+    }
+}
+
+extension View {
+    /// A name only Screen Time can draw (`Label(token)`). It renders out of process, so it
+    /// can't see the app's fonts, and it takes all the height it's offered: give it a
+    /// rounded system face close to Nunito and a single line's height.
+    func tokenTitle(size: CGFloat = 18, weight: Font.Weight = .heavy) -> some View {
+        font(.system(size: size, weight: weight, design: .rounded))
+            .frame(maxWidth: .infinity, minHeight: ceil(size * 1.36), maxHeight: ceil(size * 1.36), alignment: .leading)
     }
 }

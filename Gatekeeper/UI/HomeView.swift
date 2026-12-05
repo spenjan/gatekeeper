@@ -369,7 +369,7 @@ struct HomeRow: View {
                 HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {
                     Label(token).labelStyle(.iconOnly).scaleEffect(44 / 28)
                 } name: {
-                    Label(token).labelStyle(.titleOnly)
+                    Label(token).labelStyle(.titleOnly).tokenTitle()
                 }
             } else {
                 HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {

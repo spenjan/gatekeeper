@@ -50,7 +50,7 @@ private struct Label: UIViewRepresentable {
         let string = attributed(color: color)
         let oneLine = ceil(measure(string, .greatestFiniteMagnitude).width)
         let width = proposal.width.map { min($0, oneLine) } ?? oneLine
-        return CGSize(width: width, height: ceil(measure(string, width).height))
+        return CGSize(width: width, height: measure(string, width).height)
     }
 
     private func measure(_ string: NSAttributedString, _ width: CGFloat) -> CGRect {

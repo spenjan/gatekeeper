@@ -214,10 +214,8 @@ struct OkieRulesView: View {
         [
             "Okie says yes unless the reason is really bad.",
             "Real-life stuff always wins: school, work, family, getting somewhere.",
-            "Okie needs at least \(Rules.minimumWords) words to go on.",
             "Same excuse over and over? Okie notices.",
-            "Okie picks how long you get: \(minutes). Need longer? Ask, and say why.",
-            "Okie taps you \(Rules.warningMinutes) minutes before time's up.",
+            "Okie picks how long you get. Need longer? Ask, and say why.",
             "After a no, you can ask once more. After two, Okie naps for \(Int(Rules.cooldownLength / 60)) minutes.",
             "Free passes skip the chat: \(Rules.passesPerWindow) a week, \(Rules.passMinutes) minutes each.",
         ]

@@ -1,4 +1,4 @@
-name: Gatekeeper
+name: AskOkie
 options:
   bundleIdPrefix: com.spencerjanis
   deploymentTarget:
@@ -16,15 +16,15 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"
 
 targets:
-  Gatekeeper:
+  AskOkie:
     type: application
     platform: iOS
     sources:
-      - Gatekeeper
+      - AskOkie
       - Shared
     # The launch screen: paper with Okie waving and the wordmark (board Okie-Launch).
     info:
-      path: Gatekeeper/Info.plist
+      path: AskOkie/Info.plist
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -32,19 +32,21 @@ targets:
           UIColorName: LaunchPaper
           UIImageName: LaunchOkie
     entitlements:
-      path: Gatekeeper/Gatekeeper.entitlements
+      path: AskOkie/AskOkie.entitlements
       properties:
         com.apple.developer.family-controls: true
+        # Lets the two-minute note and Okie's question break through a Focus.
+        com.apple.developer.usernotifications.time-sensitive: true
         com.apple.security.application-groups:
-          - group.com.spencerjanis.gatekeeper
+          - group.com.spencerjanis.okie
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
         # OKIE_EXTRA_FLAGS is empty unless a workflow passes it. build.yml passes OKIE_EVAL for
         # the development install, which adds the phone test screen. release.yml never does.
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(OKIE_EXTRA_FLAGS)
-        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper
-        PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_APP)
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.okie
+        PROVISIONING_PROFILE_SPECIFIER: $(OKIE_PROFILE_APP)
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Okie
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
@@ -55,12 +57,12 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     dependencies:
-      - target: GatekeeperShieldConfig
-      - target: GatekeeperShieldAction
-      - target: GatekeeperMonitor
+      - target: OkieShieldConfig
+      - target: OkieShieldAction
+      - target: OkieMonitor
 
-  # Draws the shield over a blocked app and posts the "Why do you need it?" banner.
-  GatekeeperShieldConfig:
+  # Draws Okie's shield over a held app.
+  OkieShieldConfig:
     type: app-extension
     platform: iOS
     sources:
@@ -80,15 +82,15 @@ targets:
       properties:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups:
-          - group.com.spencerjanis.gatekeeper
+          - group.com.spencerjanis.okie
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.shieldconfig
-        PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_SHIELDCONFIG)
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.okie.shieldconfig
+        PROVISIONING_PROFILE_SPECIFIER: $(OKIE_PROFILE_SHIELDCONFIG)
 
-  # Handles the shield's two buttons: show the banner again, or walk away.
-  GatekeeperShieldAction:
+  # The shield's buttons: post Okie's note, or walk away.
+  OkieShieldAction:
     type: app-extension
     platform: iOS
     sources:
@@ -108,15 +110,15 @@ targets:
       properties:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups:
-          - group.com.spencerjanis.gatekeeper
+          - group.com.spencerjanis.okie
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.shieldaction
-        PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_SHIELDACTION)
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.okie.shieldaction
+        PROVISIONING_PROFILE_SPECIFIER: $(OKIE_PROFILE_SHIELDACTION)
 
-  # Warns 2 minutes before a grant ends and puts the shield back when it does.
-  GatekeeperMonitor:
+  # Posts the two-minute note and puts the shield back when the time is up.
+  OkieMonitor:
     type: app-extension
     platform: iOS
     sources:
@@ -136,9 +138,37 @@ targets:
       properties:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups:
-          - group.com.spencerjanis.gatekeeper
+          - group.com.spencerjanis.okie
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper.monitor
-        PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_MONITOR)
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.okie.monitor
+        PROVISIONING_PROFILE_SPECIFIER: $(OKIE_PROFILE_MONITOR)
+
+  # The rules and shared state, tested on a simulator on every pull request.
+  AskOkieTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: AskOkie
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.okie.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/AskOkie.app/AskOkie
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  AskOkie:
+    build:
+      targets:
+        AskOkie: all
+        AskOkieTests: [test]
+    test:
+      targets:
+        - AskOkieTests
+    archive:
+      config: Release

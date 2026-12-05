@@ -23,12 +23,12 @@ final class ShieldActionExtension: ShieldActionDelegate {
             // A nap can start between drawing and tapping: never post an ask Okie can't hear.
             if let nap = state.napUntil, nap > .now { return completionHandler(.close) }
             SharedState.pendingRequest = AccessRequest(token: application, createdAt: .now)
-            PleadNotifications.postQuestion(token: application, key: key, appName: name) {
+            OkieNotes.postQuestion(token: application, key: key, appName: name) {
                 completionHandler(.close)
             }
         case .freePass:
             SharedState.pendingRequest = AccessRequest(token: application, createdAt: .now)
-            PleadNotifications.postFreePass(token: application, key: key, appName: name) {
+            OkieNotes.postFreePass(token: application, key: key, appName: name) {
                 completionHandler(.close)
             }
         case .walkAway:

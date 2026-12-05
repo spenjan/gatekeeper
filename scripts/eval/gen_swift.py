@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes Gatekeeper/Eval/EvalSamples.swift from the sample files, for the on-phone test screen.
+"""Writes AskOkie/Eval/EvalSamples.swift from the sample files, for the on-phone test screen.
 
   python3 scripts/eval/gen_swift.py
 
@@ -47,5 +47,5 @@ for f in files:
         ]
         out.append("        EvalSample(" + ", ".join(parts) + "),")
 out += ["    ]", "}", "#endif", ""]
-open(os.path.join(root, "Gatekeeper", "Eval", "EvalSamples.swift"), "w").write("\n".join(out))
+open(os.path.join(root, "AskOkie", "Eval", "EvalSamples.swift"), "w").write("\n".join(out))
 print("wrote", sum(1 for l in out if l.startswith("        EvalSample(")), "samples")

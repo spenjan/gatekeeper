@@ -13,10 +13,15 @@
   asc.py subs                      create or update the subscription group, both plans, US prices
   asc.py subs-shot FILE            set FILE as the App Review screenshot for both plans
   asc.py subs-submit               put both plans in for review alongside the version
+  asc.py ids                       register the bundle ids and their capabilities, and show what's missing
+  asc.py app                       show the app record for the bundle id, if it exists yet
 
 Drops: the repo is public, so files for Apple (like the demo video) are encrypted to a
 key only this workflow can derive (X25519 + AES-GCM, see `seal`). Output never includes
 the review contact details.
+
+Which app: ASC_BUNDLE_ID (default com.spencerjanis.okie, Ask Okie). The earlier app,
+com.spencerjanis.gatekeeper, is still reachable by setting it.
 
 Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH.
 """
@@ -27,14 +32,23 @@ import sys
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(__file__))
-from asc_signing import call  # noqa: E402
+from store_signing import call  # noqa: E402
 
 from cryptography.hazmat.primitives import hashes, serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey  # noqa: E402
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF  # noqa: E402
 
-APP_ID = "6840447044"
+BUNDLE_ID = os.environ.get("ASC_BUNDLE_ID") or "com.spencerjanis.okie"
+OKIE = BUNDLE_ID == "com.spencerjanis.okie"
+APP_NAME = "Ask Okie" if OKIE else "Gatekeeper"
+# Looked up from the bundle id in main(), so nothing here is tied to one app record.
+APP_ID = None
+
+
+def find_app():
+    apps = call("GET", f"/apps?filter[bundleId]={BUNDLE_ID}&limit=10")["data"]
+    return next((a for a in apps if a["attributes"]["bundleId"] == BUNDLE_ID), None)
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"}
 # Once a version is in a draft submission it reads READY_FOR_REVIEW; status and submit still need it.
 PENDING = EDITABLE | {"READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW"}
@@ -69,7 +83,7 @@ def seal(data, recipient_pub_b64):
 
 def unseal(blob):
     if not blob.startswith(MAGIC):
-        sys.exit("Not a Gatekeeper drop file.")
+        sys.exit("Not a drop file made for this workflow.")
     eph_pub, nonce, ct = blob[7:39], blob[39:51], blob[51:]
     shared = _drop_private().exchange(X25519PublicKey.from_public_bytes(eph_pub))
     return AESGCM(_aes_key(shared, eph_pub)).decrypt(nonce, ct, MAGIC)
@@ -210,13 +224,13 @@ def submit():
 
 # --- subscriptions -----------------------------------------------------------
 
-GROUP_NAME = "Gatekeeper"
+GROUP_NAME = APP_NAME
 PLANS = [
     # productId, name, period, level (1 = highest), US price, description (max 55 chars)
-    ("com.spencerjanis.gatekeeper.yearly", "Gatekeeper Yearly", "ONE_YEAR", 1, "9.99",
-     "Every case heard, all year."),
-    ("com.spencerjanis.gatekeeper.monthly", "Gatekeeper Monthly", "ONE_MONTH", 2, "0.99",
-     "Every case heard, month to month."),
+    (f"{BUNDLE_ID}.yearly", f"{APP_NAME} Yearly", "ONE_YEAR", 1, "9.99",
+     "Okie holds your apps, all year." if OKIE else "Every case heard, all year."),
+    (f"{BUNDLE_ID}.monthly", f"{APP_NAME} Monthly", "ONE_MONTH", 2, "0.99",
+     "Okie holds your apps, month to month." if OKIE else "Every case heard, month to month."),
 ]
 
 
@@ -241,7 +255,7 @@ def _group():
     if not any(l["attributes"]["locale"] == "en-US" for l in locs):
         call("POST", "/subscriptionGroupLocalizations", {"data": {
             "type": "subscriptionGroupLocalizations",
-            "attributes": {"locale": "en-US", "name": "Gatekeeper", "customAppName": "Gatekeeper"},
+            "attributes": {"locale": "en-US", "name": APP_NAME, "customAppName": APP_NAME},
             "relationships": {"subscriptionGroup": {"data": {"type": "subscriptionGroups", "id": g["id"]}}}}})
         print("Added group display name.")
     return g
@@ -262,8 +276,8 @@ def subs():
                 "type": "subscriptions",
                 "attributes": {"name": name, "productId": pid, "subscriptionPeriod": period,
                                "groupLevel": level, "familySharable": False,
-                               "reviewNote": "Auto-renewing subscription. The app shows the paywall at launch; "
-                                             "without an active subscription the gate is paused."},
+                               "reviewNote": "Auto-renewing subscription. The app shows the paywall after setup; "
+                                             "without an active subscription it holds no apps."},
                 "relationships": {"group": {"data": {"type": "subscriptionGroups", "id": g["id"]}}}}})["data"]
             print(f"Created {pid}.")
         sid = sub["id"]
@@ -277,7 +291,7 @@ def subs():
         if not en:
             call("POST", "/subscriptionLocalizations", {"data": {
                 "type": "subscriptionLocalizations",
-                "attributes": {"locale": "en-US", "name": name.replace("Gatekeeper ", ""), "description": desc},
+                "attributes": {"locale": "en-US", "name": name.replace(APP_NAME + " ", ""), "description": desc},
                 "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sid}}}}})
             print(f"  localized {pid}.")
         avail = call("GET", f"/subscriptions/{sid}/subscriptionAvailability", missing_ok=True)
@@ -467,7 +481,29 @@ def readd_version():
         "type": "reviewSubmissions", "id": open_["id"], "attributes": {"submitted": True}}})
     print("Resubmitted for App Review.")
 
+# --- a new app's identifiers --------------------------------------------------
+
+def ids():
+    """Registers the app's bundle ids with the capabilities the API can switch on. The
+    App Group itself can only be made and ticked at developer.apple.com."""
+    import dev_signing
+    for target, identifier in dev_signing.TARGETS.items():
+        dev_signing.find_bundle_id(identifier)
+    print("App Group: make group." + BUNDLE_ID + " at developer.apple.com and tick it on all four ids. "
+          "The API can't do that step.")
+
+
+def app():
+    a = find_app()
+    if not a:
+        print(f"No app record for {BUNDLE_ID} yet. It has to be created on the App Store Connect website.")
+        return
+    at = a["attributes"]
+    print(f"{at['name']} · Apple ID {a['id']} · SKU {at['sku']} · {at['bundleId']}")
+
+
 def main():
+    global APP_ID
     cmd, args = (sys.argv[1] if len(sys.argv) > 1 else "status"), sys.argv[2:]
     if cmd == "seal":  # local only: seal PUBKEY IN OUT
         open(args[2], "wb").write(seal(open(args[1], "rb").read(), args[0]))
@@ -475,6 +511,14 @@ def main():
     if cmd == "pubkey":
         print("Drop public key:", base64.b64encode(_raw(_drop_private().public_key())).decode())
         return
+    if cmd == "ids":
+        return ids()
+    found = find_app()
+    if cmd == "app":
+        return app()
+    if not found:
+        sys.exit(f"No app record for {BUNDLE_ID} yet. Create it on the App Store Connect website first.")
+    APP_ID = found["id"]
     {"status": status, "builds": builds, "set-build": set_build, "set-notes": set_notes,
      "attach": attach, "add-for-review": add_for_review, "submit": submit, "cancel": cancel,
      "subs": subs, "subs-status": subs_status, "subs-shot": subs_shot, "subs-submit": subs_submit,

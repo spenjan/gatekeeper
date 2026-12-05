@@ -4,13 +4,13 @@ import Foundation
 import ManagedSettings
 
 /// State shared between the app and its extensions through the App Group.
-enum Gate {
-    static let appGroup = "group.com.spencerjanis.gatekeeper"
-    static let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("gatekeeper"))
+enum OkieShared {
+    static let appGroup = "group.com.spencerjanis.okie"
+    static let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("okie"))
     static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
 }
 
-/// One granted unlock of one app.
+/// One app, open for a while after Okie's yes or a free pass.
 struct UnlockGrant: Codable, Identifiable, Hashable {
     var id: UUID
     var token: ApplicationToken
@@ -47,7 +47,7 @@ enum BootClock {
     }
 }
 
-/// A free pass: everything behind the gate opens for a while, no case needed.
+/// A free pass: everything Okie holds opens for a while, no questions asked.
 struct EverythingPass: Codable, Identifiable, Hashable {
     var id = UUID()
     var minutes: Int
@@ -63,7 +63,7 @@ struct EverythingPass: Codable, Identifiable, Hashable {
     }
 }
 
-/// A rule the user wrote for themselves. The judge applies it on top of the built-in ones.
+/// A rule the user wrote for themselves. Okie applies it on top of its own.
 struct HouseRule: Codable, Identifiable, Hashable {
     var id = UUID()
     var text: String
@@ -78,20 +78,19 @@ struct PassUse: Codable, Hashable {
     var appKey: String?
 }
 
-/// A plead waiting to be finished in the app (the banner couldn't be judged in the
-/// background, or the user tapped the banner instead of replying).
+/// An ask waiting in the app: the user tapped Okie's note for this app.
 struct AccessRequest: Codable, Equatable {
     var token: ApplicationToken
     var createdAt: Date
     var transcript: String? = nil
 }
 
-/// Every case heard, plus walk-aways. Kept on the device only.
-struct Ruling: Codable, Identifiable, Hashable {
+/// Everything asked and what Okie said, plus walk-aways. Kept on the device only.
+struct HistoryEntry: Codable, Identifiable, Hashable {
     enum Outcome: String, Codable {
-        case granted, denied, walkedAway, freePass
-        /// A case the judge actually ruled on.
-        var isHearing: Bool { self == .granted || self == .denied }
+        case yes, no, walkedAway, freePass
+        /// An ask Okie actually answered.
+        var wasAnswered: Bool { self == .yes || self == .no }
     }
     var id = UUID()
     var appKey: String
@@ -113,7 +112,7 @@ enum SharedState {
         static let pending = "pendingRequest"
         static let names = "appNames"
         static let prompted = "lastPromptedAt"
-        static let rulings = "rulings"
+        static let entries = "entries"
         static let expired = "expiredAt"
         static let onboarded = "onboarded"
         static let reasons = "blockReasons"
@@ -128,8 +127,8 @@ enum SharedState {
     }
 
     /// History is kept for 90 days, and never more than this many entries.
-    static let rulingLimit = 1000
-    static let rulingAge: TimeInterval = 90 * 24 * 3600
+    static let entryLimit = 1000
+    static let entryAge: TimeInterval = 90 * 24 * 3600
 
     // MARK: Setup
 
@@ -149,31 +148,31 @@ enum SharedState {
     }
 
     static var isEnabled: Bool {
-        get { Gate.defaults.bool(forKey: Key.enabled) }
-        set { Gate.defaults.set(newValue, forKey: Key.enabled) }
+        get { OkieShared.defaults.bool(forKey: Key.enabled) }
+        set { OkieShared.defaults.set(newValue, forKey: Key.enabled) }
     }
 
-    /// Whether the app last saw an active subscription. Without one the gate is paused.
+    /// Whether the app last saw an active subscription. Without one Okie holds nothing.
     static var subscribed: Bool {
-        get { Gate.defaults.bool(forKey: Key.subscribed) }
-        set { Gate.defaults.set(newValue, forKey: Key.subscribed) }
+        get { OkieShared.defaults.bool(forKey: Key.subscribed) }
+        set { OkieShared.defaults.set(newValue, forKey: Key.subscribed) }
     }
 
     /// "Okie's sounds" in Settings: the app's chalk sounds and notification sounds. On by default.
     static var okieSounds: Bool {
-        get { Gate.defaults.object(forKey: Key.okieSounds) as? Bool ?? true }
-        set { Gate.defaults.set(newValue, forKey: Key.okieSounds) }
+        get { OkieShared.defaults.object(forKey: Key.okieSounds) as? Bool ?? true }
+        set { OkieShared.defaults.set(newValue, forKey: Key.okieSounds) }
     }
 
     static var onboarded: Bool {
-        get { Gate.defaults.bool(forKey: Key.onboarded) }
-        set { Gate.defaults.set(newValue, forKey: Key.onboarded) }
+        get { OkieShared.defaults.bool(forKey: Key.onboarded) }
+        set { OkieShared.defaults.set(newValue, forKey: Key.onboarded) }
     }
 
 
     // MARK: Why each app is blocked
 
-    /// The user's own words, spoken when they put the app behind the gate. Keyed by app key.
+    /// The user's own words, said when they gave Okie the app to hold. Keyed by app key.
     static var blockReasons: [String: String] {
         get { read(Key.reasons) ?? [:] }
         set { write(newValue, Key.reasons) }
@@ -200,7 +199,7 @@ enum SharedState {
     static var everythingPass: EverythingPass? {
         get { read(Key.everything) }
         set {
-            if let newValue { write(newValue, Key.everything) } else { Gate.defaults.removeObject(forKey: Key.everything) }
+            if let newValue { write(newValue, Key.everything) } else { OkieShared.defaults.removeObject(forKey: Key.everything) }
         }
     }
 
@@ -214,42 +213,42 @@ enum SharedState {
     static var pendingRequest: AccessRequest? {
         get { read(Key.pending) }
         set {
-            if let newValue { write(newValue, Key.pending) } else { Gate.defaults.removeObject(forKey: Key.pending) }
+            if let newValue { write(newValue, Key.pending) } else { OkieShared.defaults.removeObject(forKey: Key.pending) }
         }
     }
 
-    // MARK: Rulings
+    // MARK: History
 
-    static var rulings: [Ruling] {
-        get { read(Key.rulings) ?? [] }
+    static var entries: [HistoryEntry] {
+        get { read(Key.entries) ?? [] }
         set {
-            let cutoff = Date.now.addingTimeInterval(-rulingAge)
-            let kept = Array(newValue.filter { $0.at > cutoff }.suffix(rulingLimit))
-            write(kept, Key.rulings)
+            let cutoff = Date.now.addingTimeInterval(-entryAge)
+            let kept = Array(newValue.filter { $0.at > cutoff }.suffix(entryLimit))
+            write(kept, Key.entries)
             write(ShieldState.all(from: kept), Key.shieldStates)
         }
     }
 
-    static func record(_ ruling: Ruling) {
-        rulings = rulings + [ruling]
+    static func record(_ entry: HistoryEntry) {
+        entries = entries + [entry]
     }
 
     /// Walking away from an app. After a no, the shield and the app both offer "Okay, fine":
     /// only the first one counts, so one no is never two walk-aways.
     static func recordWalkAway(key: String, appName: String?, now: Date = .now) {
-        let mine = rulings.filter { $0.appKey == key }
+        let mine = entries.filter { $0.appKey == key }
         if let last = mine.last, last.outcome == .walkedAway,
-           let hearing = mine.last(where: { $0.outcome.isHearing }), hearing.outcome == .denied,
+           let hearing = mine.last(where: { $0.outcome.wasAnswered }), hearing.outcome == .no,
            last.at > hearing.at {
             return
         }
-        record(Ruling(appKey: key, appName: appName, words: "", outcome: .walkedAway, reason: "", at: now))
+        record(HistoryEntry(appKey: key, appName: appName, words: "", outcome: .walkedAway, reason: "", at: now))
     }
 
     /// "Forget what I told you": everything older than an hour goes, and what's left keeps
     /// only what a nap or a repeat check needs, with the words taken out.
     static func forgetHistory(now: Date = .now) {
-        rulings = rulings.filter { now.timeIntervalSince($0.at) < 3600 }.map {
+        entries = entries.filter { now.timeIntervalSince($0.at) < 3600 }.map {
             var r = $0
             r.words = ""
             r.reason = ""
@@ -269,21 +268,21 @@ enum SharedState {
         shieldStates[key] ?? ShieldState()
     }
 
-    /// The most recent ruling for an app, if any.
-    static func lastRuling(for key: String) -> Ruling? {
-        rulings.last { $0.appKey == key && $0.outcome.isHearing }
+    /// The most recent entry for an app, if any.
+    static func lastEntry(for key: String) -> HistoryEntry? {
+        entries.last { $0.appKey == key && $0.outcome.wasAnswered }
     }
 
     // MARK: Expiry (for the shield's "Time's up" state)
 
     static func markExpired(_ key: String, at date: Date = .now) {
-        var map = (Gate.defaults.dictionary(forKey: Key.expired) as? [String: Double]) ?? [:]
+        var map = (OkieShared.defaults.dictionary(forKey: Key.expired) as? [String: Double]) ?? [:]
         map[key] = date.timeIntervalSince1970
-        Gate.defaults.set(map, forKey: Key.expired)
+        OkieShared.defaults.set(map, forKey: Key.expired)
     }
 
     static func expiredAt(_ key: String) -> Date? {
-        guard let t = (Gate.defaults.dictionary(forKey: Key.expired) as? [String: Double])?[key] else { return nil }
+        guard let t = (OkieShared.defaults.dictionary(forKey: Key.expired) as? [String: Double])?[key] else { return nil }
         return Date(timeIntervalSince1970: t)
     }
 
@@ -292,42 +291,42 @@ enum SharedState {
     /// The face the shield last drew per app key (or "site.<domain>"), so its buttons do
     /// what their labels said even if the state changed in between.
     static func shieldFace(for key: String) -> String? {
-        (Gate.defaults.dictionary(forKey: Key.shieldFaces) as? [String: String])?[key]
+        (OkieShared.defaults.dictionary(forKey: Key.shieldFaces) as? [String: String])?[key]
     }
 
     static func setShieldFace(_ face: String, for key: String) {
-        var map = (Gate.defaults.dictionary(forKey: Key.shieldFaces) as? [String: String]) ?? [:]
+        var map = (OkieShared.defaults.dictionary(forKey: Key.shieldFaces) as? [String: String]) ?? [:]
         guard map[key] != face else { return }
         map[key] = face
-        Gate.defaults.set(map, forKey: Key.shieldFaces)
+        OkieShared.defaults.set(map, forKey: Key.shieldFaces)
     }
 
     // MARK: Shield prompt debounce
 
     /// iOS can ask for the shield configuration several times per display.
     static func shouldPrompt(for key: String, now: Date = .now, every seconds: TimeInterval = 20) -> Bool {
-        var stamps = (Gate.defaults.dictionary(forKey: Key.prompted) as? [String: Double]) ?? [:]
+        var stamps = (OkieShared.defaults.dictionary(forKey: Key.prompted) as? [String: Double]) ?? [:]
         if let last = stamps[key], now.timeIntervalSince1970 - last < seconds { return false }
         stamps[key] = now.timeIntervalSince1970
-        Gate.defaults.set(stamps, forKey: Key.prompted)
+        OkieShared.defaults.set(stamps, forKey: Key.prompted)
         return true
     }
 
     // MARK: App names
 
     /// The main app only sees opaque tokens. The shield extension sees the display
-    /// name, so it caches it here for prompts and rulings.
+    /// name, so it caches it here for prompts and history.
     static func appName(for token: ApplicationToken) -> String? {
         guard let key = key(for: token) else { return nil }
-        return (Gate.defaults.dictionary(forKey: Key.names) as? [String: String])?[key]
+        return (OkieShared.defaults.dictionary(forKey: Key.names) as? [String: String])?[key]
     }
 
     static func setAppName(_ name: String, for token: ApplicationToken) {
         guard let key = key(for: token) else { return }
-        var names = (Gate.defaults.dictionary(forKey: Key.names) as? [String: String]) ?? [:]
+        var names = (OkieShared.defaults.dictionary(forKey: Key.names) as? [String: String]) ?? [:]
         guard names[key] != name else { return }
         names[key] = name
-        Gate.defaults.set(names, forKey: Key.names)
+        OkieShared.defaults.set(names, forKey: Key.names)
     }
 
     // MARK: Token encoding
@@ -348,12 +347,12 @@ enum SharedState {
     }
 
     private static func read<T: Decodable>(_ key: String) -> T? {
-        guard let data = Gate.defaults.data(forKey: key) else { return nil }
+        guard let data = OkieShared.defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
     }
 
     private static func write<T: Encodable>(_ value: T, _ key: String) {
-        if let data = try? JSONEncoder().encode(value) { Gate.defaults.set(data, forKey: key) }
+        if let data = try? JSONEncoder().encode(value) { OkieShared.defaults.set(data, forKey: key) }
     }
 }
 
@@ -372,18 +371,18 @@ enum ShieldManager {
         // No subscription: Okie is paused, never a lock nobody can open.
         // A free pass for everything: nothing is held until it runs out.
         guard SharedState.isEnabled, SharedState.subscribed, pass == nil else {
-            Gate.store.clearAllSettings()
+            OkieShared.store.clearAllSettings()
             return
         }
 
         let unlocked = Set(live.map(\.token))
         let apps = SharedState.selection.applicationTokens.subtracting(unlocked)
-        Gate.store.shield.applications = apps.isEmpty ? nil : apps
+        OkieShared.store.shield.applications = apps.isEmpty ? nil : apps
         // Okie holds apps only. These clear anything an earlier build left behind.
-        Gate.store.shield.applicationCategories = nil
-        Gate.store.shield.webDomains = nil
-        Gate.store.shield.webDomainCategories = nil
-        Gate.store.webContent.blockedByFilter = nil
+        OkieShared.store.shield.applicationCategories = nil
+        OkieShared.store.shield.webDomains = nil
+        OkieShared.store.shield.webDomainCategories = nil
+        OkieShared.store.webContent.blockedByFilter = nil
     }
 }
 
@@ -395,12 +394,12 @@ struct ShieldState: Codable, Equatable {
     var askAgainUntil: Date?
 
     /// Every app with a nap or a second ask still open.
-    static func all(from rulings: [Ruling], now: Date = .now) -> [String: ShieldState] {
-        let recent = rulings.filter { now.timeIntervalSince($0.at) < 3600 && $0.outcome.isHearing }
+    static func all(from entries: [HistoryEntry], now: Date = .now) -> [String: ShieldState] {
+        let recent = entries.filter { now.timeIntervalSince($0.at) < 3600 && $0.outcome.wasAnswered }
         var states: [String: ShieldState] = [:]
         for key in Set(recent.map(\.appKey)) {
-            let state = ShieldState(napUntil: Rules.cooldownEnds(for: key, rulings: recent, now: now),
-                                    askAgainUntil: Rules.appealOpenUntil(for: key, rulings: recent, now: now))
+            let state = ShieldState(napUntil: Rules.napEnds(for: key, entries: recent, now: now),
+                                    askAgainUntil: Rules.secondAskOpenUntil(for: key, entries: recent, now: now))
             if state != ShieldState() { states[key] = state }
         }
         return states

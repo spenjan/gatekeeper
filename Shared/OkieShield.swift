@@ -13,7 +13,7 @@ enum OkieShield {
         case held
         /// Shield-Said-No: one no, one more ask left.
         case saidNo
-        /// Shield-Napping: two noes, Okie naps until the cooldown ends.
+        /// Shield-Napping: two noes, Okie naps until the nap ends.
         case napping
         /// Napping with no free passes left: only the time to come back.
         case nappingNoPass
@@ -50,10 +50,10 @@ enum OkieShield {
     // MARK: Which face
 
     /// The face for an app, from the same rules the app uses.
-    static func face(key: String?, rulings: [Ruling], expiredAt: Date?, passesLeft: Int,
+    static func face(key: String?, entries: [HistoryEntry], expiredAt: Date?, passesLeft: Int,
                      now: Date = .now) -> (Face, until: Date?) {
         guard let key else { return (.held, nil) }
-        return face(state: ShieldState.all(from: rulings, now: now)[key] ?? ShieldState(),
+        return face(state: ShieldState.all(from: entries, now: now)[key] ?? ShieldState(),
                     expiredAt: expiredAt, passesLeft: passesLeft, now: now)
     }
 

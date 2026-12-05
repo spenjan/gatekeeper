@@ -3,8 +3,9 @@
 # and are also committed to the `screenshots` branch (one folder per run) so tools without
 # artifact access can fetch them with git.
 #
-# Screenshot mode (Gatekeeper/Screenshots.swift, Debug builds only) fills the app with
-# stand-in apps and rulings, because Screen Time can't hand real apps to a simulator.
+# Each shot is one board of the design, shown by the app's design-scene mode
+# (AskOkie/Scenes, Debug builds only, `-OkieScene <Board>`), because Screen Time can't hand
+# real apps to a simulator. Okie is held still for the shot.
 name: Screenshots
 
 on:
@@ -18,7 +19,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
       - name: Select newest Xcode 26
         run: |
@@ -47,35 +48,35 @@ jobs:
       - name: Build for the simulator
         run: |
           set -o pipefail
-          xcodebuild build -project Gatekeeper.xcodeproj -scheme Gatekeeper -configuration Debug \
+          xcodebuild build -project AskOkie.xcodeproj -scheme AskOkie -configuration Debug \
             -destination "id=$UDID" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E "error:|\*\* BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED" build.log || { grep -B2 -A6 "error:" build.log | head -150; exit 1; }
-          xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/Gatekeeper.app
+          xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/AskOkie.app
 
       - name: Take screenshots
         run: |
-          APP=build/dd/Build/Products/Debug-iphonesimulator/Gatekeeper.app
+          APP=build/dd/Build/Products/Debug-iphonesimulator/AskOkie.app
           BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
           mkdir -p shots
           # A freshly booted simulator posts system banners ("Ready for Apple Intelligence")
           # for the first minute or so. Let them come and go before shooting anything.
-          xcrun simctl launch "$UDID" "$BUNDLE" -GKScene home >/dev/null
+          xcrun simctl launch "$UDID" "$BUNDLE" -OkieScene Home-On >/dev/null
           sleep 60
           xcrun simctl terminate "$UDID" "$BUNDLE" || true
           for look in light dark; do
             xcrun simctl ui "$UDID" appearance "$look"
             n=1
-            for scene in welcome home listening granted denied rulings paywall; do
-              xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" -GKScene "$scene" >/dev/null
+            for scene in Run-Welcome Home-On Ask-Talking Ask-Yes Ask-No History Run-Paywall; do
+              xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" -OkieScene "$scene" -OkieFrozen YES >/dev/null
               sleep 5
               xcrun simctl io "$UDID" screenshot "shots/$look-$n-$scene.png"
               n=$((n+1))
             done
           done
-          sips -g pixelWidth -g pixelHeight shots/light-1-welcome.png
+          sips -g pixelWidth -g pixelHeight shots/light-1-Run-Welcome.png
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: screenshots
           path: shots/

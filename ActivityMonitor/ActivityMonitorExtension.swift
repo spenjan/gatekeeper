@@ -3,17 +3,17 @@ import Foundation
 
 /// Each grant schedules a one-off DeviceActivity interval named "unlock.<grant id>".
 /// iOS wakes this extension 2 minutes before it ends (the warning) and when it ends
-/// (put the shield back), even if Gatekeeper isn't running. A usage cap on the same
+/// (put the shield back), even if Ask Okie isn't running. A usage cap on the same
 /// interval is a backstop for when the date or time has been changed.
 final class ActivityMonitorExtension: DeviceActivityMonitor {
     override func intervalWillEndWarning(for activity: DeviceActivityName) {
         super.intervalWillEndWarning(for: activity)
         if pass(for: activity) != nil {
-            PleadNotifications.postPassWarning()
+            OkieNotes.postPassWarning()
             return
         }
         guard let grant = grant(for: activity), let key = SharedState.key(for: grant.token) else { return }
-        PleadNotifications.postWarning(key: key, appName: grant.appName ?? SharedState.appName(for: grant.token),
+        OkieNotes.postWarning(key: key, appName: grant.appName ?? SharedState.appName(for: grant.token),
                                        closes: grant.expires)
     }
 
@@ -23,7 +23,7 @@ final class ActivityMonitorExtension: DeviceActivityMonitor {
             let wasLive = SharedState.everythingPass?.id == id
             ShieldManager.apply(ending: id)
             DeviceActivityCenter().stopMonitoring([activity])
-            if wasLive { PleadNotifications.postPassOver() }
+            if wasLive { OkieNotes.postPassOver() }
             return
         }
         let grant = grant(for: activity)
@@ -31,12 +31,12 @@ final class ActivityMonitorExtension: DeviceActivityMonitor {
         DeviceActivityCenter().stopMonitoring([activity])
         if let grant, let key = SharedState.key(for: grant.token) {
             SharedState.markExpired(key)
-            PleadNotifications.postTimesUp(token: grant.token, key: key,
+            OkieNotes.postTimesUp(token: grant.token, key: key,
                                            appName: grant.appName ?? SharedState.appName(for: grant.token))
         }
     }
 
-    /// The grant's app has been used for as long as it was granted. If the date or time
+    /// The app has been used for as long as Okie gave it. If the date or time
     /// was changed to stretch the unlock, the boot clock catches it and the shield returns.
     override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {
         super.eventDidReachThreshold(event, activity: activity)
@@ -44,7 +44,7 @@ final class ActivityMonitorExtension: DeviceActivityMonitor {
             guard !pass.isLive(bootClock: BootClock.now + 60) else { return }
             ShieldManager.apply(ending: pass.id)
             DeviceActivityCenter().stopMonitoring([activity])
-            PleadNotifications.postPassOver()
+            OkieNotes.postPassOver()
             return
         }
         // A minute of slack, since usage is counted in whole minutes.
@@ -53,7 +53,7 @@ final class ActivityMonitorExtension: DeviceActivityMonitor {
         DeviceActivityCenter().stopMonitoring([activity])
         if let key = SharedState.key(for: grant.token) {
             SharedState.markExpired(key)
-            PleadNotifications.postTimesUp(token: grant.token, key: key,
+            OkieNotes.postTimesUp(token: grant.token, key: key,
                                            appName: grant.appName ?? SharedState.appName(for: grant.token))
         }
     }

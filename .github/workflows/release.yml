@@ -1,13 +1,13 @@
-# Builds Gatekeeper for the App Store and uploads it to App Store Connect. No laptop involved.
+# Builds Ask Okie for the App Store and uploads it to App Store Connect. No laptop involved.
 #
 #   Actions tab -> "Release" -> Run workflow    -> archive, App Store sign, upload
 #   push a tag like v1.0                        -> same
 #
 # The upload lands in TestFlight first. Submitting for review happens in App Store Connect.
 #
-# Needs Apple's approval of the Family Controls (Distribution) entitlement for every bundle id
-# in scripts/ci/gk_signing.py. Until then the App Store profiles can't carry Screen Time, so
-# the archive step fails with a provisioning error, and nothing is uploaded.
+# Every bundle id in scripts/ci/dev_signing.py needs Family Controls (Distribution) and the
+# App Group. If one is missing, the archive step fails with a provisioning error and nothing
+# is uploaded.
 #
 # Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (same key as the Build workflow).
 name: Release
@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 env:
-  SCHEME: Gatekeeper
+  SCHEME: AskOkie
   TEAM_ID: LGQ7A69GG9
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
       - name: Select newest Xcode 26
         run: |
@@ -67,19 +67,19 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          python3 scripts/ci/asc_signing.py cleanup
-          IDS=$(python3 -c 'import sys; sys.path.insert(0, "scripts/ci"); import gk_signing as g; print(" ".join("--bundle-id " + v for v in g.TARGETS.values()))')
+          python3 scripts/ci/store_signing.py cleanup
+          IDS=$(python3 -c 'import sys; sys.path.insert(0, "scripts/ci"); import dev_signing as g; print(" ".join("--bundle-id " + v for v in g.TARGETS.values()))')
           rc=0
-          python3 scripts/ci/asc_signing.py setup $IDS --team "$TEAM_ID" --out "$RUNNER_TEMP/signing" || rc=$?
+          python3 scripts/ci/store_signing.py setup $IDS --team "$TEAM_ID" --out "$RUNNER_TEMP/signing" || rc=$?
           cat "$RUNNER_TEMP/signing/signing.env" >> "$GITHUB_ENV" 2>/dev/null || true
-          # GK_PROFILE_<TARGET>=<profile name>, for the PROVISIONING_PROFILE_SPECIFIER settings in project.yml.
+          # OKIE_PROFILE_<TARGET>=<profile name>, for the PROVISIONING_PROFILE_SPECIFIER settings in project.yml.
           python3 - >> "$GITHUB_ENV" <<'PY' || true
           import plistlib, os, sys
           sys.path.insert(0, "scripts/ci")
-          import gk_signing as g
+          import dev_signing as g
           opts = plistlib.load(open(os.path.join(os.environ["RUNNER_TEMP"], "signing", "ExportOptions.plist"), "rb"))
           for target, bundle in g.TARGETS.items():
-              print(f"GK_PROFILE_{target}={opts['provisioningProfiles'][bundle]}")
+              print(f"OKIE_PROFILE_{target}={opts['provisioningProfiles'][bundle]}")
           PY
           exit $rc
 
@@ -104,17 +104,17 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
-          xcodebuild archive -project Gatekeeper.xcodeproj -scheme "$SCHEME" -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath build/Gatekeeper.xcarchive \
+          xcodebuild archive -project AskOkie.xcodeproj -scheme "$SCHEME" -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/AskOkie.xcarchive \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" DEVELOPMENT_TEAM="$TEAM_ID" \
-            GK_PROFILE_APP="$GK_PROFILE_APP" GK_PROFILE_SHIELDCONFIG="$GK_PROFILE_SHIELDCONFIG" \
-            GK_PROFILE_SHIELDACTION="$GK_PROFILE_SHIELDACTION" GK_PROFILE_MONITOR="$GK_PROFILE_MONITOR" \
+            OKIE_PROFILE_APP="$OKIE_PROFILE_APP" OKIE_PROFILE_SHIELDCONFIG="$OKIE_PROFILE_SHIELDCONFIG" \
+            OKIE_PROFILE_SHIELDACTION="$OKIE_PROFILE_SHIELDACTION" OKIE_PROFILE_MONITOR="$OKIE_PROFILE_MONITOR" \
             | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
-          APP=build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app
+          APP=build/AskOkie.xcarchive/Products/Applications/AskOkie.app
           test -d "$APP" || { grep -B2 -A6 "error:" build/archive.log | head -150; tail -60 build/archive.log; exit 1; }
           # The phone test screen is for development installs only. Stop if it got into this build.
-          if strings "$APP/Gatekeeper" | grep -q "Test Okie on this phone"; then
+          if strings "$APP/AskOkie" | grep -q "Test Okie on this phone"; then
             echo "The development test screen is in the App Store build. Not uploading."; exit 1
           fi
           codesign -d --entitlements :- "$APP" | head -40
@@ -122,7 +122,7 @@ jobs:
 
       - name: Export App Store .ipa
         run: |
-          xcodebuild -exportArchive -archivePath build/Gatekeeper.xcarchive \
+          xcodebuild -exportArchive -archivePath build/AskOkie.xcarchive \
             -exportOptionsPlist "$RUNNER_TEMP/signing/ExportOptions.plist" -exportPath build/export
           ls -l build/export
 
@@ -155,7 +155,7 @@ jobs:
           xcrun altool --upload-app --type ios -f build/export/*.ipa \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
           {
-            echo "### Uploaded Gatekeeper $VERSION ($BUILD_NUMBER) to App Store Connect"
+            echo "### Uploaded Ask Okie $VERSION ($BUILD_NUMBER) to App Store Connect"
             echo "Apple processes it in about 5 to 15 minutes. Then it shows in TestFlight and can be picked for review."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -165,6 +165,6 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          python3 scripts/ci/asc_signing.py cleanup || true
+          python3 scripts/ci/store_signing.py cleanup || true
           security delete-keychain "$RUNNER_TEMP/ci.keychain-db" 2>/dev/null || true
           rm -rf "$RUNNER_TEMP/signing" ~/.appstoreconnect

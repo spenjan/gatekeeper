@@ -1,16 +1,15 @@
-# Builds Gatekeeper on a GitHub-hosted Mac and puts it on your iPhone. No laptop involved.
+# Builds Ask Okie on a GitHub-hosted Mac and puts it on your iPhone. No laptop involved.
 #
 #   push to main (e.g. merging a PR)  -> build, development-sign, publish to the install page
 #   Actions tab -> "Run workflow"     -> same, on demand
-#   pull request                      -> build only (compile check)
+#   pull request                      -> compile check and the unit tests
 #
-# Development signing, because Apple hasn't approved the Family Controls (Distribution)
-# entitlement yet: TestFlight and ad hoc builds can't carry it until then. A development
-# build installs over the air on every iPhone registered to the team.
+# Development signing: the build installs over the air on every iPhone registered to the
+# team, and carries the phone test screen that App Store builds never do.
 #
-# Repository secrets (an App Store Connect key made for Gatekeeper):
+# Repository secrets:
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   App Store Connect API key (Admin)
-#   B2_KEY_ID, B2_APP_KEY                   Backblaze B2 key for the gatekeeper-ota bucket
+#   B2_KEY_ID, B2_APP_KEY                   Backblaze B2 key for the install page bucket
 # Without them every run is build-only.
 name: Build
 
@@ -29,7 +28,7 @@ permissions:
   contents: read
 
 env:
-  SCHEME: Gatekeeper
+  SCHEME: AskOkie
   TEAM_ID: LGQ7A69GG9
 
 jobs:
@@ -39,7 +38,7 @@ jobs:
     env:
       SHIP: ${{ github.event_name != 'pull_request' && secrets.ASC_KEY_ID != '' && secrets.B2_KEY_ID != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
       - name: Select newest Xcode 26
         run: |
@@ -59,12 +58,29 @@ jobs:
         if: env.SHIP != 'true'
         run: |
           set -o pipefail
-          xcodebuild build -project Gatekeeper.xcodeproj -scheme "$SCHEME" -configuration Debug \
+          xcodebuild build -project AskOkie.xcodeproj -scheme "$SCHEME" -configuration Debug \
             -destination 'generic/platform=iOS' -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" OKIE_EXTRA_FLAGS=OKIE_EVAL \
             | tee build.log | grep -E "error:|\*\* BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED" build.log || { grep -B2 -A6 "error:" build.log | head -150; exit 1; }
           echo "### Build $BUILD_NUMBER compiled (not shipped: pull request, or secrets not set yet)" >> "$GITHUB_STEP_SUMMARY"
+
+      # The rules, on a simulator. This build has no OKIE_EVAL flag, so it also proves the
+      # App Store configuration compiles without the test screen.
+      - name: Tests
+        if: env.SHIP != 'true'
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS-26" in rt for d in ds if "iPhone" in d["name"]]
+          pick = [d for d in devs if "Pro" in d["name"]] or devs
+          print(pick[-1]["udid"])')
+          xcodebuild test -project AskOkie.xcodeproj -scheme "$SCHEME" -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath build/dd-test CODE_SIGNING_ALLOWED=NO \
+            | tee test.log | grep -E "error:|Test Case .* failed|XCTAssert|\*\* TEST|Executed .* tests" || true
+          grep -q "\*\* TEST SUCCEEDED" test.log || { grep -B2 -A8 -E "error:|failed" test.log | head -200; tail -40 test.log; exit 1; }
+          echo "### Tests passed" >> "$GITHUB_STEP_SUMMARY"
 
       - name: App Store Connect key
         if: env.SHIP == 'true'
@@ -86,8 +102,8 @@ jobs:
           B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
           B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
         run: |
-          python3 scripts/ci/gk_signing.py cleanup
-          python3 scripts/ci/gk_signing.py setup --out "$RUNNER_TEMP/signing"
+          python3 scripts/ci/dev_signing.py cleanup
+          python3 scripts/ci/dev_signing.py setup --out "$RUNNER_TEMP/signing"
           cat "$RUNNER_TEMP/signing/signing.env" >> "$GITHUB_ENV"
 
       - name: Install certificate and profiles
@@ -106,10 +122,10 @@ jobs:
           security find-identity -v -p codesigning "$KC"
           for d in ~/Library/MobileDevice/Provisioning\ Profiles ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles; do
             mkdir -p "$d"
-            cp "$RUNNER_TEMP/signing/app.mobileprovision" "$d/$GK_UUID_APP.mobileprovision"
-            cp "$RUNNER_TEMP/signing/shieldconfig.mobileprovision" "$d/$GK_UUID_SHIELDCONFIG.mobileprovision"
-            cp "$RUNNER_TEMP/signing/shieldaction.mobileprovision" "$d/$GK_UUID_SHIELDACTION.mobileprovision"
-            cp "$RUNNER_TEMP/signing/monitor.mobileprovision" "$d/$GK_UUID_MONITOR.mobileprovision"
+            cp "$RUNNER_TEMP/signing/app.mobileprovision" "$d/$OKIE_UUID_APP.mobileprovision"
+            cp "$RUNNER_TEMP/signing/shieldconfig.mobileprovision" "$d/$OKIE_UUID_SHIELDCONFIG.mobileprovision"
+            cp "$RUNNER_TEMP/signing/shieldaction.mobileprovision" "$d/$OKIE_UUID_SHIELDACTION.mobileprovision"
+            cp "$RUNNER_TEMP/signing/monitor.mobileprovision" "$d/$OKIE_UUID_MONITOR.mobileprovision"
           done
 
       - name: Archive (signed for development)
@@ -117,16 +133,16 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
-          xcodebuild archive -project Gatekeeper.xcodeproj -scheme "$SCHEME" -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath build/Gatekeeper.xcarchive \
+          xcodebuild archive -project AskOkie.xcodeproj -scheme "$SCHEME" -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/AskOkie.xcarchive \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM="$TEAM_ID" \
-            GK_PROFILE_APP="$GK_PROFILE_APP" GK_PROFILE_SHIELDCONFIG="$GK_PROFILE_SHIELDCONFIG" \
-            GK_PROFILE_SHIELDACTION="$GK_PROFILE_SHIELDACTION" GK_PROFILE_MONITOR="$GK_PROFILE_MONITOR" \
+            OKIE_PROFILE_APP="$OKIE_PROFILE_APP" OKIE_PROFILE_SHIELDCONFIG="$OKIE_PROFILE_SHIELDCONFIG" \
+            OKIE_PROFILE_SHIELDACTION="$OKIE_PROFILE_SHIELDACTION" OKIE_PROFILE_MONITOR="$OKIE_PROFILE_MONITOR" \
             OKIE_EXTRA_FLAGS=OKIE_EVAL \
             | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
-          test -d build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app || { grep -B2 -A6 "error:" build/archive.log | head -150; tail -60 build/archive.log; exit 1; }
-          codesign -d --entitlements :- build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app | head -40
+          test -d build/AskOkie.xcarchive/Products/Applications/AskOkie.app || { grep -B2 -A6 "error:" build/archive.log | head -150; tail -60 build/archive.log; exit 1; }
+          codesign -d --entitlements :- build/AskOkie.xcarchive/Products/Applications/AskOkie.app | head -40
 
       - name: Export development .ipa
         if: env.SHIP == 'true'
@@ -140,15 +156,15 @@ jobs:
             <key>signingStyle</key><string>manual</string>
             <key>signingCertificate</key><string>Apple Development</string>
             <key>provisioningProfiles</key><dict>
-              <key>${GK_BUNDLE_APP}</key><string>${GK_PROFILE_APP}</string>
-              <key>${GK_BUNDLE_SHIELDCONFIG}</key><string>${GK_PROFILE_SHIELDCONFIG}</string>
-              <key>${GK_BUNDLE_SHIELDACTION}</key><string>${GK_PROFILE_SHIELDACTION}</string>
-              <key>${GK_BUNDLE_MONITOR}</key><string>${GK_PROFILE_MONITOR}</string>
+              <key>${OKIE_BUNDLE_APP}</key><string>${OKIE_PROFILE_APP}</string>
+              <key>${OKIE_BUNDLE_SHIELDCONFIG}</key><string>${OKIE_PROFILE_SHIELDCONFIG}</string>
+              <key>${OKIE_BUNDLE_SHIELDACTION}</key><string>${OKIE_PROFILE_SHIELDACTION}</string>
+              <key>${OKIE_BUNDLE_MONITOR}</key><string>${OKIE_PROFILE_MONITOR}</string>
             </dict>
             <key>thinning</key><string>&lt;none&gt;</string>
           </dict></plist>
           EOF
-          xcodebuild -exportArchive -archivePath build/Gatekeeper.xcarchive \
+          xcodebuild -exportArchive -archivePath build/AskOkie.xcarchive \
             -exportOptionsPlist "$RUNNER_TEMP/Export.plist" -exportPath build/dev
           ls -l build/dev
 
@@ -159,9 +175,9 @@ jobs:
           B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
           NOTE: ${{ github.event.head_commit.message }}
         run: |
-          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' build/Gatekeeper.xcarchive/Info.plist)
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' build/AskOkie.xcarchive/Info.plist)
           python3 scripts/ci/ota_publish.py --ipa build/dev/*.ipa --build "$BUILD_NUMBER" \
-            --version "$VERSION" --bundle-id "$GK_BUNDLE_APP" --note "$NOTE"
+            --version "$VERSION" --bundle-id "$OKIE_BUNDLE_APP" --note "$NOTE"
 
       - name: Delete profiles
         if: always() && env.SHIP == 'true' && env.ASC_KEY_PATH != ''
@@ -169,6 +185,6 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          python3 scripts/ci/gk_signing.py cleanup || true
+          python3 scripts/ci/dev_signing.py cleanup || true
           security delete-keychain "$RUNNER_TEMP/ci.keychain-db" 2>/dev/null || true
           rm -rf "$RUNNER_TEMP/signing" ~/.appstoreconnect

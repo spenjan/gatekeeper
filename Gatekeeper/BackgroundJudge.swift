@@ -14,8 +14,8 @@ enum BackgroundJudge {
         let key = practice ? PleadNotifications.practiceKey
             : (userInfo[PleadNotifications.appKey] as? String) ?? token.flatMap(SharedState.key(for:))
         guard let key else {
-            PleadNotifications.postFinishInApp(key: "lost", title: "Gatekeeper lost track of the app",
-                                               body: "Open the blocked app again to get a new banner.")
+            PleadNotifications.postFinishInApp(key: "lost", title: "Okie lost track of the app",
+                                               body: "Open the app again to ask.")
             return
         }
         let name = practice ? "Practice" : (token.flatMap(SharedState.appName(for:)) ?? userInfo["name"] as? String)
@@ -32,8 +32,8 @@ enum BackgroundJudge {
             AppModel.shared.refresh()
         } catch {
             if let token { SharedState.pendingRequest = AccessRequest(token: token, createdAt: .now, transcript: words) }
-            PleadNotifications.postFinishInApp(key: key, title: "Tap to finish in Gatekeeper",
-                                               body: "I couldn\u{2019}t rule from the banner this time. Your words are saved.")
+            PleadNotifications.postFinishInApp(key: key, title: "Okie",
+                                               body: "Tap to finish asking. Your words are saved.")
         }
     }
 
@@ -41,13 +41,14 @@ enum BackgroundJudge {
         switch outcome {
         case .granted(let minutes, let reason):
             PleadNotifications.postGranted(key: key, appName: appName, minutes: minutes, reason: reason)
-        case .denied(let reason, let coaching, let until):
+        case .denied(let reason, _, let until):
             if let until {
                 PleadNotifications.postCooldown(key: key, appName: appName, until: until)
             } else {
-                PleadNotifications.postDenied(token: token, key: key, appName: appName, reason: "\(reason) \(coaching)")
+                // Short: the reason, then "Tap to ask once more." The tip shows in the app.
+                PleadNotifications.postDenied(token: token, key: key, appName: appName, reason: reason)
             }
-            ShieldManager.apply() // nudge the shield to redraw with the denial
+            ShieldManager.apply() // nudge the shield to redraw with "Okie said not now"
         case .cooldown(let until):
             PleadNotifications.postCooldown(key: key, appName: appName, until: until)
         }

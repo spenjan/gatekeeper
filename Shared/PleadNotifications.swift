@@ -1,10 +1,11 @@
 import Foundation
 import ManagedSettings
+import UIKit
 import UserNotifications
 
-/// The plead banner, in three beats that replace each other per app:
-/// the question, "Weighing your case…", then the ruling.
-/// Replying (keyboard mic or typing) wakes Gatekeeper in the background with the text.
+/// Okie's notifications. While you ask, three beats replace each other per app: the
+/// question, "let me think", then the answer. While an app is open: two minutes left,
+/// then time's up. Words are the boards' Notes-Asking and Notes-Timers.
 enum PleadNotifications {
     static let askCategory = "gatekeeper.ask"
     static let appealCategory = "gatekeeper.appeal"
@@ -12,16 +13,20 @@ enum PleadNotifications {
     static let tokenKey = "token"
     static let appKey = "app"
     static let practiceKey = "practice"
+    /// Set on the free pass notification: the app should offer the free pass.
+    static let freePassKey = "freePass"
     static let placeholder = "I need it to\u{2026}"
 
+    /// The board Okie-Sounds' moments: pops up (hello), yes (granted), no (denied),
+    /// two minutes left (ticks), time's up (knock). Deciding and napping are silent here.
     enum Sound: String, CaseIterable {
-        case knock, granted, denied
+        case hello, knock, granted, denied, ticks
         var file: String { rawValue + ".wav" }
         var notificationSound: UNNotificationSound { UNNotificationSound(named: UNNotificationSoundName(file)) }
     }
 
-    /// Cases are made in Gatekeeper itself, so the notifications carry no reply field:
-    /// tapping one opens the case screen.
+    /// Every case is made in Okie itself, so the notifications carry no buttons or reply
+    /// field: tapping one that carries an app opens the ask for that app.
     static func registerCategories() {
         UNUserNotificationCenter.current().setNotificationCategories([
             UNNotificationCategory(identifier: askCategory, actions: [], intentIdentifiers: [], options: []),
@@ -31,42 +36,85 @@ enum PleadNotifications {
 
     static func identifier(for key: String) -> String { "gatekeeper.plead.\(key)" }
 
-    // MARK: Beat 1: the question
+    // MARK: What each notification says (boards Notes-Asking and Notes-Timers)
+
+    /// One notification: its words, the still Okie shown as its picture, and its sound.
+    struct Note: Equatable {
+        var title: String
+        var body: String
+        var mood: OkieStillArt.Mood
+        var sound: Sound?
+    }
+
+    enum Notes {
+        static func question(_ name: String?) -> Note {
+            Note(title: "Okie", body: "Tell me why you need \(name ?? "this app"). Tap to talk.", mood: .hello, sound: .hello)
+        }
+        static let thinking = Note(title: "Okie", body: "Hmm, let me think about that\u{2026}", mood: .thinking, sound: nil)
+        static func yes(_ name: String?, minutes: Int) -> Note {
+            Note(title: "Okie!", body: "\(name ?? "The app")'s open for \(minutes) minutes. Have fun.", mood: .okay, sound: .granted)
+        }
+        static func no(_ reason: String) -> Note {
+            let reason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            return Note(title: "Hmm, not this time", body: (reason.isEmpty ? "" : reason + " ") + "Tap to ask once more.",
+                        mood: .hmm, sound: .denied)
+        }
+        /// Napping is silent.
+        static func napping(until: Date) -> Note {
+            Note(title: "Okie's napping", body: "Ask again at \(until.okieClock).", mood: .napping, sound: nil)
+        }
+        static func warning(_ name: String?, closes: Date) -> Note {
+            Note(title: "\(Rules.warningMinutes) minutes left",
+                 body: "\(name ?? "The app") closes at \(closes.okieClock). Wrap it up.", mood: .listening, sound: .ticks)
+        }
+        static func timesUp(_ name: String?) -> Note {
+            Note(title: "Time's up", body: "\(name ?? "The app")'s back with Okie. Need more? Tap to ask.",
+                 mood: .hello, sound: .knock)
+        }
+        static let passWarning = Note(title: "Free pass ends soon",
+                                      body: "\(Rules.warningMinutes) minutes left on your free pass.",
+                                      mood: .listening, sound: .ticks)
+        static let passOver = Note(title: "Free pass is over", body: "Okie's holding your apps again.",
+                                   mood: .hello, sound: .knock)
+        /// From the napping shield's "Use a free pass" (words from the board Ask-Free-Pass).
+        static let freePass = Note(title: "Use a free pass?",
+                                   body: "Everything opens for \(Rules.passMinutes) minutes, no questions asked.",
+                                   mood: .hello, sound: .hello)
+    }
+
+    // MARK: While you ask
 
     static func postQuestion(token: ApplicationToken?, key: String, appName: String?,
                              completion: (() -> Void)? = nil) {
         let content = base(key: key, token: token, appName: appName)
-        if Rules.appealOpenUntil(for: key, rulings: SharedState.rulings) != nil {
-            content.title = "Your one appeal for \(appName ?? "this app")"
-            content.body = "Tap, then answer what your first case was missing."
-        } else {
-            content.title = "Ask to open \(appName ?? "this app")"
-            content.body = "Tap, then say or type why you need it."
-        }
-        content.categoryIdentifier = askCategory
-        content.sound = Sound.knock.notificationSound
+        fill(content, Notes.question(appName))
+        content.categoryIdentifier = Rules.appealOpenUntil(for: key, rulings: SharedState.rulings) != nil
+            ? appealCategory : askCategory
         add(content, key: key, completion: completion)
     }
 
-    // MARK: Beat 2: weighing
+    /// The napping shield's "Use a free pass": tapping opens the ask for that app,
+    /// where the free pass is offered.
+    static func postFreePass(token: ApplicationToken?, key: String, appName: String?,
+                             completion: (() -> Void)? = nil) {
+        let content = base(key: key, token: token, appName: appName)
+        content.userInfo[freePassKey] = true
+        fill(content, Notes.freePass)
+        content.categoryIdentifier = askCategory
+        add(content, key: key, completion: completion)
+    }
 
     static func postWeighing(key: String, words: String) {
         let content = UNMutableNotificationContent()
-        content.title = "Weighing your case\u{2026}"
-        content.body = "\u{201C}\(words)\u{201D}"
+        fill(content, Notes.thinking)
         content.threadIdentifier = key
         content.interruptionLevel = .active
         add(content, key: key)
     }
 
-    // MARK: Beat 3: the ruling
-
     static func postGranted(key: String, appName: String?, minutes: Int, reason: String) {
         let content = UNMutableNotificationContent()
-        content.title = "Granted \u{00B7} \(appName ?? "App"), \(minutes) min"
-        content.body = reason
-        content.sound = Sound.granted.notificationSound
-        attach(.granted, to: content)
+        fill(content, Notes.yes(appName, minutes: minutes))
         content.threadIdentifier = key
         content.interruptionLevel = .timeSensitive
         add(content, key: key)
@@ -74,44 +122,35 @@ enum PleadNotifications {
 
     static func postDenied(token: ApplicationToken?, key: String, appName: String?, reason: String) {
         let content = base(key: key, token: token, appName: appName)
-        content.title = "Denied. You get one appeal."
-        content.body = reason
+        fill(content, Notes.no(reason))
         content.categoryIdentifier = appealCategory
-        content.sound = Sound.denied.notificationSound
-        attach(.denied, to: content)
         add(content, key: key)
     }
 
     static func postCooldown(key: String, appName: String?, until: Date) {
         let content = UNMutableNotificationContent()
-        content.title = "Take 15"
-        content.body = "Appeal denied. You can make a new case for \(appName ?? "this app") at \(until.clockTime)."
-        content.sound = Sound.denied.notificationSound
-        attach(.wait, to: content)
+        fill(content, Notes.napping(until: until))
         content.threadIdentifier = key
         content.interruptionLevel = .timeSensitive
         add(content, key: key)
     }
 
-    // MARK: Around a grant
+    // MARK: While it's open
 
-    static func postWarning(key: String, appName: String?) {
+    static func postWarning(key: String, appName: String?, closes: Date) {
         let content = UNMutableNotificationContent()
-        content.title = "\(Rules.warningMinutes) minutes left on \(appName ?? "your app")"
-        content.body = "Wrap up. The gate closes again after that."
-        content.sound = .default
+        fill(content, Notes.warning(appName, closes: closes))
         content.threadIdentifier = key
         content.interruptionLevel = .timeSensitive
         add(content, key: key)
     }
 
-    static func postTimesUp(key: String, appName: String?) {
-        let content = UNMutableNotificationContent()
-        content.title = "Time\u{2019}s up"
-        content.body = "\(appName ?? "The app") is back behind the gate. Need more? Make a new case."
-        content.sound = Sound.knock.notificationSound
-        content.threadIdentifier = key
-        attach(.timesUp, to: content)
+    /// Tapping opens the ask for the app again.
+    static func postTimesUp(token: ApplicationToken?, key: String, appName: String?) {
+        let content = base(key: key, token: token, appName: appName)
+        fill(content, Notes.timesUp(appName))
+        content.categoryIdentifier = askCategory
+        content.interruptionLevel = .active
         add(content, key: key)
     }
 
@@ -121,9 +160,7 @@ enum PleadNotifications {
 
     static func postPassWarning() {
         let content = UNMutableNotificationContent()
-        content.title = "\(Rules.warningMinutes) minutes left on your free pass"
-        content.body = "Wrap up. Everything goes back behind the gate after that."
-        content.sound = .default
+        fill(content, Notes.passWarning)
         content.threadIdentifier = passKey
         content.interruptionLevel = .timeSensitive
         add(content, key: passKey)
@@ -131,26 +168,48 @@ enum PleadNotifications {
 
     static func postPassOver() {
         let content = UNMutableNotificationContent()
-        content.title = "Time\u{2019}s up"
-        content.body = "Your free pass is over. Everything is back behind the gate."
-        content.sound = Sound.knock.notificationSound
+        fill(content, Notes.passOver)
         content.threadIdentifier = passKey
-        attach(.timesUp, to: content)
         add(content, key: passKey)
     }
 
     /// Something needs the app to finish (the model couldn't run in the background).
     static func postFinishInApp(key: String, title: String, body: String) {
         let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
-        content.sound = .default
+        fill(content, Note(title: title, body: body, mood: .hmm, sound: .hello))
         content.threadIdentifier = key
         content.interruptionLevel = .timeSensitive
         add(content, key: key)
     }
 
     // MARK: Helpers
+
+    /// Words, picture and sound. Sounds stay off when Okie's sounds are off in Settings.
+    static func fill(_ content: UNMutableNotificationContent, _ note: Note) {
+        content.title = note.title
+        content.body = note.body
+        content.sound = SharedState.okieSounds ? note.sound?.notificationSound : nil
+        if let attachment = attachment(note.mood) { content.attachments = [attachment] }
+    }
+
+    /// The notification's picture: still Okie on a paper tile, as the boards draw it.
+    /// iOS always shows the app icon on the left; this shows on the right. (Putting Okie
+    /// where the icon goes would take the communication-notifications entitlement.)
+    static func picture(_ mood: OkieStillArt.Mood) -> UIImage {
+        OkieStillArt.tile(mood, background: Palette.paper.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))
+    }
+
+    private static func attachment(_ mood: OkieStillArt.Mood) -> UNNotificationAttachment? {
+        guard let data = picture(mood).pngData() else { return nil }
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("okie-\(mood.rawValue)-\(UUID().uuidString).png")
+        do {
+            try data.write(to: url)
+            return try UNNotificationAttachment(identifier: mood.rawValue, url: url, options: nil)
+        } catch {
+            return nil
+        }
+    }
 
     private static func base(key: String, token: ApplicationToken?, appName: String?) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
@@ -164,12 +223,7 @@ enum PleadNotifications {
         return content
     }
 
-    private static func attach(_ kind: BannerArt.Kind, to content: UNMutableNotificationContent) {
-        if let attachment = BannerArt.attachment(kind) { content.attachments = [attachment] }
-    }
-
     private static func add(_ content: UNMutableNotificationContent, key: String, completion: (() -> Void)? = nil) {
-        if !SharedState.okieSounds { content.sound = nil }
         let request = UNNotificationRequest(identifier: identifier(for: key), content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { _ in completion?() }
     }

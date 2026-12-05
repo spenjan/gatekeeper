@@ -13,9 +13,9 @@ enum Stamp: String, CaseIterable {
     var color: UIColor {
         switch self {
         case .gated: return Palette.ink
-        case .granted: return Palette.granted
-        case .denied: return Palette.denied
-        case .wait, .timesUp: return Palette.waiting
+        case .granted: return Palette.grass
+        case .denied: return Palette.brick
+        case .wait, .timesUp: return Palette.dynamic(0x9A6B12, 0xD9A441)
         }
     }
 }

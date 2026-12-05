@@ -121,6 +121,7 @@ enum SharedState {
         static let sites = "blockedSites"
         static let subscribed = "subscribed"
         static let okieSounds = "okieSounds"
+        static let shieldFaces = "shieldFaces"
     }
 
     static let rulingLimit = 3000
@@ -237,6 +238,21 @@ enum SharedState {
     static func expiredAt(_ key: String) -> Date? {
         guard let t = (Gate.defaults.dictionary(forKey: Key.expired) as? [String: Double])?[key] else { return nil }
         return Date(timeIntervalSince1970: t)
+    }
+
+    // MARK: What each shield is showing
+
+    /// The face the shield last drew per app key (or "site.<domain>"), so its buttons do
+    /// what their labels said even if the state changed in between.
+    static func shieldFace(for key: String) -> String? {
+        (Gate.defaults.dictionary(forKey: Key.shieldFaces) as? [String: String])?[key]
+    }
+
+    static func setShieldFace(_ face: String, for key: String) {
+        var map = (Gate.defaults.dictionary(forKey: Key.shieldFaces) as? [String: String]) ?? [:]
+        guard map[key] != face else { return }
+        map[key] = face
+        Gate.defaults.set(map, forKey: Key.shieldFaces)
     }
 
     // MARK: Shield prompt debounce

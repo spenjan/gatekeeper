@@ -13,7 +13,8 @@ final class ActivityMonitorExtension: DeviceActivityMonitor {
             return
         }
         guard let grant = grant(for: activity), let key = SharedState.key(for: grant.token) else { return }
-        PleadNotifications.postWarning(key: key, appName: grant.appName ?? SharedState.appName(for: grant.token))
+        PleadNotifications.postWarning(key: key, appName: grant.appName ?? SharedState.appName(for: grant.token),
+                                       closes: grant.expires)
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
@@ -30,7 +31,8 @@ final class ActivityMonitorExtension: DeviceActivityMonitor {
         DeviceActivityCenter().stopMonitoring([activity])
         if let grant, let key = SharedState.key(for: grant.token) {
             SharedState.markExpired(key)
-            PleadNotifications.postTimesUp(key: key, appName: grant.appName ?? SharedState.appName(for: grant.token))
+            PleadNotifications.postTimesUp(token: grant.token, key: key,
+                                           appName: grant.appName ?? SharedState.appName(for: grant.token))
         }
     }
 
@@ -51,7 +53,8 @@ final class ActivityMonitorExtension: DeviceActivityMonitor {
         DeviceActivityCenter().stopMonitoring([activity])
         if let key = SharedState.key(for: grant.token) {
             SharedState.markExpired(key)
-            PleadNotifications.postTimesUp(key: key, appName: grant.appName ?? SharedState.appName(for: grant.token))
+            PleadNotifications.postTimesUp(token: grant.token, key: key,
+                                           appName: grant.appName ?? SharedState.appName(for: grant.token))
         }
     }
 

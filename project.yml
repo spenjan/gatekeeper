@@ -26,6 +26,8 @@ targets:
     info:
       path: Gatekeeper/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:
           UIColorName: LaunchPaper
           UIImageName: LaunchOkie

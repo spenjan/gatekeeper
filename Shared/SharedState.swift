@@ -101,6 +101,8 @@ struct Ruling: Codable, Identifiable, Hashable {
     var reason: String
     var minutes: Int = 0
     var at: Date = .now
+    /// What kind of reason Okie heard. Nil for older entries and for anything Okie didn't sort.
+    var kind: ReasonKind?
 }
 
 enum SharedState {

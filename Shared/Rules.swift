@@ -1,5 +1,18 @@
 import Foundation
 
+/// What kind of reason someone gave Okie. The model picks the kind; `Rules.allows` turns
+/// it into a yes or a no, so the policy lives in one place.
+enum ReasonKind: String, Codable {
+    /// Something about what they'll do or why: a task, a person, a break, owned-up boredom.
+    case real
+    /// Words with no what or why: "just checking", "I don't know".
+    case autopilot
+    /// Nothing to go on: nonsense, or only begging or bossing.
+    case nothing
+    /// What they want breaks one of their own house rules.
+    case brokeRule
+}
+
 /// The house rules. The AI only judges how convincing a case is; everything here is
 /// enforced in code, before or after the model runs.
 enum Rules {
@@ -15,6 +28,30 @@ enum Rules {
     static let cooldownLength: TimeInterval = 15 * 60
     /// A denied case repeated word for word within this time is denied again without asking the model.
     static let repeatWindow: TimeInterval = 30 * 60
+    /// An autopilot reason gets one yes per app in this long; the next one inside it is a no.
+    static let autopilotWindow: TimeInterval = 60 * 60
+    static let autopilotMinutes = 15
+
+    /// The whole policy: which kinds of reason get a yes.
+    /// - real: always.
+    /// - autopilot: once per `autopilotWindow`, then no.
+    /// - nothing: never.
+    /// - brokeRule: never, as long as there are house rules to break.
+    static func allows(_ kind: ReasonKind, autopilotUsed: Bool, hasRules: Bool) -> Bool {
+        switch kind {
+        case .real: return true
+        case .autopilot: return !autopilotUsed
+        case .nothing: return false
+        case .brokeRule: return !hasRules
+        }
+    }
+
+    /// True when an autopilot reason already got a yes for this app within `autopilotWindow`.
+    static func autopilotUsed(for key: String, rulings: [Ruling], now: Date = .now) -> Bool {
+        rulings.contains { $0.appKey == key && $0.outcome == .granted && $0.kind == .autopilot
+            && now.timeIntervalSince($0.at) < autopilotWindow }
+    }
+
     /// The Gatekeeper sees this app's past cases, newest first: at most `historyLimit` of
     /// them from the last `historyWindow`, each clipped for the prompt only. The on-device
     /// model has a 4,096-token window, so this keeps the history under about 1,000 tokens.

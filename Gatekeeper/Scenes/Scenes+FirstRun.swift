@@ -26,6 +26,7 @@ extension OkieScenes {
             "Run-Notifications": setup(.notifications),
             "Run-Notifications-Off": setup(.notificationsOff),
             "Run-Pick-Apps": setup(.apps, items: picked),
+            "Check-Pick-Apps-Empty": setup(.apps, items: []),
             "Run-Picker-Sheet": { AnyView(PickerSheetMock()) },
             "Run-Why": setup(.why, items: picked, why: "I lose an hour scrolling before bed and I want it back."),
         ]

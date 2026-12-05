@@ -205,21 +205,37 @@ struct OnboardingView: View {
     private var apps: some View {
         OkieScreen(spacing: 14) {
             StepDots(current: 3, count: 4).frame(maxWidth: .infinity)
-            ScrollView {
+            if items.isEmpty {
+                // Nothing picked yet: the button sits in the middle of the open space.
                 VStack(alignment: .leading, spacing: 14) {
-                    OkieTitle(text: "What should I hold?", size: 40, alignment: .natural)
-                    OkieLede(text: "Pick the apps and sites that eat your time. You can change this any time.",
-                             size: 18, alignment: .leading)
-                    ForEach(items) { PickedRow(item: $0) }
-                    OkieButton("Choose apps", kind: .secondary) {
-                        draft = model.selection
-                        picking = true
+                    appsHeader
+                    chooseApps.frame(maxHeight: .infinity)
+                }
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        appsHeader
+                        ForEach(items) { PickedRow(item: $0) }
+                        chooseApps
                     }
                 }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
             OkieButton("Next") { step = .why }
                 .disabled(items.isEmpty)
+        }
+    }
+
+    @ViewBuilder private var appsHeader: some View {
+        OkieTitle(text: "What should I hold?", size: 40, alignment: .natural)
+        OkieLede(text: "Pick the apps and sites that eat your time. You can change this any time.",
+                 size: 18, alignment: .leading)
+    }
+
+    private var chooseApps: some View {
+        OkieButton("Choose apps", kind: .secondary) {
+            draft = model.selection
+            picking = true
         }
     }
 

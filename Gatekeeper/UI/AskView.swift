@@ -109,8 +109,7 @@ struct AskView: View {
         case .no(let reply, let tip):
             hero(mood: .hmm, width: 230, title: "Hmm, not this time", size: 42, color: Palette.brick, spacing: 12) {
                 OkieBubble(text: reply, size: 21, alignment: .center)
-                Text(tip).sans(16, .regular, 1.4).foregroundStyle(Color.okInkSoft)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                OkieText(text: tip, size: 16, lineHeight: 1.4, color: Palette.inkSoft, alignment: .center)
             } buttons: {
                 OkieButton("Okay, fine") { finish(walkedAway: true) }
                 OkieButton("Ask once more", kind: .secondary) {
@@ -320,10 +319,7 @@ struct AskView: View {
 struct YourBubble: View {
     var text: String
     var body: some View {
-        Text(text)
-            .sans(17, .regular, 1.35)
-            .foregroundStyle(Color.okOnSunny)
-            .fixedSize(horizontal: false, vertical: true)
+        OkieText(text: text, size: 17, lineHeight: 1.35, color: Palette.onSunny)
             .padding(.vertical, 12)
             .padding(.horizontal, 16)
             .background(Color.okSunny, in: CrayonShape())
@@ -351,9 +347,8 @@ struct NapPill: View {
 struct MicOffCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("To talk to Okie, turn on Microphone and Speech Recognition in Settings.")
-                .sans(16, .regular, 1.4).foregroundStyle(Color.okInkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            OkieText(text: "To talk to Okie, turn on Microphone and Speech Recognition in Settings.",
+                     size: 16, lineHeight: 1.4, color: Palette.inkSoft)
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }

@@ -16,7 +16,7 @@ struct CSSText: View {
         // fixed-height line's glyphs higher. Measured against Chrome, the glyphs come down by
         // 0.44 of the trimmed space. Offset moves drawing, not layout.
         let natural = font.ascender - font.descender
-        let down = max(0, natural - lineHeight) * 0.44
+        let down = lineHeight < natural ? (natural - lineHeight) * 0.44 : -(lineHeight - natural) / 2
         Label(text: text, font: font, lineHeight: lineHeight, color: color, alignment: alignment)
             .offset(y: down)
             .accessibilityElement()
@@ -77,5 +77,23 @@ final class TextCanvas: UIView {
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
         setNeedsDisplay()
+    }
+}
+
+/// Wrapping Nunito text that breaks lines the way the browser does. SwiftUI's Text avoids
+/// leaving one word on the last line by pulling a word down early; the design doesn't.
+struct OkieText: View {
+    var text: String
+    var size: CGFloat
+    var weight: Font.Weight = .regular
+    /// CSS line-height multiple; nil = the font's own.
+    var lineHeight: CGFloat? = nil
+    var color: UIColor = Palette.ink
+    var alignment: NSTextAlignment = .natural
+
+    var body: some View {
+        let font = OkieFonts.uiSans(size, weight)
+        CSSText(text: text, font: font, lineHeight: lineHeight.map { $0 * size } ?? (font.ascender - font.descender),
+                color: color, alignment: alignment)
     }
 }

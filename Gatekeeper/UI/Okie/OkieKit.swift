@@ -75,9 +75,8 @@ struct OkieLede: View {
     var size: CGFloat = 19
     var alignment: TextAlignment = .center
     var body: some View {
-        Text(text).sans(size, .regular, 1.4).foregroundStyle(Color.okInkSoft)
-            .multilineTextAlignment(alignment)
-            .fixedSize(horizontal: false, vertical: true)
+        OkieText(text: text, size: size, lineHeight: 1.4, color: Palette.inkSoft,
+                 alignment: alignment == .center ? .center : .natural)
     }
 }
 

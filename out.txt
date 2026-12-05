@@ -1,0 +1,52 @@
+run 47572461336 · ids · exit 0
+
+Registered com.spencerjanis.okie
+COULD NOT enable FAMILY_CONTROLS: App Store Connect API POST /bundleIdCapabilities failed: HTTP 409
+{
+  "errors" : [ {
+    "id" : "8a679d32-1554-429c-8853-1dbfb4cc2ae5",
+    "status" : "409",
+    "code" : "ENTITY_ERROR.ATTRIBUTE.TYPE",
+    "title" : "An attribute in the provided entity has the wrong type",
+    "detail" : "'FAMILY_CO
+Enabled APP_GROUPS
+Enabled IN_APP_PURCHASE
+COULD NOT enable USERNOTIFICATIONS_TIMESENSITIVE: App Store Connect API POST /bundleIdCapabilities failed: HTTP 409
+{
+  "errors" : [ {
+    "id" : "6d39d39f-9a15-4c13-ab9c-0f595314d929",
+    "status" : "409",
+    "code" : "ENTITY_ERROR.ATTRIBUTE.TYPE",
+    "title" : "An attribute in the provided entity has the wrong type",
+    "detail" : "'USERNOTIF
+Registered com.spencerjanis.okie.shieldconfig
+COULD NOT enable FAMILY_CONTROLS: App Store Connect API POST /bundleIdCapabilities failed: HTTP 409
+{
+  "errors" : [ {
+    "id" : "43c3a562-9eec-4f90-a79e-41373f69bec0",
+    "status" : "409",
+    "code" : "ENTITY_ERROR.ATTRIBUTE.TYPE",
+    "title" : "An attribute in the provided entity has the wrong type",
+    "detail" : "'FAMILY_CO
+Enabled APP_GROUPS
+Registered com.spencerjanis.okie.shieldaction
+COULD NOT enable FAMILY_CONTROLS: App Store Connect API POST /bundleIdCapabilities failed: HTTP 409
+{
+  "errors" : [ {
+    "id" : "d04e766d-c9ab-4dcf-807a-ffae621b61c7",
+    "status" : "409",
+    "code" : "ENTITY_ERROR.ATTRIBUTE.TYPE",
+    "title" : "An attribute in the provided entity has the wrong type",
+    "detail" : "'FAMILY_CO
+Enabled APP_GROUPS
+Registered com.spencerjanis.okie.monitor
+COULD NOT enable FAMILY_CONTROLS: App Store Connect API POST /bundleIdCapabilities failed: HTTP 409
+{
+  "errors" : [ {
+    "id" : "9ee9e45d-93be-47ed-b815-9366f8f8324c",
+    "status" : "409",
+    "code" : "ENTITY_ERROR.ATTRIBUTE.TYPE",
+    "title" : "An attribute in the provided entity has the wrong type",
+    "detail" : "'FAMILY_CO
+Enabled APP_GROUPS
+App Group: make group.com.spencerjanis.okie at developer.apple.com and tick it on all four ids. The API can't do that step.

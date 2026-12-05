@@ -47,12 +47,15 @@ enum Court {
         }
         let history = c.practice ? [] : Rules.history(for: c.key, rulings: rulings, excluding: appealed, now: now)
 
-        let verdict: GateVerdict
+        let houseRules = c.practice ? [] : SharedState.customRules.map(\.text)
+        let autopilotUsed = !c.practice && Rules.autopilotUsed(for: c.key, rulings: rulings, now: now)
+
+        let verdict: AskVerdict
         do {
             verdict = try await Judge.ask(words: words, appName: c.appName,
                                           blockReason: c.practice ? nil : SharedState.blockReason(for: c.key),
-                                          appeal: appeal, history: history,
-                                          rules: c.practice ? [] : SharedState.customRules.map(\.text), now: now)
+                                          appeal: appeal, history: history, rules: houseRules,
+                                          autopilotUsed: autopilotUsed, now: now)
         } catch let error as LanguageModelSession.GenerationError {
             if case .guardrailViolation = error {
                 return deny(c, words: words, reason: "I can\u{2019}t answer that one.",
@@ -61,20 +64,23 @@ enum Court {
             throw error
         }
 
-        if verdict.allow {
-            let minutes = Rules.snap(verdict.minutes)
+        // Okie sorted the reason; the table in `Rules` says whether that kind is a yes.
+        let kind = verdict.kind.shared
+        if Rules.allows(kind, autopilotUsed: autopilotUsed, hasRules: !houseRules.isEmpty) {
+            let minutes = kind == .autopilot ? Rules.autopilotMinutes : Rules.snap(verdict.minutes)
             // Okie offers the time: "Soccer schedule? Totally. Is 15 minutes good?"
             let reason = Rules.sentence(verdict.reason) + " Is \(minutes) minutes good?"
             if !c.practice, let token = c.token {
                 try grant(token, key: c.key, appName: c.appName, minutes: minutes, reason: reason, now: now)
                 SharedState.record(Ruling(appKey: c.key, appName: c.appName, words: words, outcome: .granted,
-                                          reason: reason, minutes: minutes, at: now))
+                                          reason: reason, minutes: minutes, at: now, kind: kind))
             }
             return .granted(minutes: minutes, reason: reason)
         }
         let coaching = verdict.whatWouldWork.trimmingCharacters(in: .whitespacesAndNewlines)
         return deny(c, words: words, reason: Rules.sentence(verdict.reason),
-                    coaching: tip(coaching.isEmpty ? "tell Okie what you\u{2019}ll do and when you\u{2019}ll stop" : coaching))
+                    coaching: tip(coaching.isEmpty ? "tell Okie what you\u{2019}ll do and when you\u{2019}ll stop" : coaching),
+                    kind: kind)
     }
 
     /// "Tip: tell Okie what you'll do and when you'll stop."
@@ -265,9 +271,9 @@ enum Court {
     /// Records a denial. `counts: false` is for cases turned away before the Gatekeeper
     /// hears them (too short, or the same words again): they don't use up the appeal.
     private static func deny(_ c: Case, words: String, reason: String, coaching: String,
-                             counts: Bool = true) -> Outcome {
+                             counts: Bool = true, kind: ReasonKind? = nil) -> Outcome {
         guard !c.practice, counts else { return .denied(reason: reason, coaching: coaching, cooldownUntil: nil) }
-        SharedState.record(Ruling(appKey: c.key, appName: c.appName, words: words, outcome: .denied, reason: reason))
+        SharedState.record(Ruling(appKey: c.key, appName: c.appName, words: words, outcome: .denied, reason: reason, kind: kind))
         let until = Rules.cooldownEnds(for: c.key, rulings: SharedState.rulings)
         return .denied(reason: reason, coaching: coaching, cooldownUntil: until)
     }

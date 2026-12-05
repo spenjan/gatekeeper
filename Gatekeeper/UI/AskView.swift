@@ -123,7 +123,7 @@ struct AskView: View {
                 }
             }
         case .napping(let until):
-            hero(mood: .napping, width: 250, title: "Back at \(until.clockTime)", size: 50, spacing: 12) {
+            hero(mood: .napping, width: 250, title: "Back at \(until.okieClock)", size: 50, spacing: 12) {
                 OkieLede(text: "Okie said no twice, so it's taking a quick nap. Ask again then.")
                 NapPill(until: until)
             } buttons: {

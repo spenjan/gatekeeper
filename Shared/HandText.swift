@@ -17,7 +17,11 @@ struct CSSText: View {
         // 0.44 of the trimmed space. Offset moves drawing, not layout.
         let natural = font.ascender - font.descender
         let down = lineHeight < natural ? (natural - lineHeight) * 0.44 : -(lineHeight - natural) / 2
-        Label(text: text, font: font, lineHeight: lineHeight, color: color, alignment: alignment)
+        // The canvas is drawn with a margin all round so glyphs that reach past their line
+        // (apostrophes, descenders) aren't clipped, then the margin is taken back out of layout.
+        let margin = ceil(lineHeight * 0.5)
+        Label(text: text, font: font, lineHeight: lineHeight, color: color, alignment: alignment, margin: margin)
+            .padding(-margin)
             .offset(y: down)
             .accessibilityElement()
             .accessibilityLabel(text)
@@ -30,6 +34,7 @@ private struct Label: UIViewRepresentable {
     var lineHeight: CGFloat
     var color: UIColor
     var alignment: NSTextAlignment
+    var margin: CGFloat
 
     func makeUIView(context: Context) -> TextCanvas {
         let view = TextCanvas()
@@ -41,6 +46,7 @@ private struct Label: UIViewRepresentable {
     }
 
     func updateUIView(_ view: TextCanvas, context: Context) {
+        view.margin = margin
         view.make = { attributed(color: color.resolvedColor(with: $0)) }
         view.setNeedsDisplay()
     }
@@ -49,8 +55,9 @@ private struct Label: UIViewRepresentable {
         // CSS shrink-to-fit: one line's width if it fits, else all the width offered.
         let string = attributed(color: color)
         let oneLine = ceil(measure(string, .greatestFiniteMagnitude).width)
-        let width = proposal.width.map { min($0, oneLine) } ?? oneLine
-        return CGSize(width: width, height: measure(string, width).height)
+        let offered = proposal.width.map { $0 - 2 * margin }
+        let width = offered.map { min($0, oneLine) } ?? oneLine
+        return CGSize(width: width + 2 * margin, height: measure(string, width).height + 2 * margin)
     }
 
     private func measure(_ string: NSAttributedString, _ width: CGFloat) -> CGRect {
@@ -70,8 +77,10 @@ private struct Label: UIViewRepresentable {
 /// Draws with the same text system the size was measured with, so lines break identically.
 final class TextCanvas: UIView {
     var make: ((UITraitCollection) -> NSAttributedString)?
+    var margin: CGFloat = 0
     override func draw(_ rect: CGRect) {
-        make?(traitCollection).draw(with: CGRect(x: 0, y: 0, width: bounds.width, height: .greatestFiniteMagnitude),
+        make?(traitCollection).draw(with: CGRect(x: margin, y: margin, width: bounds.width - 2 * margin,
+                                                 height: .greatestFiniteMagnitude),
                                     options: [.usesLineFragmentOrigin], context: nil)
     }
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {

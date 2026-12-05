@@ -46,7 +46,6 @@ extension OkieScenes {
                 row(instagram, holding),
                 row(tiktok, "Okie said not now \u{00B7} back at 7:15", .brick),
                 row(youtube, holding),
-                Row(id: "games", kind: .standIn(name: "Games", color: 0x6A4BC4), detail: "1 category \u{00B7} \(holding)"),
             ], passesLeft: 2, passLine: "2 free passes left this week")),
             "Home-Free-Pass": home(HomeState(mode: .pass(minutesLeft: 12), rows: three("Open on your free pass", .grass),
                                              passesLeft: 1, passLine: "1 free passes left this week")),
@@ -54,7 +53,7 @@ extension OkieScenes {
             "Home-Off": home(HomeState(mode: .off, rows: three("Open", .soft))),
             "Home-Empty": home(HomeState(mode: .empty)),
             "App-Held": app(.init(status: .gated, reason: "I lose an hour scrolling before bed.", last: yes,
-                                  keptOff: 52.4 * 3600, walkedAway: 2, asked: 1)),
+                                  walkedAway: 2, asked: 1)),
             "App-Held-New": app(.init(status: .gated, reason: nil, last: nil)),
             "App-Open": app(.init(status: .open(until: .now.addingTimeInterval(552), pass: false), secondsLeft: 552, lockable: true)),
             "History": {

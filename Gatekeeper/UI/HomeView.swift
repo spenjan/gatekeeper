@@ -17,9 +17,9 @@ struct HomeState {
         case pass(minutesLeft: Int)
         /// Okie said okay to turning off; it happens when the countdown ends.
         case goingOff(secondsLeft: Int)
-        /// The gate is off.
+        /// Okie is off.
         case off
-        /// Nothing behind the gate yet.
+        /// Okie isn't holding anything yet.
         case empty
     }
 
@@ -28,10 +28,8 @@ struct HomeState {
     struct Row: Identifiable {
         enum Kind {
             case app(GatedApp)
-            case categories(Set<ActivityCategoryToken>)
-            /// Design scenes: a stand-in category with a letter tile.
+            /// Design scenes: a stand-in with a letter tile.
             case standIn(name: String, color: UInt32)
-            case sites(count: Int)
         }
         var id: String
         var kind: Kind
@@ -44,8 +42,10 @@ struct HomeState {
     var passesLeft = Rules.passesPerWindow
     /// "2 free passes left this week".
     var passLine = ""
-    /// Okie can't run on this iPhone (Apple Intelligence missing or off).
+    /// Something's off that Okie needs: Screen Time, notifications, or Apple Intelligence.
     var problem: String?
+    /// Where "Open Settings" under the problem goes, when Settings can fix it.
+    var problemFix: String?
 
     static func passLine(_ left: Int) -> String {
         left == 1 ? "1 free pass left this week" : "\(left) free passes left this week"
@@ -66,14 +66,20 @@ extension HomeState {
     /// Home as it stands at `now`.
     @MainActor static func live(_ model: AppModel, now: Date) -> HomeState {
         let apps = model.gatedApps
-        let categories = model.selection.categoryTokens
-        let siteCount = model.selection.webDomainTokens.count + model.sites.count
         let left = model.passesLeft
-        var state = HomeState(mode: .off, passesLeft: left, passLine: passLine(left),
-                              problem: Screenshots.active ? nil : Judge.availabilityProblem)
+        var state = HomeState(mode: .off, passesLeft: left, passLine: passLine(left))
+        if !model.authorized {
+            state.problem = "Screen Time is off for Okie, so it can't hold anything."
+            state.problemFix = UIApplication.openSettingsURLString
+        } else if !model.notificationsOn {
+            state.problem = "Notifications are off, so Okie can't reach you when you tap a held app."
+            state.problemFix = UIApplication.openNotificationSettingsURLString
+        } else if let problem = Judge.availabilityProblem {
+            state.problem = problem + " Until then, Okie says yes to everything."
+        }
 
         let pass = model.livePass
-        if apps.isEmpty, categories.isEmpty, siteCount == 0 {
+        if apps.isEmpty {
             state.mode = .empty
             return state
         } else if let at = model.turningOffAt, model.enabled {
@@ -86,28 +92,9 @@ extension HomeState {
             state.mode = .on(walkedAway: model.record(for: .today).walkedAway)
         }
 
-        /// What Okie's doing with everything that isn't one app: held, open on a pass, or open.
-        func groupLine() -> (String, Tone) {
-            if !model.enabled { return ("Open", .soft) }
-            if pass != nil { return ("Open on your free pass", .grass) }
-            return ("Okie's holding it", .soft)
-        }
-
         for app in apps {
             let (line, tone) = appLine(app, model: model, now: now)
             state.rows.append(Row(id: app.key, kind: .app(app), detail: line, tone: tone))
-        }
-        if !categories.isEmpty {
-            let (line, tone) = groupLine()
-            let count = categories.count == 1 ? "1 category" : "\(categories.count) categories"
-            state.rows.append(Row(id: "categories", kind: .categories(categories), detail: "\(count) \u{00B7} \(line)",
-                                  tone: tone))
-        }
-        if siteCount > 0 {
-            let (line, tone) = groupLine()
-            let count = siteCount == 1 ? "1 website" : "\(siteCount) websites"
-            state.rows.append(Row(id: "sites", kind: .sites(count: siteCount), detail: "\(count) \u{00B7} \(line)",
-                                  tone: tone))
         }
         return state
     }
@@ -153,16 +140,12 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var path: [HomeRoute] = []
     @State private var pickingApps = false
-    @State private var pickingSites = false
-    /// Saved once the picker is gone, so a sheet that follows (reasons, a case) can show.
+    /// Saved once the picker is gone, so a sheet that follows (reasons, saying why) can show.
     @State private var pickedApps: FamilyActivitySelection?
-    @State private var pickedSites: [String]?
     @State private var showSettings = false
     private var fixture: HomeState?
 
-    init() {
-        if Screenshots.scene == "rulings" { _path = State(initialValue: [.history]) }
-    }
+    init() {}
 
     #if DEBUG
     /// Board fixtures: Home exactly as given.
@@ -204,12 +187,7 @@ struct HomeView: View {
         }) {
             AppPickerSheet(selection: model.selection) { pickedApps = $0 }
         }
-        .fullScreenCover(isPresented: $pickingSites, onDismiss: {
-            if let picked = pickedSites { model.saveSites(picked) }
-            pickedSites = nil
-        }) {
-            SitePickerSheet(sites: model.sites) { pickedSites = $0 }
-        }
+        .task { await model.checkNotifications() }
     }
 
     private func board(_ state: HomeState) -> some View {
@@ -219,8 +197,6 @@ struct HomeView: View {
             row: { kind in
                 switch kind {
                 case .app(let app): path.append(.app(app))
-                case .categories: pickingApps = true
-                case .sites: if model.sites.isEmpty { pickingApps = true } else { pickingSites = true }
                 case .standIn: break
                 }
             },
@@ -252,6 +228,11 @@ struct HomeBoard: View {
             header
             if let problem = state.problem {
                 OkieText(text: problem, size: 16, weight: .bold, lineHeight: 1.4, color: Palette.brick)
+                if let fix = state.problemFix {
+                    OkieButton("Open Settings", kind: .secondary) {
+                        if let url = URL(string: fix) { UIApplication.shared.open(url) }
+                    }
+                }
             }
             switch state.mode {
             case .on(let walkedAway):
@@ -350,7 +331,7 @@ struct SunnyCard: View {
     }
 }
 
-/// One line on Home: an app (or the categories, or the websites) and what Okie's doing with it.
+/// One line on Home: an app and what Okie's doing with it.
 struct HomeRow: View {
     var row: HomeState.Row
     var chevron: Bool
@@ -364,28 +345,10 @@ struct HomeRow: View {
                 // Before Okie has seen its name, only Screen Time can draw it.
                 if let name = app.knownName { Text(name) } else { AppName(app: app) }
             }
-        case .categories(let tokens):
-            if tokens.count == 1, let token = tokens.first {
-                HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {
-                    Label(token).labelStyle(.iconOnly).scaleEffect(44 / 28)
-                } name: {
-                    Label(token).labelStyle(.titleOnly).tokenTitle()
-                }
-            } else {
-                HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {
-                    if let token = tokens.first {
-                        Label(token).labelStyle(.iconOnly).scaleEffect(44 / 28)
-                    }
-                } name: { Text("Categories") }
-            }
         case .standIn(let name, let color):
             HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {
                 AppTile(letter: String(name.prefix(1)), color: Color(hex: color))
             } name: { Text(name) }
-        case .sites:
-            HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {
-                AppTile(letter: "W", color: .okBlue)
-            } name: { Text("Websites") }
         }
     }
 }

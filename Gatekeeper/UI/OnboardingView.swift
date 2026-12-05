@@ -4,8 +4,7 @@ import ManagedSettings
 import SwiftUI
 import UserNotifications
 
-/// Okie says hi and shows how it goes. Shown once, before the paywall (or before setup
-/// when there's already a subscription).
+/// Okie says hi and shows how it goes. Shown once, before setup.
 struct OkieIntro: View {
     static let seenKey = "okieIntroSeen"
 
@@ -67,11 +66,12 @@ struct OkieIntro: View {
     }
 }
 
-/// Setup after the paywall: Apple Intelligence, Screen Time, notifications, the apps to
+/// Setup, before the paywall: Apple Intelligence, Screen Time, notifications, the apps to
 /// hold, and why. Each permission gets one Okie screen right before the system asks,
 /// and a screen for when it's off.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Store.self) private var store
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(OkieIntro.seenKey) private var introSeen = false
 
@@ -83,12 +83,15 @@ struct OnboardingView: View {
     enum Brain: Equatable {
         case ready
         case turnedOff
+        /// This iPhone can't run Apple Intelligence at all. Setup stops here.
+        case cantRun
         case unavailable(String)
 
         static var now: Brain {
             switch SystemLanguageModel.default.availability {
             case .available, .unavailable(.modelNotReady): .ready
             case .unavailable(.appleIntelligenceNotEnabled): .turnedOff
+            case .unavailable(.deviceNotEligible): .cantRun
             case .unavailable: .unavailable(Judge.availabilityProblem ?? "Apple Intelligence isn't available right now.")
             }
         }
@@ -97,7 +100,6 @@ struct OnboardingView: View {
     @State private var step: Step = .intelligence
     @State private var brain = Brain.now
     @State private var picking = false
-    @State private var draft = FamilyActivitySelection()
     @State private var why = ""
     @State private var showIntro = true
     @FocusState private var typing: Bool
@@ -125,9 +127,8 @@ struct OnboardingView: View {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await recheck() } }
                 }
-                .familyActivityPicker(isPresented: $picking, selection: $draft)
-                .onChange(of: picking) { _, open in
-                    if !open { model.saveSelection(draft) }
+                .sheet(isPresented: $picking) {
+                    AppPickerSheet(selection: model.selection) { model.saveSelection($0) }
                 }
                 .animation(.easeInOut(duration: 0.25), value: step)
         }
@@ -148,9 +149,16 @@ struct OnboardingView: View {
                     OkieButton("Open Settings") { open(UIApplication.openSettingsURLString) }
                     OkieButton("Check again", kind: .text) { brain = .now }
                 }
+            case .cantRun:
+                // Not on the boards: this iPhone can never run Okie, so setup ends here,
+                // before anyone is asked to pay.
+                hero(dot: 0, mood: .hmm, title: "I can't run on this iPhone",
+                     lede: "I think with Apple Intelligence, and this iPhone doesn't have it. Sorry about that.") {
+                    OkieButton("Check again", kind: .text) { brain = .now }
+                }
             case .unavailable(let problem):
-                // Not on the boards: an iPhone without Apple Intelligence can't turn it on,
-                // so it can still finish setup; Okie explains when someone asks.
+                // Not on the boards: something temporary. Setup can go on; Okie says yes
+                // without thinking until it's back.
                 hero(dot: 0, mood: .hmm, title: "I need Apple Intelligence", lede: problem) {
                     OkieButton("Next") { step = .screenTime }
                     OkieButton("Check again", kind: .text) { brain = .now }
@@ -208,10 +216,7 @@ struct OnboardingView: View {
 
     private var items: [PickedItem] {
         if let fixtureItems { return fixtureItems }
-        let s = model.selection
-        return s.applicationTokens.map(PickedItem.app).sorted { $0.id < $1.id }
-            + s.webDomainTokens.map(PickedItem.site).sorted { $0.id < $1.id }
-            + s.categoryTokens.map(PickedItem.category).sorted { $0.id < $1.id }
+        return model.selection.applicationTokens.map(PickedItem.app).sorted { $0.id < $1.id }
     }
 
     private var apps: some View {
@@ -240,13 +245,12 @@ struct OnboardingView: View {
 
     @ViewBuilder private var appsHeader: some View {
         OkieTitle(text: "What should I hold?", size: 40, alignment: .natural)
-        OkieLede(text: "Pick the apps and sites that eat your time. You can change this any time.",
+        OkieLede(text: "Pick the apps that eat your time. You can change this any time.",
                  size: 18, alignment: .leading)
     }
 
     private var chooseApps: some View {
         OkieButton("Choose apps", kind: .secondary) {
-            draft = model.selection
             picking = true
         }
     }
@@ -264,7 +268,8 @@ struct OnboardingView: View {
                                 : "Okie keeps this in mind when you ask to open it.",
                      size: 16, lineHeight: 1.4, color: Palette.inkSoft)
             Spacer(minLength: 0)
-            OkieButton("Start") { start() }
+            // With no subscription yet, the paywall comes next.
+            OkieButton(fixtureItems != nil || store.subscribed == true ? "Start" : "Next") { start() }
         }
     }
 
@@ -304,25 +309,21 @@ struct OnboardingView: View {
     }
 }
 
-/// One thing Okie will hold: an app, a site, or a whole category from Apple's picker.
+/// One app Okie will hold.
 enum PickedItem: Identifiable {
     case app(ApplicationToken)
-    case site(WebDomainToken)
-    case category(ActivityCategoryToken)
     /// Design check: a letter tile, a name and what it is.
     case standIn(name: String, color: UInt32, kind: String)
 
     var id: String {
         switch self {
         case .app(let t): "app.\(t.hashValue)"
-        case .site(let t): "site.\(t.hashValue)"
-        case .category(let t): "cat.\(t.hashValue)"
         case .standIn(let name, _, _): "demo.\(name)"
         }
     }
 }
 
-/// A picked app on a card: 44pt icon, name, "App" or "Website".
+/// A picked app on a card: 44pt icon, name, "App".
 struct PickedRow: View {
     var item: PickedItem
 
@@ -345,8 +346,6 @@ struct PickedRow: View {
     @ViewBuilder private var icon: some View {
         switch item {
         case .app(let t): Label(t).labelStyle(.iconOnly).scaleEffect(44 / 28)
-        case .site(let t): Label(t).labelStyle(.iconOnly).scaleEffect(44 / 28)
-        case .category(let t): Label(t).labelStyle(.iconOnly).scaleEffect(44 / 28)
         case .standIn(let name, let color, _): AppTile(letter: String(name.prefix(1)), color: Color(hex: color))
         }
     }
@@ -354,8 +353,6 @@ struct PickedRow: View {
     @ViewBuilder private var name: some View {
         switch item {
         case .app(let t): Label(t).labelStyle(.titleOnly).tokenTitle()
-        case .site(let t): Label(t).labelStyle(.titleOnly).tokenTitle()
-        case .category(let t): Label(t).labelStyle(.titleOnly).tokenTitle()
         case .standIn(let name, _, _): OkieText(text: name, size: 18, weight: .heavy)
         }
     }
@@ -363,8 +360,6 @@ struct PickedRow: View {
     private var kind: String {
         switch item {
         case .app: "App"
-        case .site: "Website"
-        case .category: "Category"
         case .standIn(_, _, let kind): kind
         }
     }

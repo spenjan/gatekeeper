@@ -10,10 +10,7 @@ struct GatekeeperApp: App {
 
     init() {
         OkieFonts.register()
-        Screenshots.prepareStorage()
-        let model = AppModel.shared
-        Screenshots.apply(to: model)
-        _model = State(initialValue: model)
+        _model = State(initialValue: AppModel.shared)
     }
 
     @ViewBuilder private var root: some View {
@@ -38,7 +35,10 @@ struct GatekeeperApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
                         model.refresh()
-                        Task { await store.refresh() }
+                        Task {
+                            await store.refresh()
+                            await model.checkNotifications()
+                        }
                     }
                 }
         }
@@ -49,22 +49,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        PleadNotifications.registerCategories()
         PleadNotifications.installSounds()
         return true
     }
 
-    // A case typed or dictated into the banner arrives here with the app in the
-    // background: hear it without opening Gatekeeper.
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
-        if response.actionIdentifier == PleadNotifications.replyAction,
-           let reply = response as? UNTextInputNotificationResponse {
-            await BackgroundJudge.handle(reply: reply.userText, userInfo: info)
-            return
-        }
-        // Tapping the banner itself opens the plead screen for that app.
+        // Tapping the note opens the ask for that app.
         await MainActor.run {
             let model = AppModel.shared
             if response.actionIdentifier == UNNotificationDefaultActionIdentifier,

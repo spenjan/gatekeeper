@@ -19,8 +19,6 @@ struct AppDetailView: View {
         var onPass = false
         /// Okie's yes can be taken back early ("Lock it now").
         var lockable = false
-        /// How long Okie has kept it shut, all told.
-        var keptOff: TimeInterval = 0
         /// Today: times you walked away from it, and times you asked for it.
         var walkedAway = 0
         var asked = 0
@@ -56,7 +54,6 @@ struct AppDetailView: View {
         var board = Board(status: status, reason: model.blockReason(for: app.key),
                           last: model.rulings.last { $0.appKey == app.key && $0.outcome.isHearing },
                           passesLeft: model.passesLeft, onPass: model.livePass != nil)
-        board.keptOff = BlockedTime.seconds(for: app.key, at: now)
         let today = model.rulings.filter { $0.appKey == app.key && Calendar.current.isDateInToday($0.at) }
         board.walkedAway = today.filter { $0.outcome == .walkedAway }.count
         board.asked = today.filter { $0.outcome.isHearing }.count
@@ -85,7 +82,10 @@ struct AppDetailView: View {
                         .foregroundStyle(Color.okInkSoft)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                OkieButton(name.map { "Open \($0)" } ?? "Open it", kind: .open) { dismiss() }
+                // Okie can't open another app, so it says where to go.
+                OkieText(text: "\(name ?? "It")\u{2019}s open now. Head back to it.", size: 16, lineHeight: 1.4,
+                         color: Palette.inkSoft, alignment: .center)
+                    .frame(maxWidth: .infinity)
                 if board.onPass {
                     OkieButton("End it now", kind: .secondary) { model.endEverythingPass() }
                 } else if board.lockable {
@@ -103,7 +103,7 @@ struct AppDetailView: View {
                     OkieButton("Ask Okie") { model.plead(for: app) }
                     if board.passesLeft > 0 {
                         OkieButton("Use a free pass", kind: .text) {
-                            model.standInPlea = .init(app: app, transcript: nil, step: .freePass)
+                            model.askingForPass = app
                         }
                     }
                 }
@@ -148,10 +148,9 @@ struct AppDetailView: View {
         .padding(.bottom, 4)
     }
 
-    /// How long it's been kept shut, and today's walk-aways and asks.
+    /// Today's walk-aways and asks.
     private func tally(_ board: Board) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            number(Self.kept(board.keptOff), "kept off")
             number("\(board.walkedAway)", "walked away today")
             number("\(board.asked)", "asked today")
         }
@@ -168,15 +167,6 @@ struct AppDetailView: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-    }
-
-    /// "3d 4h", "5h 12m", "40m".
-    static func kept(_ seconds: TimeInterval) -> String {
-        let m = Int(seconds) / 60
-        let (d, h, min) = (m / 1440, (m % 1440) / 60, m % 60)
-        if d > 0 { return "\(d)d \(h)h" }
-        if h > 0 { return "\(h)h \(min)m" }
-        return "\(min)m"
     }
 
     // MARK: Pieces

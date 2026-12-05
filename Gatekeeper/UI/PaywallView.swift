@@ -1,12 +1,11 @@
 import StoreKit
 import SwiftUI
 
-/// Shown until there's an active subscription. No trial. Someone new sees Okie say hi and
-/// how it goes first (`OkieIntro`), then this; a lapsed subscriber comes straight here.
+/// Shown after setup until there's an active subscription. If the App Store has a free
+/// trial on a plan and this Apple Account can still use it, the plan and the button say so.
 struct PaywallView: View {
     @Environment(Store.self) private var store
     @Environment(AppModel.self) private var model
-    @AppStorage(OkieIntro.seenKey) private var introSeen = false
     @State private var choice = Store.yearly
     @State private var message: String?
     /// Design check only: prices without an App Store.
@@ -21,14 +20,6 @@ struct PaywallView: View {
     #endif
 
     var body: some View {
-        if !model.onboarded, !introSeen, !Screenshots.active, fixturePrices == nil {
-            OkieIntro { introSeen = true }
-        } else {
-            paywall
-        }
-    }
-
-    private var paywall: some View {
         OkieScreen(top: 44, side: 24, bottom: 26, spacing: 14) {
             OkieView(mood: .hello, width: 170)
                 .frame(maxWidth: .infinity)
@@ -50,14 +41,14 @@ struct PaywallView: View {
                 OkieText(text: message, size: 15, lineHeight: 1.35, color: Palette.brick, alignment: .center)
             }
             // Not on the board: App Review wants the renewal terms next to the price.
-            OkieText(text: "Renews automatically until you cancel in Settings, at least a day before it renews.",
+            OkieText(text: terms,
                      size: 14, lineHeight: 1.35, color: Palette.inkSoft, alignment: .center)
             OkieButton(store.busy ? "One moment" : buyTitle) { buy() }
                 .disabled(price(for: choice) == nil || store.busy)
             HStack(spacing: 18) {
                 Button("Restore") { Task { message = await store.restore() } }
                 Link("Terms", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
-                Link("Privacy", destination: URL(string: "https://gatekeeper.spencerjanis.work/privacy")!)
+                Link("Privacy", destination: URL(string: "https://okie.spencerjanis.work/privacy")!)
             }
             .sans(15)
             .underline()
@@ -69,9 +60,10 @@ struct PaywallView: View {
 
     /// What the subscription buys (App Review 3.1.2(c)).
     static let features = [
-        "Okie holds any apps and sites you pick",
+        "Okie holds any apps you pick",
         "Ask by talking or typing. It almost always says yes",
         "Everything stays on your phone",
+        "Needs an iPhone with Apple Intelligence",
     ]
 
     // MARK: Plans
@@ -93,13 +85,38 @@ struct PaywallView: View {
 
     private func price(for id: String) -> String? {
         if let fixturePrices { return fixturePrices[id] }
-        if Screenshots.active { return id == Store.yearly ? "$9.99" : "$0.99" }
         return store.products.first { $0.id == id }?.displayPrice
+    }
+
+    /// "7 days", when the plan has a free trial this Apple Account can still use.
+    private func trial(for id: String) -> String? {
+        guard fixturePrices == nil, store.trialEligible,
+              let offer = store.products.first(where: { $0.id == id })?.subscription?.introductoryOffer,
+              offer.paymentMode == .freeTrial else { return nil }
+        return Self.spoken(offer.period)
+    }
+
+    static func spoken(_ period: Product.SubscriptionPeriod) -> String {
+        let n = period.value
+        switch period.unit {
+        case .day: return n == 1 ? "1 day" : "\(n) days"
+        case .week: return n == 1 ? "7 days" : "\(n) weeks"
+        case .month: return n == 1 ? "1 month" : "\(n) months"
+        case .year: return n == 1 ? "1 year" : "\(n) years"
+        @unknown default: return "\(n)"
+        }
     }
 
     private var buyTitle: String {
         guard let price = price(for: choice) else { return "Start" }
+        if let trial = trial(for: choice) { return "Try free for \(trial)" }
         return "Start for \(price) a \(choice == Store.yearly ? "year" : "month")"
+    }
+
+    private var terms: String {
+        let renews = "Renews automatically until you cancel in Settings, at least a day before it renews."
+        guard let trial = trial(for: choice), let price = price(for: choice) else { return renews }
+        return "Free for \(trial), then \(price) a \(choice == Store.yearly ? "year" : "month"). " + renews
     }
 
     private func plan(id: String, price: String) -> some View {
@@ -110,7 +127,10 @@ struct PaywallView: View {
                 CheckCircle(on: picked)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(yearly ? "Yearly" : "Monthly").sans(19, .heavy)
-                    Text(yearly ? "Billed once a year" : "Billed every month").sans(15).foregroundStyle(Color.okInkSoft)
+                    Text(trial(for: id).map { "\($0) free, then " + (yearly ? "billed once a year" : "billed every month") }
+                         ?? (yearly ? "Billed once a year" : "Billed every month"))
+                        .sans(15).foregroundStyle(Color.okInkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 0) {

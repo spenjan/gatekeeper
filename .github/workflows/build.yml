@@ -110,7 +110,6 @@ jobs:
             cp "$RUNNER_TEMP/signing/shieldconfig.mobileprovision" "$d/$GK_UUID_SHIELDCONFIG.mobileprovision"
             cp "$RUNNER_TEMP/signing/shieldaction.mobileprovision" "$d/$GK_UUID_SHIELDACTION.mobileprovision"
             cp "$RUNNER_TEMP/signing/monitor.mobileprovision" "$d/$GK_UUID_MONITOR.mobileprovision"
-            cp "$RUNNER_TEMP/signing/report.mobileprovision" "$d/$GK_UUID_REPORT.mobileprovision"
           done
 
       - name: Archive (signed for development)
@@ -124,7 +123,7 @@ jobs:
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM="$TEAM_ID" \
             GK_PROFILE_APP="$GK_PROFILE_APP" GK_PROFILE_SHIELDCONFIG="$GK_PROFILE_SHIELDCONFIG" \
             GK_PROFILE_SHIELDACTION="$GK_PROFILE_SHIELDACTION" GK_PROFILE_MONITOR="$GK_PROFILE_MONITOR" \
-            GK_PROFILE_REPORT="$GK_PROFILE_REPORT" OKIE_EXTRA_FLAGS=OKIE_EVAL \
+            OKIE_EXTRA_FLAGS=OKIE_EVAL \
             | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
           test -d build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app || { grep -B2 -A6 "error:" build/archive.log | head -150; tail -60 build/archive.log; exit 1; }
           codesign -d --entitlements :- build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app | head -40
@@ -145,7 +144,6 @@ jobs:
               <key>${GK_BUNDLE_SHIELDCONFIG}</key><string>${GK_PROFILE_SHIELDCONFIG}</string>
               <key>${GK_BUNDLE_SHIELDACTION}</key><string>${GK_PROFILE_SHIELDACTION}</string>
               <key>${GK_BUNDLE_MONITOR}</key><string>${GK_PROFILE_MONITOR}</string>
-              <key>${GK_BUNDLE_REPORT}</key><string>${GK_PROFILE_REPORT}</string>
             </dict>
             <key>thinning</key><string>&lt;none&gt;</string>
           </dict></plist>

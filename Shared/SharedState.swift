@@ -120,19 +120,32 @@ enum SharedState {
         static let passes = "passUses"
         static let everything = "everythingPass"
         static let customRules = "customRules"
-        static let sites = "blockedSites"
+        static let legacySites = "blockedSites"
+        static let shieldStates = "shieldStates"
         static let subscribed = "subscribed"
         static let okieSounds = "okieSounds"
         static let shieldFaces = "shieldFaces"
     }
 
-    static let rulingLimit = 3000
+    /// History is kept for 90 days, and never more than this many entries.
+    static let rulingLimit = 1000
+    static let rulingAge: TimeInterval = 90 * 24 * 3600
 
     // MARK: Setup
 
+    /// The apps Okie holds. Okie holds apps only: a picked category arrives as its apps
+    /// (see `appsOnly`), and websites are dropped.
     static var selection: FamilyActivitySelection {
-        get { read(Key.selection) ?? FamilyActivitySelection() }
-        set { write(newValue, Key.selection) }
+        get { appsOnly(read(Key.selection) ?? FamilyActivitySelection()) }
+        set { write(appsOnly(newValue), Key.selection) }
+    }
+
+    /// A pick with only its apps kept. The picker is opened with whole categories turned
+    /// into their apps, so nothing someone picked is lost here except websites.
+    static func appsOnly(_ picked: FamilyActivitySelection) -> FamilyActivitySelection {
+        var only = FamilyActivitySelection(includeEntireCategory: true)
+        only.applicationTokens = picked.applicationTokens
+        return only
     }
 
     static var isEnabled: Bool {
@@ -177,14 +190,6 @@ enum SharedState {
         set { write(newValue, Key.customRules) }
     }
 
-    // MARK: Websites typed or checked by name
-
-    /// Sites blocked in Safari by name, like "reddit.com". Separate from the picker's tokens.
-    static var blockedSites: [String] {
-        get { read(Key.sites) ?? [] }
-        set { write(newValue, Key.sites) }
-    }
-
     // MARK: Free passes
 
     static var passUses: [PassUse] {
@@ -217,11 +222,51 @@ enum SharedState {
 
     static var rulings: [Ruling] {
         get { read(Key.rulings) ?? [] }
-        set { write(Array(newValue.suffix(rulingLimit)), Key.rulings) }
+        set {
+            let cutoff = Date.now.addingTimeInterval(-rulingAge)
+            let kept = Array(newValue.filter { $0.at > cutoff }.suffix(rulingLimit))
+            write(kept, Key.rulings)
+            write(ShieldState.all(from: kept), Key.shieldStates)
+        }
     }
 
     static func record(_ ruling: Ruling) {
         rulings = rulings + [ruling]
+    }
+
+    /// Walking away from an app. After a no, the shield and the app both offer "Okay, fine":
+    /// only the first one counts, so one no is never two walk-aways.
+    static func recordWalkAway(key: String, appName: String?, now: Date = .now) {
+        let mine = rulings.filter { $0.appKey == key }
+        if let last = mine.last, last.outcome == .walkedAway,
+           let hearing = mine.last(where: { $0.outcome.isHearing }), hearing.outcome == .denied,
+           last.at > hearing.at {
+            return
+        }
+        record(Ruling(appKey: key, appName: appName, words: "", outcome: .walkedAway, reason: "", at: now))
+    }
+
+    /// "Forget what I told you": everything older than an hour goes, and what's left keeps
+    /// only what a nap or a repeat check needs, with the words taken out.
+    static func forgetHistory(now: Date = .now) {
+        rulings = rulings.filter { now.timeIntervalSince($0.at) < 3600 }.map {
+            var r = $0
+            r.words = ""
+            r.reason = ""
+            return r
+        }
+    }
+
+    // MARK: What the shield needs to know
+
+    /// Where each app's asking stands, kept small so the shield never reads the history.
+    /// Rewritten whenever the history changes.
+    static var shieldStates: [String: ShieldState] {
+        read(Key.shieldStates) ?? [:]
+    }
+
+    static func shieldState(for key: String) -> ShieldState {
+        shieldStates[key] ?? ShieldState()
     }
 
     /// The most recent ruling for an app, if any.
@@ -324,47 +369,40 @@ enum ShieldManager {
             pass = nil
         }
 
-        // No subscription: the gate is paused, never a lock nobody can open.
-        guard SharedState.isEnabled, SharedState.subscribed else {
+        // No subscription: Okie is paused, never a lock nobody can open.
+        // A free pass for everything: nothing is held until it runs out.
+        guard SharedState.isEnabled, SharedState.subscribed, pass == nil else {
             Gate.store.clearAllSettings()
-            BlockedTime.settle(now: now, shielded: [], unlockedUntil: [:])
-            return
-        }
-
-        // A free pass for everything: nothing is shielded until it runs out.
-        if let pass {
-            Gate.store.clearAllSettings()
-            var openUntil: [String: Date] = [:]
-            for token in SharedState.selection.applicationTokens {
-                if let k = SharedState.key(for: token) { openUntil[k] = pass.expires }
-            }
-            BlockedTime.settle(now: now, shielded: [], unlockedUntil: openUntil)
             return
         }
 
         let unlocked = Set(live.map(\.token))
-        let selection = SharedState.selection
-        let apps = selection.applicationTokens.subtracting(unlocked)
-
-        var openUntil: [String: Date] = [:]
-        for grant in live where selection.applicationTokens.contains(grant.token) {
-            if let k = SharedState.key(for: grant.token) { openUntil[k] = grant.expires }
-        }
-        BlockedTime.settle(now: now, shielded: Set(apps.compactMap { SharedState.key(for: $0) }),
-                           unlockedUntil: openUntil)
+        let apps = SharedState.selection.applicationTokens.subtracting(unlocked)
         Gate.store.shield.applications = apps.isEmpty ? nil : apps
-        Gate.store.shield.applicationCategories = selection.categoryTokens.isEmpty
-            ? nil
-            : .specific(selection.categoryTokens, except: unlocked)
-        // Websites picked one by one, and the websites in picked categories.
-        Gate.store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
-        Gate.store.shield.webDomainCategories = selection.categoryTokens.isEmpty
-            ? nil
-            : .specific(selection.categoryTokens)
-        // Websites added by name: Safari's own content filter blocks them.
-        let sites = SharedState.blockedSites
-        Gate.store.webContent.blockedByFilter = sites.isEmpty
-            ? nil
-            : .specific(Set(sites.map { WebDomain(domain: $0) }))
+        // Okie holds apps only. These clear anything an earlier build left behind.
+        Gate.store.shield.applicationCategories = nil
+        Gate.store.shield.webDomains = nil
+        Gate.store.shield.webDomainCategories = nil
+        Gate.store.webContent.blockedByFilter = nil
+    }
+}
+
+/// Where one app's asking stands, for the shield.
+struct ShieldState: Codable, Equatable {
+    /// Okie's napping until then.
+    var napUntil: Date?
+    /// One more ask is open until then.
+    var askAgainUntil: Date?
+
+    /// Every app with a nap or a second ask still open.
+    static func all(from rulings: [Ruling], now: Date = .now) -> [String: ShieldState] {
+        let recent = rulings.filter { now.timeIntervalSince($0.at) < 3600 && $0.outcome.isHearing }
+        var states: [String: ShieldState] = [:]
+        for key in Set(recent.map(\.appKey)) {
+            let state = ShieldState(napUntil: Rules.cooldownEnds(for: key, rulings: recent, now: now),
+                                    askAgainUntil: Rules.appealOpenUntil(for: key, rulings: recent, now: now))
+            if state != ShieldState() { states[key] = state }
+        }
+        return states
     }
 }

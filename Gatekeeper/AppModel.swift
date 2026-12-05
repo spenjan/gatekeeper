@@ -19,27 +19,28 @@ final class AppModel {
     var passUses = SharedState.passUses
     var everythingPass = SharedState.everythingPass
     var customRules = SharedState.customRules
-    var sites = SharedState.blockedSites
+    /// Notifications are how the shield reaches Okie. False once someone turns them off.
+    var notificationsOn = true
     var pending: AccessRequest?
-    /// Anything that makes the gate weaker (switching it off, taking apps out, a new
-    /// reason for blocking, changing a house rule) waits 60 seconds first, so it's never an impulse.
-    /// Switching it off and taking apps out also take a case the judge accepts.
-    /// Making the gate stronger is instant.
+    /// An app's own page asked for a free pass: the ask screen opens on that step.
+    var askingForPass: GatedApp?
+    /// Anything that makes Okie hold less (switching it off, taking apps out, a new
+    /// reason for an app, changing a house rule) waits 60 seconds first, so it's never an
+    /// impulse. Switching it off and taking apps out also ask you to say why first.
+    /// Making Okie hold more is instant.
     enum Loosening {
         case turnOff
         case apps(FamilyActivitySelection)
-        case sites([String])
         case reason(key: String, text: String)
         case rules([HouseRule])
     }
 
-    /// A case to turn the gate off or take apps out, waiting to be heard.
+    /// A change that makes Okie hold less, waiting for you to say why.
     struct Release: Identifiable {
         let id = UUID()
         var change: Loosening
         /// The apps it would free, with their keys for looking up why they were blocked.
         var apps: [GatedApp]
-        var others: [String] = []
         /// Set when the case is for rewriting or deleting one of your own rules.
         var rule: (old: String, new: String?)? = nil
         var isTurnOff: Bool {
@@ -79,7 +80,7 @@ final class AppModel {
             try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
         } catch {
             authorized = AuthorizationCenter.shared.authorizationStatus == .approved
-            return authorized ? nil : "Screen Time access wasn\u{2019}t granted. Gatekeeper can\u{2019}t put a gate on apps without it."
+            return authorized ? nil : "Screen Time access wasn\u{2019}t allowed. Okie can\u{2019}t hold apps without it."
         }
         authorized = AuthorizationCenter.shared.authorizationStatus == .approved
         return nil
@@ -94,6 +95,11 @@ final class AppModel {
     func notificationsAllowed() async -> Bool {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         return settings.authorizationStatus == .authorized
+    }
+
+    /// Re-reads whether notifications are allowed (Home shows a line when they're off).
+    func checkNotifications() async {
+        notificationsOn = await notificationsAllowed()
     }
 
     func finishOnboarding() {
@@ -111,13 +117,12 @@ final class AppModel {
     }
 
     /// Applies a new pick from the app picker. Additions take effect now. Returns the
-    /// new apps that still need a reason, and, when apps came out with Okie on, the case
-    /// to hear first (removals wait for it).
-    func pickApps(_ new: FamilyActivitySelection) -> (needReasons: [GatedApp], release: Release?) {
+    /// new apps that still need a reason, and, when apps came out with Okie on, the
+    /// change to say why for first (removals wait for it).
+    func pickApps(_ picked: FamilyActivitySelection) -> (needReasons: [GatedApp], release: Release?) {
+        let new = SharedState.appsOnly(picked)
         let old = selection
         let onlyAdds = new.applicationTokens.isSuperset(of: old.applicationTokens)
-            && new.categoryTokens.isSuperset(of: old.categoryTokens)
-            && new.webDomainTokens.isSuperset(of: old.webDomainTokens)
         let added = new.applicationTokens.subtracting(old.applicationTokens)
             .map(GatedApp.init(token:))
             .filter { SharedState.blockReason(for: $0.key) == nil }
@@ -125,50 +130,16 @@ final class AppModel {
         let needReasons = onboarded ? added : []
 
         if onboarded, enabled, !onlyAdds {
-            // Additions take effect now; removals need a case, then wait.
+            // Additions take effect now; removals wait until you've said why.
             var now = old
             now.applicationTokens.formUnion(new.applicationTokens)
-            now.categoryTokens.formUnion(new.categoryTokens)
-            now.webDomainTokens.formUnion(new.webDomainTokens)
             applySelection(now)
             let removed = old.applicationTokens.subtracting(new.applicationTokens)
                 .map(GatedApp.init(token:)).sorted { $0.key < $1.key }
-            var others: [String] = []
-            let categories = old.categoryTokens.subtracting(new.categoryTokens).count
-            let sites = old.webDomainTokens.subtracting(new.webDomainTokens).count
-            if categories > 0 { others.append(categories == 1 ? "a category" : "\(categories) categories") }
-            if sites > 0 { others.append(sites == 1 ? "a website" : "\(sites) websites") }
-            return (needReasons, Release(change: .apps(new), apps: removed, others: others))
+            return (needReasons, Release(change: .apps(new), apps: removed))
         }
         applySelection(new)
         return (needReasons, nil)
-    }
-
-    /// Sites by name. Adding is instant; taking one out takes a case, like an app.
-    func saveSites(_ new: [String]) {
-        if let release = pickSites(new) { sheets.append(.release(release)) }
-    }
-
-    /// Like `pickApps`: additions now, and the case to hear when sites came out with Okie on.
-    func pickSites(_ new: [String]) -> Release? {
-        let old = sites
-        let removed = old.filter { !new.contains($0) }
-        if onboarded, enabled, !removed.isEmpty {
-            applySites(old + new.filter { !old.contains($0) })
-            return Release(change: .sites(new), apps: [], others: removed)
-        }
-        applySites(new)
-        return nil
-    }
-
-    private func applySites(_ new: [String]) {
-        sites = new
-        SharedState.blockedSites = new
-        if !new.isEmpty, !enabled {
-            setEnabled(true)
-        } else {
-            refresh()
-        }
     }
 
     // MARK: Why each app is blocked
@@ -177,7 +148,7 @@ final class AppModel {
         blockReasons[key].flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// Saving a first reason is instant. Replacing one could make the judge easier on
+    /// Saving a first reason is instant. Replacing one could make Okie easier on
     /// you, so it waits 60 seconds like any other loosening.
     func setReason(_ text: String, for key: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -208,7 +179,7 @@ final class AppModel {
     private func applySelection(_ new: FamilyActivitySelection) {
         selection = new
         SharedState.selection = new
-        if !new.applicationTokens.isEmpty || !new.categoryTokens.isEmpty, !enabled {
+        if !new.applicationTokens.isEmpty, !enabled {
             setEnabled(true)
         } else {
             refresh()
@@ -222,16 +193,16 @@ final class AppModel {
         refresh()
     }
 
-    /// Turning the gate off takes a case first. See `Release`.
+    /// Turning Okie off asks you to say why first. See `Release`.
     func requestTurnOff() {
         guard !sheets.contains(where: { if case .release(let r) = $0 { return r.isTurnOff } else { return false } })
         else { return }
         sheets.append(.release(Release(change: .turnOff, apps: gatedApps)))
     }
 
-    /// The judge accepted the case (or couldn't run): now the wait starts.
-    func startRelease(_ release: Release, judged: Bool) {
-        loosen(release.change, delay: judged ? Self.looseningDelay : Rules.unjudgedLooseningDelay)
+    /// You said why: now the wait starts.
+    func startRelease(_ release: Release) {
+        loosen(release.change)
     }
 
     func cancelTurnOff() { cancelLoosening() }
@@ -256,8 +227,6 @@ final class AppModel {
             setEnabled(false)
         case .apps(let new):
             applySelection(new)
-        case .sites(let new):
-            applySites(new)
         case .reason(let key, let text):
             storeReason(text, for: key)
         case .rules(let rules):
@@ -276,7 +245,6 @@ final class AppModel {
         passUses = SharedState.passUses
         everythingPass = SharedState.everythingPass
         customRules = SharedState.customRules
-        sites = SharedState.blockedSites
         authorized = AuthorizationCenter.shared.authorizationStatus == .approved
         if let request = SharedState.pendingRequest, Date.now.timeIntervalSince(request.createdAt) < 600,
            request.transcript != nil {
@@ -284,29 +252,13 @@ final class AppModel {
         }
     }
 
-    /// Apps behind the gate, in a stable order.
+    /// The apps Okie holds, in a stable order.
     var gatedApps: [GatedApp] {
-        if let standIns { return standIns }
-        return selection.applicationTokens.map(GatedApp.init(token:)).sorted { $0.key < $1.key }
-    }
-
-    /// Screenshot mode only: stand-in apps shown instead of the Screen Time selection.
-    var standIns: [GatedApp]?
-    /// Screenshot mode only: a plead screen shown for a stand-in app.
-    var standInPlea: StandInPlea?
-
-    struct StandInPlea: Identifiable {
-        var app: GatedApp
-        var transcript: String?
-        var step: AskView.Step
-        var id: String { app.key }
+        selection.applicationTokens.map(GatedApp.init(token:)).sorted { $0.key < $1.key }
     }
 
     func plead(for app: GatedApp) {
-        guard let token = app.token else {
-            standInPlea = StandInPlea(app: app, transcript: nil, step: .asking)
-            return
-        }
+        guard let token = app.token else { return }
         let request = AccessRequest(token: token, createdAt: .now)
         SharedState.pendingRequest = request
         pending = request
@@ -315,7 +267,7 @@ final class AppModel {
     func finishPleading() {
         SharedState.pendingRequest = nil
         pending = nil
-        standInPlea = nil
+        askingForPass = nil
     }
 
     func relock(_ grant: UnlockGrant) {
@@ -327,15 +279,15 @@ final class AppModel {
 
     // MARK: Your own house rules
 
-    /// Adding a rule makes the gate stricter, so it's instant.
+    /// Adding a rule makes Okie stricter, so it's instant.
     func addRule(_ text: String) {
         let text = Rules.clean(text)
         guard !text.isEmpty, customRules.count < Rules.customRuleLimit else { return }
         storeRules(customRules + [HouseRule(text: String(text.prefix(Rules.customRuleLength)))])
     }
 
-    /// Rewrites (or with `text` nil, deletes) a rule. With the gate on, that takes a case
-    /// the judge accepts and then 60 seconds: the returned case is to be heard first.
+    /// Rewrites (or with `text` nil, deletes) a rule. With Okie on, that asks you to say
+    /// why and then waits 60 seconds: the returned change is to be shown first.
     func changeRule(_ rule: HouseRule, to text: String?) -> Release? {
         let cleaned = text.map(Rules.clean).map { String($0.prefix(Rules.customRuleLength)) }
         if let cleaned, cleaned.isEmpty || cleaned == rule.text { return nil }

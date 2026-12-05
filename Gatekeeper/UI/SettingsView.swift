@@ -12,7 +12,7 @@ enum SettingsRoute: Hashable {
     case release(ReleaseRoute)
 }
 
-/// A case to loosen Okie, as a stack page.
+/// A change that makes Okie hold less, as a stack page.
 struct ReleaseRoute: Hashable {
     var release: AppModel.Release
     static func == (a: Self, b: Self) -> Bool { a.release.id == b.release.id }
@@ -26,11 +26,9 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var path: [SettingsRoute] = []
     @State private var sounds = SharedState.okieSounds
-    @State private var choosing = false
     @State private var pickingApps = false
-    @State private var pickingSites = false
     @State private var pickedApps: FamilyActivitySelection?
-    @State private var pickedSites: [String]?
+    @State private var forgetting = false
     @State private var reasonsFor: [GatedApp]?
     @State private var afterReasons: AppModel.Release?
     @State private var history = false
@@ -56,10 +54,14 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $history) { RulingsView() }
         .manageSubscriptionsSheet(isPresented: $managing)
-        .confirmationDialog("What should Okie hold?", isPresented: $choosing, titleVisibility: .hidden) {
-            Button("Apps") { pickingApps = true }
-            Button("Websites") { pickingSites = true }
-            Button("Cancel", role: .cancel) {}
+        .confirmationDialog("Forget what you told Okie?", isPresented: $forgetting, titleVisibility: .visible) {
+            Button("Forget it", role: .destructive) {
+                SharedState.forgetHistory()
+                model.refresh()
+            }
+            Button("Never mind", role: .cancel) {}
+        } message: {
+            Text("Okie erases the reasons you gave and what it said back. The last hour's naps still count.")
         }
         .sheet(isPresented: $pickingApps, onDismiss: {
             if let picked = pickedApps {
@@ -70,14 +72,6 @@ struct SettingsView: View {
             pickedApps = nil
         }) {
             AppPickerSheet(selection: model.selection) { pickedApps = $0 }
-        }
-        .fullScreenCover(isPresented: $pickingSites, onDismiss: {
-            if let picked = pickedSites, let release = model.pickSites(picked) {
-                path.append(.release(ReleaseRoute(release: release)))
-            }
-            pickedSites = nil
-        }) {
-            SitePickerSheet(sites: model.sites) { pickedSites = $0 }
         }
         .fullScreenCover(item: Binding(get: { reasonsFor.map(ReasonsBatch.init) }, set: { if $0 == nil { reasonsFor = nil } }),
                onDismiss: showAfterReasons) { batch in
@@ -103,10 +97,12 @@ struct SettingsView: View {
             OkieTitle(text: "Settings", size: 42, alignment: .natural)
             OkieCard {
                 VStack(spacing: 0) {
-                    row("Apps Okie holds", detail: heldOverride ?? held) { choosing = true }
+                    row("Apps Okie holds", detail: heldOverride ?? held) { pickingApps = true }
                     row("What Okie said") { history = true }
                     row("Okie's rules") { path.append(.okieRules) }
-                    row("Your rules") { path.append(.yourRules) }
+                    if Rules.houseRulesOn {
+                        row("Your rules") { path.append(.yourRules) }
+                    }
                 }
             }
             OkieCard {
@@ -119,17 +115,18 @@ struct SettingsView: View {
                         row("Turn Okie on") { model.setEnabled(true) }
                     }
                     row("Take apps out") { path.append(.removeApps) }
+                    row("Forget what I told you") { forgetting = true }
                 }
             }
             OkieCard {
                 VStack(spacing: 0) {
                     row("Manage subscription") { managing = true }
                     row("Terms") { open("https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") }
-                    row("Privacy") { open("https://gatekeeper.spencerjanis.work/privacy") }
-                    row("Help") { open("https://gatekeeper.spencerjanis.work/support") }
+                    row("Privacy") { open("https://okie.spencerjanis.work/privacy") }
+                    row("Help") { open("https://okie.spencerjanis.work/support") }
                 }
             }
-            OkieText(text: "Ask Okie \(version) \u{00B7} drawn by Haven", size: 14, lineHeight: 1.4,
+            OkieText(text: "Ask Okie \(version) \u{00B7} drawn in sidewalk chalk", size: 14, lineHeight: 1.4,
                      color: Palette.inkSoft, alignment: .center)
                 .frame(maxWidth: .infinity)
             #if OKIE_EVAL
@@ -177,17 +174,10 @@ struct SettingsView: View {
         AppModel.Release(change: .turnOff, apps: model.gatedApps)
     }
 
-    /// "4 apps, 1 website, 1 category".
+    /// "4 apps".
     private var held: String {
-        let s = model.selection
-        let apps = s.applicationTokens.count
-        let sites = s.webDomainTokens.count + model.sites.count
-        let groups = s.categoryTokens.count
-        var parts: [String] = []
-        if apps > 0 { parts.append(apps == 1 ? "1 app" : "\(apps) apps") }
-        if sites > 0 { parts.append(sites == 1 ? "1 website" : "\(sites) websites") }
-        if groups > 0 { parts.append(groups == 1 ? "1 category" : "\(groups) categories") }
-        return parts.isEmpty ? "None yet" : parts.joined(separator: ", ")
+        let apps = model.selection.applicationTokens.count
+        return apps == 0 ? "None yet" : apps == 1 ? "1 app" : "\(apps) apps"
     }
 
     private var version: String {
@@ -210,7 +200,7 @@ struct OkieRulesView: View {
             "Okie says yes unless the reason is really bad.",
             "Real-life stuff always wins: school, work, family, getting somewhere.",
             "Same excuse over and over? Okie notices.",
-            "Okie picks how long you get. Need longer? Ask, and say why.",
+            "Okie offers a time with its yes. Want a different one? Just pick it.",
             "After a no, you can ask once more. After two, Okie naps for \(Int(Rules.cooldownLength / 60)) minutes.",
             "Free passes skip the chat: \(Rules.passesPerWindow) a week, \(Rules.passMinutes) minutes each.",
         ]
@@ -293,9 +283,9 @@ struct YourRulesView: View {
 
 // MARK: - Take apps out
 
-/// Pick apps to take off Okie's list. Taking them out is a case for Okie, then 60 seconds.
+/// Pick apps to take off Okie's list. Okie asks why, then it takes 60 seconds.
 struct RemoveAppsView: View {
-    /// With the case to hear, or nil when the apps came out right away (Okie off).
+    /// With the change to say why for, or nil when the apps came out right away (Okie off).
     var done: (AppModel.Release?) -> Void = { _ in }
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

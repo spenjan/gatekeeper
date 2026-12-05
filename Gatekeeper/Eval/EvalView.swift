@@ -134,6 +134,9 @@ final class EvalModel {
         if !times.isEmpty {
             lines.append(String(format: "Seconds per answer: median %.1f, slowest %.1f", times[times.count / 2], times.last!))
         }
+        if let first = rows.first?.runs.first {
+            lines.append(String(format: "First answer of this test: %.1f seconds", first.seconds))
+        }
         return lines.joined(separator: "\n")
     }
 
@@ -145,9 +148,24 @@ final class EvalModel {
         }
     }
 
+    /// "iPhone17,1": which iPhone this is. Different iPhones run different sizes of the
+    /// on-device model, and the model changes with iOS updates, so both go in the report.
+    static var hardware: String {
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: &info.machine) { raw in
+            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+        }
+    }
+
+    static var device: String {
+        "\(hardware), \(UIDevice.current.systemName) \(UIDevice.current.systemVersion) "
+            + "(\(ProcessInfo.processInfo.operatingSystemVersionString))"
+    }
+
     /// Everything, as text to paste somewhere.
     var report: String {
-        var text = "Ask Okie phone test, \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)\n\(summary)\n"
+        var text = "Ask Okie phone test, \(Self.device)\n\(summary)\n"
         text += "\nDifferent from the Mac, or between runs:\n"
         for r in differences {
             text += "- [\(r.sample.set)] \(r.sample.text) | Mac: \(r.sample.macKind ?? "?") | phone: "
@@ -198,6 +216,7 @@ struct EvalView: View {
                         Button("Quick test (\(quick.count) samples, 2 runs each)") { model.start(samples: quick, runs: 2) }
                         Button("Full test (\(EvalSample.all.count) samples, 3 runs each)") { model.start(samples: EvalSample.all, runs: 3) }
                     }
+                    Text(EvalModel.device).font(.footnote).foregroundStyle(.secondary)
                     if !model.note.isEmpty { Text(model.note).foregroundStyle(.red) }
                 }
                 if !model.rows.isEmpty {

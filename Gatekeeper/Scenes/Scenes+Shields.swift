@@ -23,7 +23,6 @@ extension OkieScenes {
             "Shield-Said-No": shield(.saidNo, ig),
             "Shield-Napping": shield(.napping, ig),
             "Shield-Times-Up": shield(.timesUp, ig),
-            "Shield-Website": shield(.website, "reddit.com"),
             "Dark-Shield": shield(.held, ig, dark: true),
             "Notes-Asking": { AnyView(NotesMock(title: "While you ask", rows: [
                 (Notes.question(ig), "now"),
@@ -206,8 +205,6 @@ enum ShieldCheck {
                                 (.freePass, .close))),
             ("Shield-Times-Up", (.timesUp, "Instagram", .listening, "Time's up on Instagram",
                                  "Need more? Ask Okie again.", "Ask Okie", "Close", (.ask, .close))),
-            ("Shield-Website", (.website, "reddit.com", .hello, "Okie's holding reddit.com",
-                                "Tell it why. It'll probably say yes.", "Ask Okie", "Never mind", (.ask, .close))),
         ]
         for (board, b) in boards {
             let content = OkieShield.content(b.face, name: b.name, until: seven)

@@ -1,4 +1,4 @@
-// Generated from Haven's Okie drawings (okie-design) by the layer cutter. Do not edit.
+// Generated from the Okie chalk drawings (okie-design) by the layer cutter. Do not edit.
 // Rects are in Okie's own drawing units: the drawing is 232 x 160, starting at (-6, -6).
 import CoreGraphics
 

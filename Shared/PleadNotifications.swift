@@ -3,19 +3,14 @@ import ManagedSettings
 import UIKit
 import UserNotifications
 
-/// Okie's notifications. While you ask, three beats replace each other per app: the
-/// question, "let me think", then the answer. While an app is open: two minutes left,
-/// then time's up. Words are the boards' Notes-Asking and Notes-Timers.
+/// Okie's notifications. Tapping a held app's shield posts the question, and tapping that
+/// opens the ask. While an app is open: two minutes left, then time's up. Words are the
+/// boards' Notes-Asking and Notes-Timers.
 enum PleadNotifications {
-    static let askCategory = "gatekeeper.ask"
-    static let appealCategory = "gatekeeper.appeal"
-    static let replyAction = "gatekeeper.reply"
     static let tokenKey = "token"
     static let appKey = "app"
-    static let practiceKey = "practice"
     /// Set on the free pass notification: the app should offer the free pass.
     static let freePassKey = "freePass"
-    static let placeholder = "I need it to\u{2026}"
 
     /// The board Okie-Sounds' moments: pops up (hello), yes (granted), no (denied),
     /// two minutes left (ticks), time's up (knock). Deciding and napping are silent here.
@@ -23,15 +18,6 @@ enum PleadNotifications {
         case hello, knock, granted, denied, ticks
         var file: String { rawValue + ".wav" }
         var notificationSound: UNNotificationSound { UNNotificationSound(named: UNNotificationSoundName(file)) }
-    }
-
-    /// Every case is made in Okie itself, so the notifications carry no buttons or reply
-    /// field: tapping one that carries an app opens the ask for that app.
-    static func registerCategories() {
-        UNUserNotificationCenter.current().setNotificationCategories([
-            UNNotificationCategory(identifier: askCategory, actions: [], intentIdentifiers: [], options: []),
-            UNNotificationCategory(identifier: appealCategory, actions: [], intentIdentifiers: [], options: []),
-        ])
     }
 
     static func identifier(for key: String) -> String { "gatekeeper.plead.\(key)" }
@@ -88,8 +74,6 @@ enum PleadNotifications {
                              completion: (() -> Void)? = nil) {
         let content = base(key: key, token: token, appName: appName)
         fill(content, Notes.question(appName))
-        content.categoryIdentifier = Rules.appealOpenUntil(for: key, rulings: SharedState.rulings) != nil
-            ? appealCategory : askCategory
         add(content, key: key, completion: completion)
     }
 
@@ -100,39 +84,7 @@ enum PleadNotifications {
         let content = base(key: key, token: token, appName: appName)
         content.userInfo[freePassKey] = true
         fill(content, Notes.freePass)
-        content.categoryIdentifier = askCategory
         add(content, key: key, completion: completion)
-    }
-
-    static func postWeighing(key: String, words: String) {
-        let content = UNMutableNotificationContent()
-        fill(content, Notes.thinking)
-        content.threadIdentifier = key
-        content.interruptionLevel = .active
-        add(content, key: key)
-    }
-
-    static func postGranted(key: String, appName: String?, minutes: Int, reason: String) {
-        let content = UNMutableNotificationContent()
-        fill(content, Notes.yes(appName, minutes: minutes))
-        content.threadIdentifier = key
-        content.interruptionLevel = .timeSensitive
-        add(content, key: key)
-    }
-
-    static func postDenied(token: ApplicationToken?, key: String, appName: String?, reason: String) {
-        let content = base(key: key, token: token, appName: appName)
-        fill(content, Notes.no(reason))
-        content.categoryIdentifier = appealCategory
-        add(content, key: key)
-    }
-
-    static func postCooldown(key: String, appName: String?, until: Date) {
-        let content = UNMutableNotificationContent()
-        fill(content, Notes.napping(until: until))
-        content.threadIdentifier = key
-        content.interruptionLevel = .timeSensitive
-        add(content, key: key)
     }
 
     // MARK: While it's open
@@ -149,7 +101,6 @@ enum PleadNotifications {
     static func postTimesUp(token: ApplicationToken?, key: String, appName: String?) {
         let content = base(key: key, token: token, appName: appName)
         fill(content, Notes.timesUp(appName))
-        content.categoryIdentifier = askCategory
         content.interruptionLevel = .active
         add(content, key: key)
     }
@@ -171,15 +122,6 @@ enum PleadNotifications {
         fill(content, Notes.passOver)
         content.threadIdentifier = passKey
         add(content, key: passKey)
-    }
-
-    /// Something needs the app to finish (the model couldn't run in the background).
-    static func postFinishInApp(key: String, title: String, body: String) {
-        let content = UNMutableNotificationContent()
-        fill(content, Note(title: title, body: body, mood: .hmm, sound: .hello))
-        content.threadIdentifier = key
-        content.interruptionLevel = .timeSensitive
-        add(content, key: key)
     }
 
     // MARK: Helpers
@@ -217,7 +159,6 @@ enum PleadNotifications {
         content.interruptionLevel = .timeSensitive
         var info: [String: Any] = [appKey: key]
         if let token, let string = SharedState.tokenString(token) { info[tokenKey] = string }
-        if key == practiceKey { info[practiceKey] = true }
         if let appName { info["name"] = appName }
         content.userInfo = info
         return content

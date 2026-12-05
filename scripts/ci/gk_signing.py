@@ -47,14 +47,11 @@ TARGETS = {
     "SHIELDCONFIG": "com.spencerjanis.gatekeeper.shieldconfig",
     "SHIELDACTION": "com.spencerjanis.gatekeeper.shieldaction",
     "MONITOR": "com.spencerjanis.gatekeeper.monitor",
-    "REPORT": "com.spencerjanis.gatekeeper.report",
 }
 
 # Ids this script may register itself if missing, with the capabilities they need.
-# (The first four were registered by hand with the App Group as well.)
-CREATABLE = {
-    "com.spencerjanis.gatekeeper.report": ("Gatekeeper Report", ["FAMILY_CONTROLS"]),
-}
+# (All four were registered by hand, with Family Controls and the App Group.)
+CREATABLE = {}
 
 
 def token():

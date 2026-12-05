@@ -3,6 +3,18 @@ import SwiftUI
 /// Okie's moods. Only the eyes, mouth, right arm and the little marks change between them.
 enum OkieMood: String, CaseIterable {
     case hello, listening, thinking, okay, hmm, napping
+
+    /// What VoiceOver says for Okie in this mood.
+    var spoken: String {
+        switch self {
+        case .hello: "Okie, waving hello"
+        case .listening: "Okie, listening"
+        case .thinking: "Okie, thinking"
+        case .okay: "Okie, happy"
+        case .hmm: "Okie, not so sure"
+        case .napping: "Okie, napping"
+        }
+    }
 }
 
 /// Which crayon Okie is drawn in.
@@ -15,7 +27,7 @@ enum OkieInk: String {
     case white
 }
 
-/// Okie, always moving. Haven's drawing is cut into layers (fill, lines, eyes, mouth, right
+/// Okie, always moving. The chalk drawing is cut into layers (fill, lines, eyes, mouth, right
 /// arm, marks); each mood loops a small snappy motion on those layers and every awake mood
 /// blinks. The drawing itself never morphs. With Reduce Motion on, Okie only blinks.
 struct OkieView: View {
@@ -50,7 +62,8 @@ struct OkieView: View {
         }
         .frame(width: width, height: height)
         .accessibilityElement()
-        .accessibilityLabel("Okie")
+        .accessibilityLabel(mood.spoken)
+        .accessibilityAddTraits(.isImage)
         .onChange(of: mood) { _, _ in popAt = .now }
     }
 

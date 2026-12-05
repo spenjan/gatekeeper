@@ -11,7 +11,7 @@ extension OkieScenes {
             .standIn(name: "Instagram", color: 0xC2417A, kind: "App"),
             .standIn(name: "TikTok", color: 0x1F2A44, kind: "App"),
             .standIn(name: "YouTube", color: 0xC62828, kind: "App"),
-            .standIn(name: "reddit.com", color: 0xD4561E, kind: "Website"),
+            .standIn(name: "Reddit", color: 0xD4561E, kind: "App"),
         ]
         return [
             "Run-Welcome": { AnyView(OkieIntro(step: .welcome) {}.withSceneModel()) },

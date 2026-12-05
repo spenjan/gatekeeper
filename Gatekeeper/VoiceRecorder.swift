@@ -19,6 +19,19 @@ final class VoiceRecorder {
     private var task: SFSpeechRecognitionTask?
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
 
+    /// True until iOS has asked about both the microphone and speech.
+    var needsAsking: Bool {
+        SFSpeechRecognizer.authorizationStatus() == .notDetermined
+            || AVAudioApplication.shared.recordPermission == .undetermined
+    }
+
+    /// Reads whether either is turned off, without making iOS ask.
+    func checkDenied() {
+        let speech = SFSpeechRecognizer.authorizationStatus()
+        denied = speech == .denied || speech == .restricted
+            || AVAudioApplication.shared.recordPermission == .denied
+    }
+
     func requestPermissions() async -> Bool {
         let speech = await withCheckedContinuation { continuation in
             SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }

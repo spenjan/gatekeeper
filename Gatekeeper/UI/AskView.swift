@@ -12,9 +12,6 @@ struct AskView: View {
         case thinking(words: String)
         /// Okie said yes and the app is already open for `minutes`.
         case yes(minutes: Int, reply: String)
-        case longer(offered: Int)
-        case longerYes(minutes: Int, reply: String)
-        case longerNo(minutes: Int, reply: String)
         case no(reply: String, tip: String)
         case napping(until: Date)
         case freePass
@@ -25,7 +22,8 @@ struct AskView: View {
     @Environment(AppModel.self) private var model
     @State private var recorder = VoiceRecorder()
     @State private var step: Step
-    @State private var longerMinutes = 30
+    /// The time on the yes screen. Starts at what Okie offered; tapping another changes it.
+    @State private var minutesPicked = 15
     @State private var passError: String?
     @FocusState private var typing: Bool
     /// Design check only: shows the talking state without a microphone.
@@ -40,29 +38,31 @@ struct AskView: View {
     }
 
     #if DEBUG
-    /// Board fixtures: words in the field, the mic state, the time picked on "I need longer".
-    init(scene app: GatedApp, step: Step, words: String = "", listening: Bool = false,
-         micOff: Bool = false, longer: Int = 30) {
+    /// Board fixtures: words in the field and the mic state.
+    init(scene app: GatedApp, step: Step, words: String = "", listening: Bool = false, micOff: Bool = false) {
         self.init(app: app, transcript: words, step: step)
         fakeListening = listening
         recorder.denied = micOff
-        _longerMinutes = State(initialValue: longer)
+        if case .yes(let minutes, _) = step { _minutesPicked = State(initialValue: minutes) }
     }
     #endif
 
     private var name: String { app.knownName ?? "it" }
-    private var openTitle: String { app.knownName.map { "Open \($0)" } ?? "Open it" }
+    /// Okie can't open another app, so the yes screens say where to go instead.
+    private var openNow: String { "\(app.knownName ?? "It")\u{2019}s open now. Head back to it." }
     private var listening: Bool { recorder.isRecording || fakeListening }
     private var hasWords: Bool { Rules.wordCount(recorder.transcript) >= Rules.minimumWords }
 
     var body: some View {
         content
             .task {
-                if case .asking = step, !Screenshots.active, OkieScenes.current == nil {
+                if case .asking = step, OkieScenes.current == nil {
                     if let until = Rules.cooldownEnds(for: app.key, rulings: SharedState.rulings) {
                         step = .napping(until: until)
                     } else {
-                        _ = await recorder.requestPermissions()
+                        // The microphone is only asked for when the mic is tapped.
+                        recorder.checkDenied()
+                        Judge.warmUp()
                     }
                 }
             }
@@ -70,8 +70,8 @@ struct AskView: View {
                 switch step {
                 case .asking: .popUp
                 case .thinking: .deciding
-                case .yes, .longerYes, .freePassOn: .yes
-                case .no, .longerNo: .no
+                case .yes, .freePassOn: .yes
+                case .no: .no
                 default: nil
                 }
             }
@@ -81,33 +81,15 @@ struct AskView: View {
         switch step {
         case .asking: asking
         case .thinking(let words): thinking(words)
-        case .yes(let minutes, let reply):
-            hero(mood: .okay, width: 260, title: "Okie!", size: 68, color: Palette.grass, spacing: 18) {
+        case .yes(_, let reply):
+            hero(mood: .okay, width: 260, title: "Okie!", size: 68, color: Palette.grass, spacing: 14) {
                 OkieBubble(text: reply, alignment: .center)
-                TimePill(text: "\(minutes) minutes")
+                DurationPills(options: Rules.durations, selected: $minutesPicked)
             } buttons: {
-                OkieButton(openTitle, kind: .open) { finish() }
-                OkieButton("I need longer", kind: .text) {
-                    longerMinutes = Rules.durations.first { $0 > minutes } ?? minutes
-                    recorder.transcript = ""
-                    step = .longer(offered: minutes)
-                }
+                OkieText(text: openNow, size: 16, lineHeight: 1.4, color: Palette.inkSoft, alignment: .center)
+                OkieButton("Okay", kind: .open) { finish() }
             }
-        case .longer(let offered): longer(offered)
-        case .longerYes(let minutes, let reply):
-            hero(mood: .okay, width: 260, title: "Okie!", size: 68, color: Palette.grass, spacing: 18) {
-                OkieBubble(text: reply, alignment: .center)
-                TimePill(text: "\(minutes) minutes")
-            } buttons: {
-                OkieButton(openTitle, kind: .open) { finish() }
-            }
-        case .longerNo(let minutes, let reply):
-            hero(mood: .hmm, width: 240, title: "Nice try", size: 52, spacing: 18) {
-                OkieBubble(text: reply, alignment: .center)
-                TimePill(text: "\(minutes) minutes")
-            } buttons: {
-                OkieButton(openTitle, kind: .open) { finish() }
-            }
+            .onChange(of: minutesPicked) { _, picked in changeMinutes(to: picked) }
         case .no(let reply, let tip):
             hero(mood: .hmm, width: 230, title: "Hmm, not this time", size: 42, color: Palette.brick, spacing: 12) {
                 OkieBubble(text: reply, size: 21, alignment: .center)
@@ -149,7 +131,9 @@ struct AskView: View {
                 OkieLede(text: "No questions. Okie will tap you when it's almost over.")
                 TimePill(text: "\(minutes) minutes")
             } buttons: {
-                OkieButton(openTitle, kind: .open) { finish() }
+                OkieText(text: "Your apps are open now. Head back to the one you wanted.",
+                         size: 16, lineHeight: 1.4, color: Palette.inkSoft, alignment: .center)
+                OkieButton("Okay", kind: .open) { finish() }
             }
         case .error:
             hero(mood: .hmm, width: 230, title: "I lost my train of thought", size: 40, spacing: 18) {
@@ -165,6 +149,7 @@ struct AskView: View {
 
     private var asking: some View {
         OkieScreen(spacing: 16) {
+            BackLink(title: "Never mind") { finish(walkedAway: true) }
             OkieSays(mood: recorder.denied ? .hmm : .listening,
                      text: recorder.denied ? "I can't hear you. Type it instead?" : "What do you need \(name) for?")
             Spacer(minLength: 0)
@@ -193,17 +178,7 @@ struct AskView: View {
         HStack(alignment: .bottom, spacing: 10) {
             AskField(text: $recorder.transcript, focused: $typing)
                 .disabled(listening)
-            TalkButton(listening: listening) {
-                OkieSounds.play(.mic)
-                if recorder.isRecording {
-                    recorder.stop()
-                } else if recorder.denied {
-                    openSettings()
-                } else {
-                    typing = false
-                    recorder.start()
-                }
-            }
+            TalkButton(listening: listening) { Task { await talk() } }
         }
     }
 
@@ -217,20 +192,6 @@ struct AskView: View {
                 OkieTitle(text: "Okie's thinking\u{2026}", size: 40)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    // MARK: Longer
-
-    private func longer(_ offered: Int) -> some View {
-        OkieScreen(spacing: 16) {
-            OkieSays(mood: .listening, text: "Longer, huh? How long, and what for?")
-            Spacer(minLength: 0)
-            DurationPills(options: Rules.durations, selected: $longerMinutes)
-            field
-            OkieButton("Ask for \(DurationPills.spoken(longerMinutes))") { askLonger(offered: offered) }
-                .disabled(Rules.wordCount(recorder.transcript) < Rules.minimumWords || longerMinutes <= offered)
-            OkieButton("\(offered) is fine", kind: .text) { finish() }
         }
     }
 
@@ -266,6 +227,7 @@ struct AskView: View {
                 model.refresh()
                 switch outcome {
                 case .granted(let minutes, let reason):
+                    minutesPicked = minutes
                     step = .yes(minutes: minutes, reply: reason)
                 case .denied(let reason, let coaching, let until):
                     if let until { step = .napping(until: until) } else { step = .no(reply: reason, tip: coaching) }
@@ -278,26 +240,29 @@ struct AskView: View {
         }
     }
 
-    private func askLonger(offered: Int) {
-        if recorder.isRecording { recorder.stop() }
+    /// The mic: the first tap is when iOS asks for the microphone and speech.
+    private func talk() async {
+        OkieSounds.play(.mic)
+        if recorder.isRecording { recorder.stop(); return }
+        if recorder.needsAsking {
+            guard await recorder.requestPermissions() else { return }
+        }
+        if recorder.denied { openSettings(); return }
         typing = false
-        let words = recorder.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-        let wanted = longerMinutes
-        step = .thinking(words: words)
-        Task {
-            do {
-                let result = try await Court.hearLonger(.init(words: words, token: app.token, key: app.key,
-                                                              appName: app.knownName),
-                                                        minutes: wanted, offered: offered)
-                model.refresh()
-                if result.allowed {
-                    step = .longerYes(minutes: result.minutes, reply: result.reply)
-                } else {
-                    step = .longerNo(minutes: offered, reply: result.reply)
-                }
-            } catch {
-                step = .longerNo(minutes: offered, reply: "Let's keep it at \(offered) for now.")
-            }
+        recorder.start()
+    }
+
+    /// A different time picked on the yes screen. The app is already open; this resets
+    /// how long for.
+    private func changeMinutes(to picked: Int) {
+        guard case .yes(let minutes, let reply) = step, picked != minutes else { return }
+        do {
+            try Court.changeMinutes(.init(words: "", token: app.token, key: app.key, appName: app.knownName),
+                                    to: picked)
+            step = .yes(minutes: picked, reply: reply)
+            model.refresh()
+        } catch {
+            minutesPicked = minutes
         }
     }
 
@@ -316,8 +281,13 @@ struct AskView: View {
 
     private func finish(walkedAway: Bool = false) {
         if recorder.isRecording { recorder.stop() }
-        if walkedAway, case .asking = step {
-            SharedState.record(Ruling(appKey: app.key, appName: app.knownName, words: "", outcome: .walkedAway, reason: ""))
+        if walkedAway {
+            switch step {
+            // Leaving without the app counts as walking away, once per no.
+            case .asking, .no, .napping, .error:
+                SharedState.recordWalkAway(key: app.key, appName: app.knownName)
+            default: break
+            }
         }
         model.finishPleading()
         model.refresh()

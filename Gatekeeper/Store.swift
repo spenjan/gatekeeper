@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import StoreKit
 
-/// The subscription: $0.99 a month or $9.99 a year, no trial. Without one, the gate is
-/// paused (shields lifted, see `ShieldManager`) and the app shows the paywall, so a lapsed
+/// The subscription: $0.99 a month or $9.99 a year. Without one, Okie stops holding
+/// (shields lifted, see `ShieldManager`) and the app shows the paywall, so a lapsed
 /// subscription never leaves anyone locked out of their own apps.
 @MainActor
 @Observable
@@ -15,9 +15,11 @@ final class Store {
     static let productIDs = [yearly, monthly]
 
     /// nil until the first entitlement check finishes.
-    private(set) var subscribed: Bool? = Screenshots.active ? Screenshots.scene != "paywall" : nil
+    private(set) var subscribed: Bool?
     private(set) var products: [Product] = []
     private(set) var loadFailed = false
+    /// True when this Apple Account can still use a plan's free trial, if the plans have one.
+    private(set) var trialEligible = false
     var busy = false
 
     private var updates: Task<Void, Never>?
@@ -33,7 +35,7 @@ final class Store {
 
     func start() async {
         await refresh()
-        if subscribed != true, !Screenshots.active { await loadProducts() }
+        if subscribed != true { await loadProducts() }
     }
 
     func loadProducts() async {
@@ -41,14 +43,14 @@ final class Store {
             let found = try await Product.products(for: Self.productIDs)
             products = Self.productIDs.compactMap { id in found.first { $0.id == id } }
             loadFailed = products.isEmpty
+            trialEligible = await products.first?.subscription?.isEligibleForIntroOffer ?? false
         } catch {
             loadFailed = true
         }
     }
 
-    /// Re-reads the entitlement and lifts or restores the gate to match.
+    /// Re-reads the subscription and lifts or restores the shields to match.
     func refresh() async {
-        if Screenshots.active { return }
         var active = false
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, Self.productIDs.contains(t.productID),
@@ -75,7 +77,7 @@ final class Store {
                 await refresh()
                 return nil
             case .pending:
-                return "Waiting for approval. The gate opens as soon as it goes through."
+                return "Waiting for approval. Okie starts as soon as it goes through."
             case .userCancelled:
                 return nil
             @unknown default:

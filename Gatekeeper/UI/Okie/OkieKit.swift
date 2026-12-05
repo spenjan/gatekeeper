@@ -19,7 +19,7 @@ struct OkieScreen<Content: View>: View {
         GeometryReader { geo in
             VStack(alignment: alignment, spacing: spacing) { content }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .padding(.top, max(top, geo.safeAreaInsets.top + 4))
+                .padding(.top, max(top, geo.safeAreaInsets.top - 4))
                 .padding(.horizontal, side)
                 .padding(.bottom, max(bottom, geo.safeAreaInsets.bottom - 8))
                 .ignoresSafeArea(.container)
@@ -43,7 +43,7 @@ struct OkieScrollScreen<Content: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: spacing) { content }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, max(top, geo.safeAreaInsets.top + 4))
+                    .padding(.top, max(top, geo.safeAreaInsets.top - 4))
                     .padding(.horizontal, side)
                     .padding(.bottom, max(bottom, geo.safeAreaInsets.bottom))
             }

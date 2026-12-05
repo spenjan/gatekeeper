@@ -71,7 +71,7 @@ private struct Label: UIViewRepresentable {
 final class TextCanvas: UIView {
     var make: ((UITraitCollection) -> NSAttributedString)?
     override func draw(_ rect: CGRect) {
-        make?(traitCollection).draw(with: CGRect(x: 0, y: 0, width: bounds.width + 0.5, height: .greatestFiniteMagnitude),
+        make?(traitCollection).draw(with: CGRect(x: 0, y: 0, width: bounds.width, height: .greatestFiniteMagnitude),
                                     options: [.usesLineFragmentOrigin], context: nil)
     }
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {

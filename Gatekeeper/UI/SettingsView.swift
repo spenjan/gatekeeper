@@ -54,7 +54,7 @@ struct SettingsView: View {
                     page(route)
                 }
         }
-        .sheet(isPresented: $history) { RulingsView() }
+        .fullScreenCover(isPresented: $history) { RulingsView() }
         .manageSubscriptionsSheet(isPresented: $managing)
         .confirmationDialog("What should Okie hold?", isPresented: $choosing, titleVisibility: .hidden) {
             Button("Apps") { pickingApps = true }
@@ -71,7 +71,7 @@ struct SettingsView: View {
         }) {
             AppPickerSheet(selection: model.selection) { pickedApps = $0 }
         }
-        .sheet(isPresented: $pickingSites, onDismiss: {
+        .fullScreenCover(isPresented: $pickingSites, onDismiss: {
             if let picked = pickedSites, let release = model.pickSites(picked) {
                 path.append(.release(ReleaseRoute(release: release)))
             }
@@ -79,7 +79,7 @@ struct SettingsView: View {
         }) {
             SitePickerSheet(sites: model.sites) { pickedSites = $0 }
         }
-        .sheet(item: Binding(get: { reasonsFor.map(ReasonsBatch.init) }, set: { if $0 == nil { reasonsFor = nil } }),
+        .fullScreenCover(item: Binding(get: { reasonsFor.map(ReasonsBatch.init) }, set: { if $0 == nil { reasonsFor = nil } }),
                onDismiss: showAfterReasons) { batch in
             ReasonsView(apps: batch.apps) { reasonsFor = nil }
         }

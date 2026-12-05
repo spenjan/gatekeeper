@@ -190,8 +190,8 @@ struct HomeView: View {
                 }
             }
         }
-        .sheet(isPresented: $showSettings) { SettingsView() }
-        .sheet(item: Binding(get: { model.sheet }, set: { if $0 == nil { model.closeSheet() } })) { sheet in
+        .fullScreenCover(isPresented: $showSettings) { SettingsView() }
+        .fullScreenCover(item: Binding(get: { model.sheet }, set: { if $0 == nil { model.closeSheet() } })) { sheet in
             switch sheet {
             case .reasons(let apps): ReasonsView(apps: apps)
             case .release(let release): ReleaseView(release: release)
@@ -204,7 +204,7 @@ struct HomeView: View {
         }) {
             AppPickerSheet(selection: model.selection) { pickedApps = $0 }
         }
-        .sheet(isPresented: $pickingSites, onDismiss: {
+        .fullScreenCover(isPresented: $pickingSites, onDismiss: {
             if let picked = pickedSites { model.saveSites(picked) }
             pickedSites = nil
         }) {

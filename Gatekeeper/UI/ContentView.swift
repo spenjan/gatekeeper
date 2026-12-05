@@ -19,13 +19,11 @@ struct ContentView: View {
                 OnboardingView()
             }
         }
-        .sheet(item: $model.pending) { request in
+        .fullScreenCover(item: $model.pending) { request in
             AskView(app: GatedApp(token: request.token), transcript: request.transcript)
-                .interactiveDismissDisabled()
         }
-        .sheet(item: $model.standInPlea) { plea in
+        .fullScreenCover(item: $model.standInPlea) { plea in
             AskView(app: plea.app, transcript: plea.transcript, step: plea.step)
-                .interactiveDismissDisabled()
         }
     }
 }

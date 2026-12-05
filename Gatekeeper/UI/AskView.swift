@@ -181,6 +181,12 @@ struct AskView: View {
             field
             OkieButton("Ask") { ask() }.disabled(!hasWords)
         }
+        // Changed your mind? Pull the screen down to walk away.
+        .contentShape(Rectangle())
+        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { drag in
+            if drag.translation.height > 140, abs(drag.translation.width) < 80 { finish(walkedAway: true) }
+        })
+        .accessibilityAction(.escape) { finish(walkedAway: true) }
     }
 
     private var field: some View {

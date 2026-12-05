@@ -114,13 +114,14 @@ private struct NotesMock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            OkieTitle(text: title, size: 36, alignment: .left)
+            // Not OkieTitle: its CSSText canvas clips the top of Patrick Hand's apostrophe.
+            Text(title).hand(36, 1.05).foregroundStyle(Color.okInk)
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 NoteCard(content: Self.content(row.0), time: row.1)
             }
             Spacer(minLength: 0)
         }
-        .padding(EdgeInsets(top: 57, leading: 16, bottom: 26, trailing: 16))
+        .padding(EdgeInsets(top: 56, leading: 16, bottom: 26, trailing: 16))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.okPaper)
         .ignoresSafeArea()
@@ -232,6 +233,11 @@ enum ShieldCheck {
         let noPass = OkieShield.content(.nappingNoPass, name: "Instagram", until: seven)
         expect("Napping, no passes: one Close button",
                noPass.primary == .init(label: "Close", act: .close) && noPass.secondary == nil)
+
+        for mood in OkieStillArt.Mood.allCases {
+            expect("still \(mood.rawValue) blue and cream load",
+                   OkieStillArt.source(mood, dark: false) != nil && OkieStillArt.source(mood, dark: true) != nil)
+        }
 
         // Which face the rules pick.
         let now = Date.now

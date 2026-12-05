@@ -268,7 +268,13 @@ def subs():
             print(f"Created {pid}.")
         sid = sub["id"]
         locs = _all(f"/subscriptions/{sid}/subscriptionLocalizations")
-        if not any(l["attributes"]["locale"] == "en-US" for l in locs):
+        en = next((l for l in locs if l["attributes"]["locale"] == "en-US"), None)
+        if en and en["attributes"].get("description") != desc:
+            call("PATCH", f"/subscriptionLocalizations/{en['id']}", {"data": {
+                "type": "subscriptionLocalizations", "id": en["id"],
+                "attributes": {"description": desc}}})
+            print(f"  updated {pid} description.")  # Apple locks this while the plan is in review
+        if not en:
             call("POST", "/subscriptionLocalizations", {"data": {
                 "type": "subscriptionLocalizations",
                 "attributes": {"locale": "en-US", "name": name.replace("Gatekeeper ", ""), "description": desc},

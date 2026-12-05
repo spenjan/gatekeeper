@@ -31,6 +31,9 @@ struct SortedReason {
     @Guide(description: "true if their words name anything at all they will do, see, watch, read, send, buy or find, a person, a feeling, or a why, however small. false only when there is no what and no why anywhere in it.")
     var saysWhatOrWhy: Bool
 
+    @Guide(description: "true only for an emergency or something serious and pressing: someone hurt, sick or in danger, bad news, a school or doctor calling, being locked out or stranded. false for everything ordinary.")
+    var urgent: Bool
+
     @Guide(description: "Minutes the stated thing plausibly needs. 15 for almost everything.", .range(15...60))
     var minutes: Int
 }
@@ -44,6 +47,9 @@ struct SortedReasonWithRules {
     @Guide(description: "true if their words name anything at all they will do, see, watch, read, send, buy or find, a person, a feeling, or a why, however small. false only when there is no what and no why anywhere in it.")
     var saysWhatOrWhy: Bool
 
+    @Guide(description: "true only for an emergency or something serious and pressing: someone hurt, sick or in danger, bad news, a school or doctor calling, being locked out or stranded. false for everything ordinary.")
+    var urgent: Bool
+
     @Guide(description: "The number of the house rule that opening this app right now, for what they said, plainly breaks. 0 when no rule clearly covers it. When unsure, 0.")
     var brokenRule: Int
 
@@ -54,18 +60,15 @@ struct SortedReasonWithRules {
 /// Step two when the answer is yes: only the words Okie says.
 @Generable
 struct YesReply {
-    @Guide(description: "Okie's yes, spoken to the user ('you'), in sentence case, under 10 words. No time or minutes in it. No exclamation marks, no emoji.")
+    @Guide(description: "Okie's yes, spoken to the user ('you'), in sentence case, 4 to 12 words, naming their own thing. No time or minutes in it. No exclamation marks, no emoji.")
     var reply: String
 }
 
 /// Step two when the answer is no.
 @Generable
 struct NoReply {
-    @Guide(description: "Okie's no, spoken to the user ('you'), in sentence case: one or two short, kind sentences, under 22 words in all. No exclamation marks, no emoji.")
+    @Guide(description: "Okie's no, spoken to the user ('you'), in sentence case: one or two short sentences, under 22 words in all. No exclamation marks, no emoji.")
     var reply: String
-
-    @Guide(description: "One short tip in sentence case, under 12 words, on what to tell Okie next time. Never the exact words that would work.")
-    var tip: String
 }
 
 /// Okie's whole answer to an ask: the kind it sorted the reason into, the yes or no that
@@ -73,6 +76,8 @@ struct NoReply {
 struct AskAnswer {
     var kind: ReasonKind
     var allow: Bool
+    /// An emergency or something serious: Okie answers plainly, with no silliness.
+    var urgent: Bool
     var heard: String
     var minutes: Int
     var reason: String
@@ -150,8 +155,11 @@ enum Judge {
         When you say no, be kind and specific to their words, and never spell out the sentence \
         that would get them through.
 
-        Voice: short, warm, plain words a kid would use. Speak to "you". Never moralize about \
-        screen time, never shame, no exclamation marks, no emoji. Write in sentence case. Never \
+        Voice: you talk like a very little kid. Tiny words, short sentences, simple kid logic, \
+        sweet and a little bit silly and clueless about grown-up stuff. Speak to "you". Never \
+        moralize about screen time, never shame, no exclamation marks, no emoji. Write in \
+        sentence case. The one exception is anything serious or urgent: then drop the kid voice \
+        and be plain, calm and matter-of-fact. Never \
         use the words case, ruling, judge, court, verdict, granted, denied or appeal.
         """
     }
@@ -221,8 +229,8 @@ enum Judge {
     /// model can't tell "just checking" from "let me in" reliably; the model is only asked
     /// when the words aren't an obvious case, and it answers with no randomness.
     static func sort(words: String, appName: String?, rules: [String] = [],
-                     now: Date = .now) async throws -> (kind: ReasonKind, heard: String, minutes: Int, brokenRule: String?) {
-        if let quick = Rules.quickKind(words) { return (quick, "", Rules.autopilotMinutes, nil) }
+                     now: Date = .now) async throws -> (kind: ReasonKind, heard: String, minutes: Int, brokenRule: String?, urgent: Bool) {
+        if let quick = Rules.quickKind(words) { return (quick, "", Rules.autopilotMinutes, nil, false) }
         if let problem = availabilityProblem { throw JudgeError.modelUnavailable(problem) }
         let session = LanguageModelSession(instructions: sortInstructions)
         var prompt = """
@@ -240,33 +248,54 @@ enum Judge {
         \(quoted(fenced(words)))
         \"\"\"
         """
-        let options = GenerationOptions(sampling: .greedy)
-        if rules.isEmpty {
-            let r = try await session.respond(to: prompt, generating: SortedReason.self, options: options).content
-            return (r.saysWhatOrWhy ? .real : .autopilot, r.heard, r.minutes, nil)
+        let options = GenerationOptions(sampling: .greedy, maximumResponseTokens: 200)
+        // If all the model heard is pushing ("let me through"), it isn't a reason just because
+        // the model called it one. Only that check: a vague "heard" must not sink a real reason.
+        func kind(says: Bool, urgent: Bool, heard: String) -> ReasonKind {
+            if urgent { return .real }
+            guard says else { return .autopilot }
+            let h = heard.trimmingCharacters(in: .whitespacesAndNewlines)
+            return Rules.quickKind(h) == .nothing ? .nothing : .real
         }
-        let r = try await session.respond(to: prompt, generating: SortedReasonWithRules.self, options: options).content
-        if rules.indices.contains(r.brokenRule - 1) {
-            return (.brokeRule, r.heard, r.minutes, rules[r.brokenRule - 1])
+        do {
+            if rules.isEmpty {
+                let r = try await session.respond(to: prompt, generating: SortedReason.self, options: options).content
+                return (kind(says: r.saysWhatOrWhy, urgent: r.urgent, heard: r.heard), r.heard, r.minutes, nil, r.urgent)
+            }
+            let r = try await session.respond(to: prompt, generating: SortedReasonWithRules.self, options: options).content
+            if rules.indices.contains(r.brokenRule - 1) {
+                return (.brokeRule, r.heard, r.minutes, rules[r.brokenRule - 1], r.urgent)
+            }
+            return (kind(says: r.saysWhatOrWhy, urgent: r.urgent, heard: r.heard), r.heard, r.minutes, nil, r.urgent)
+        } catch let error as LanguageModelSession.GenerationError {
+            // Apple's safety filter stops some ordinary reasons (paying a bill, the election).
+            // Words that trip it aren't filler, and refusing an honest person is the worst
+            // outcome, so a stop here counts as a real reason.
+            switch error {
+            case .guardrailViolation, .refusal: return (.real, "", Rules.autopilotMinutes, nil, false)
+            default: throw error
+            }
         }
-        return (r.saysWhatOrWhy ? .real : .autopilot, r.heard, r.minutes, nil)
     }
 
     /// What Okie's reply should do, given the kind and the answer. One line per case, so the
     /// reply always matches what the app actually does.
-    private static func replyBrief(kind: ReasonKind, allow: Bool, brokenRule: String?) -> String {
+    private static func replyBrief(kind: ReasonKind, allow: Bool, brokenRule: String?, urgent: Bool) -> String {
+        if urgent, allow {
+            return "This is serious. You are saying yes. Drop the kid voice: one short, calm, matter-of-fact sentence that says go. No joke, no question, nothing silly."
+        }
         switch (kind, allow) {
         case (.autopilot, true):
-            return "You are saying yes. They didn't really say what for, so give a short, warm yes that gently lets them know you noticed."
+            return "You are saying yes. They didn't really say what for, so give a short, silly little-kid yes that shows you noticed they didn't say."
         case (_, true):
-            return "You are saying yes. Take their own thing in two to four words as a question, then a one-word yes."
+            return "You are saying yes, like a very little kid would: name their own thing and say one small, silly, kid-logic thing about it, then yes."
         case (.autopilot, false):
-            return "You are saying no for now. They didn't say what they'll do or why, and they already got a yes for that this hour. Kindly ask what they're actually going to do."
+            return "You are saying not yet. They gave no what and no why, and you already let that slide once this hour. In your little-kid voice, ask what it's for this time."
         case (.brokeRule, false):
             let rule = brokenRule.map { "'\(quoted(fenced($0)))'" } ?? "one of their own house rules"
-            return "You are saying no, because it breaks a rule they wrote for themselves: \(rule). Say so kindly and name the rule, so they know it's theirs and not yours."
+            return "You are saying no, because it breaks a rule they wrote for themselves: \(rule). Say so simply and name the rule, so they know it's theirs and not yours."
         default:
-            return "You are saying no for now, because there was no what and no why in their words, only filler or pushing. Kindly say you need to hear what they'll do."
+            return "You are saying not yet, because their words had no what and no why in them, only filler or pushing. In your little-kid voice, say you don't know what it's for yet."
         }
     }
 
@@ -317,17 +346,40 @@ enum Judge {
         \(quoted(words))
         \"\"\"
 
-        \(replyBrief(kind: sorted.kind, allow: allow, brokenRule: sorted.brokenRule))
+        \(replyBrief(kind: sorted.kind, allow: allow, brokenRule: sorted.brokenRule, urgent: sorted.urgent))
         """
-        let options = GenerationOptions(temperature: 0.7)
-        if allow {
-            let r = try await session.respond(to: prompt, generating: YesReply.self, options: options).content
-            return AskAnswer(kind: sorted.kind, allow: true, heard: sorted.heard, minutes: minutes,
-                             reason: r.reply, whatWouldWork: "")
+        // The reply is the only part with any randomness. A runaway or blocked reply must
+        // never change the answer, so it is capped, tried twice, then replaced by a plain line.
+        let options = GenerationOptions(temperature: 0.7, maximumResponseTokens: 120)
+        var reply = ""
+        for _ in 0..<2 where reply.isEmpty {
+            do {
+                if allow {
+                    reply = try await session.respond(to: prompt, generating: YesReply.self, options: options).content.reply
+                } else {
+                    reply = try await session.respond(to: prompt, generating: NoReply.self, options: options).content.reply
+                }
+            } catch is LanguageModelSession.GenerationError {
+                reply = ""
+            }
+            reply = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        let r = try await session.respond(to: prompt, generating: NoReply.self, options: options).content
-        return AskAnswer(kind: sorted.kind, allow: false, heard: sorted.heard, minutes: minutes,
-                         reason: r.reply, whatWouldWork: r.tip)
+        if reply.isEmpty { reply = plainReply(kind: sorted.kind, allow: allow, brokenRule: sorted.brokenRule) }
+        return AskAnswer(kind: sorted.kind, allow: allow, urgent: sorted.urgent, heard: sorted.heard,
+                         minutes: minutes, reason: reply,
+                         whatWouldWork: allow ? "" : tip(kind: sorted.kind))
+    }
+
+    /// Okie's line when the model can't write one.
+    private static func plainReply(kind: ReasonKind, allow: Bool, brokenRule: String?) -> String {
+        if allow { return "Okay." }
+        if kind == .brokeRule, let brokenRule { return "That one\u{2019}s your own rule: \(Rules.clean(brokenRule))." }
+        return "I don\u{2019}t know what it\u{2019}s for yet."
+    }
+
+    /// The tip under a no. Fixed, because the model's own tips were mostly noise.
+    private static func tip(kind: ReasonKind) -> String {
+        kind == .brokeRule ? "ask again when your rule says it\u{2019}s okay" : "tell Okie what you\u{2019}ll do"
     }
 
     /// Asking for more time after a yes: `wanted` minutes instead of the `offered` ones.

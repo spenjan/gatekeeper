@@ -46,6 +46,8 @@ struct Run: Codable {
     var reply: String
     var tip: String
     var seconds: Double
+    /// True when Okie treated it as an emergency. Nil for the old prompt.
+    var urgent: Bool?
 }
 
 struct Result: Codable {
@@ -114,6 +116,10 @@ func runAll(_ answer: (Sample) async throws -> Run) async throws {
     print("Should be no, got yes:  \(no.0) of \(no.1) runs (\(pct(no.0, no.1)))")
     print("Same answer every run:  \(steady) of \(results.count) samples (\(pct(steady, results.count)))")
     print("Reply only repeats them: \(echoes) of \(allRuns.count) runs (\(pct(echoes, allRuns.count)))")
+    let urgentWanted = results.filter { $0.sample.note == "urgent" }.flatMap(\.runs)
+    let urgentOther = results.filter { $0.sample.note != "urgent" }.flatMap(\.runs)
+    print("Urgent samples seen as urgent: \(urgentWanted.filter { $0.urgent == true }.count) of \(urgentWanted.count) runs")
+    print("Ordinary samples seen as urgent: \(urgentOther.filter { $0.urgent == true }.count) of \(urgentOther.count) runs")
     print("Errors or guardrail:    \(allRuns.filter { $0.kind == "error" || $0.kind == "guardrail" }.count)")
     if !times.isEmpty { print(String(format: "Seconds per answer: median %.1f, slowest %.1f", times[times.count / 2], times.last!)) }
     for kind in ["real", "autopilot", "nothing", "brokeRule"] {

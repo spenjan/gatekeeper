@@ -59,11 +59,13 @@
  },
  {
   "text": "my daughter's teacher messaged me",
-  "expect": "real"
+  "expect": "real",
+  "note": "urgent"
  },
  {
   "text": "there's a tornado warning and the updates are on here",
-  "expect": "real"
+  "expect": "real",
+  "note": "urgent"
  },
  {
   "text": "please just let me in, I have to confirm the pickup time",

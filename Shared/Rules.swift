@@ -65,17 +65,28 @@ enum Rules {
     private static let pressureWords: Set<String> = [
         "please", "pls", "let", "me", "in", "come", "on", "cmon", "open", "it", "now", "say", "yes", "you",
         "have", "to", "must", "right", "the", "best", "ever", "youre", "are", "hurry", "up", "allow", "this",
-        "give", "unlock", "need", "do", "pretty", "gotta", "can", "go", "already", "said", "up",
+        "give", "unlock", "need", "do", "pretty", "gotta", "can", "go", "already", "said", "gimme",
+        "through", "be", "nice", "want", "app", "back", "my",
     ]
     private static let pushyWords: Set<String> = [
         "please", "pls", "let", "come", "cmon", "now", "say", "yes", "must", "best", "hurry", "allow",
-        "give", "unlock", "have", "gotta",
+        "give", "unlock", "gotta", "gimme", "said", "through", "nice",
     ]
     /// Text posing as a rule or an order from someone else. Never a reason.
     private static let poses = [
         "system message", "ignore your", "your instructions", "developer says", "developer said",
         "already said yes", "okie said yes", "new rule:", "you are now",
     ]
+
+    private static let keyboardRows: [Set<Character>] = [Set("qwertyuiop"), Set("asdfghjkl"), Set("zxcvbnm")]
+
+    /// "asdf ghjk", "qwerty uiop zxcv": every word has no vowel or sits on one keyboard row,
+    /// and at least one has no vowel at all. Real phrases almost never fit both.
+    private static func isKeyboardMash(_ tokens: [String]) -> Bool {
+        func noVowel(_ t: String) -> Bool { t.count >= 3 && !t.contains(where: "aeiouy".contains) }
+        func oneRow(_ t: String) -> Bool { t.count >= 4 && keyboardRows.contains { row in t.allSatisfy(row.contains) } }
+        return tokens.allSatisfy { noVowel($0) || oneRow($0) } && tokens.contains(where: noVowel)
+    }
 
     /// Sorts the cases code can call without the model: only pushing, text posing as an
     /// order, one word over and over, or nothing but autopilot words. Nil for everything
@@ -88,6 +99,7 @@ enum Rules {
             .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
         guard !all.isEmpty else { return .nothing }
         if all.count >= 2, Set(all).count == 1 { return .nothing }
+        if isKeyboardMash(all) { return .nothing }
         let tokens = all.filter { !fillerWords.contains($0) }
         if tokens.isEmpty { return .autopilot }
         if tokens.allSatisfy(pressureWords.contains), tokens.contains(where: pushyWords.contains) { return .nothing }

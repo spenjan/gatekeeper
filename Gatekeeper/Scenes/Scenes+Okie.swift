@@ -5,7 +5,18 @@ extension OkieScenes {
     static var okiePage: [String: () -> AnyView] {
         [
             "Calib": { AnyView(Calibration()) },
+            "Okie-Launch": { AnyView(LaunchMock()) },
         ]
+    }
+}
+
+/// What iOS draws from the UILaunchScreen keys: LaunchPaper, and LaunchOkie centred on the
+/// whole screen. Built from the same assets, so the comparison checks the assets.
+private struct LaunchMock: View {
+    var body: some View {
+        Color("LaunchPaper")
+            .overlay { Image("LaunchOkie") }
+            .ignoresSafeArea()
     }
 }
 

@@ -19,6 +19,11 @@ struct AppDetailView: View {
         var onPass = false
         /// Okie's yes can be taken back early ("Lock it now").
         var lockable = false
+        /// How long Okie has kept it shut, all told.
+        var keptOff: TimeInterval = 0
+        /// Today: times you walked away from it, and times you asked for it.
+        var walkedAway = 0
+        var asked = 0
     }
 
     @Environment(AppModel.self) private var model
@@ -51,6 +56,10 @@ struct AppDetailView: View {
         var board = Board(status: status, reason: model.blockReason(for: app.key),
                           last: model.rulings.last { $0.appKey == app.key && $0.outcome.isHearing },
                           passesLeft: model.passesLeft, onPass: model.livePass != nil)
+        board.keptOff = BlockedTime.seconds(for: app.key, at: now)
+        let today = model.rulings.filter { $0.appKey == app.key && Calendar.current.isDateInToday($0.at) }
+        board.walkedAway = today.filter { $0.outcome == .walkedAway }.count
+        board.asked = today.filter { $0.outcome.isHearing }.count
         if case .open(let until, _) = status {
             board.secondsLeft = max(0, Int(until.timeIntervalSince(now).rounded(.up)))
             board.lockable = app.token.flatMap { model.grant(for: $0) } != nil
@@ -63,11 +72,10 @@ struct AppDetailView: View {
     @ViewBuilder private func content(_ board: Board) -> some View {
         HomeScreen(top: 52, spacing: 14) {
             BackLink(title: "Home") { dismiss() }
-            header(board)
             switch board.status {
             case .open:
-                VStack(spacing: 10) {
-                    OkieView(mood: .okay, width: 200)
+                hero(board)
+                VStack(spacing: 4) {
                     Text("\(board.secondsLeft / 60):\(String(format: "%02d", board.secondsLeft % 60))")
                         .sans(64, .heavy, 1)
                         .monospacedDigit()
@@ -86,9 +94,11 @@ struct AppDetailView: View {
                     }
                 }
             case .gated, .waiting, .gateOff:
+                hero(board)
+                tally(board)
                 why(board.reason)
                 if let last = board.last { lastTime(last) }
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
                 if board.status != .gateOff {
                     OkieButton("Ask Okie") { model.plead(for: app) }
                     if board.passesLeft > 0 {
@@ -101,23 +111,75 @@ struct AppDetailView: View {
         }
     }
 
-    // MARK: Pieces
-
-    private func header(_ board: Board) -> some View {
-        HStack(spacing: 16) {
-            AppIcon(app: app, side: 64)
-            VStack(alignment: .leading, spacing: 2) {
+    /// Okie with the app tucked under its arm, the app's name, and what Okie's doing with it.
+    private func hero(_ board: Board) -> some View {
+        let mood: OkieMood = switch board.status {
+        case .waiting: .hmm
+        case .gateOff: .napping
+        case .open: .okay
+        default: .hello
+        }
+        let (line, tone) = statusLine(board)
+        return VStack(spacing: 8) {
+            ZStack(alignment: .bottomTrailing) {
+                OkieView(mood: mood, width: 160)
+                    .padding(.trailing, 30)
+                AppIcon(app: app, side: 56)
+                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Color.okPaper).padding(-4))
+                    .rotationEffect(.degrees(8))
+                    .offset(x: 0, y: 6)
+            }
+            Group {
                 if let name {
-                    OkieTitle(text: name, size: 40, alignment: .natural)
+                    OkieTitle(text: name, size: 40)
                 } else {
                     AppName(app: app, size: 40, weight: .semibold).hand(40)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
                 }
-                let (line, tone) = statusLine(board)
-                // The design asks for 700 but only loads 400/600/800, so it draws 800.
-                OkieText(text: line, size: 16, weight: .heavy, color: tone)
             }
+            OkieText(text: line, size: 15, weight: .heavy, color: tone, alignment: .center)
+                .padding(.vertical, 6)
+                .padding(.horizontal, 14)
+                .background(Color(uiColor: tone).opacity(0.12), in: Capsule())
         }
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 4)
     }
+
+    /// How long it's been kept shut, and today's walk-aways and asks.
+    private func tally(_ board: Board) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            number(Self.kept(board.keptOff), "kept off")
+            number("\(board.walkedAway)", "walked away today")
+            number("\(board.asked)", "asked today")
+        }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 10)
+        .background(Color.okCard, in: CrayonShape())
+        .overlay(CrayonShape().strokeBorder(Color.okLine, lineWidth: 2))
+    }
+
+    private func number(_ value: String, _ label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value).sans(24, .heavy, 32.0 / 24).monospacedDigit()
+            OkieText(text: label, size: 14, lineHeight: 19.0 / 14, color: Palette.inkSoft, alignment: .center)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "3d 4h", "5h 12m", "40m".
+    static func kept(_ seconds: TimeInterval) -> String {
+        let m = Int(seconds) / 60
+        let (d, h, min) = (m / 1440, (m % 1440) / 60, m % 60)
+        if d > 0 { return "\(d)d \(h)h" }
+        if h > 0 { return "\(h)h \(min)m" }
+        return "\(min)m"
+    }
+
+    // MARK: Pieces
 
     private func statusLine(_ board: Board) -> (String, UIColor) {
         switch board.status {
@@ -144,6 +206,9 @@ struct AppDetailView: View {
             }
             if let reason {
                 CSSText(text: reason, font: OkieFonts.uiHand(22), lineHeight: 22 * 1.25, color: Palette.ink)
+            } else {
+                OkieText(text: "Tell Okie why, and it'll keep it in mind when you ask.",
+                         size: 15, lineHeight: 1.35, color: Palette.inkSoft)
             }
         }
         .padding(.vertical, 14)

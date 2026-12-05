@@ -53,7 +53,9 @@ extension OkieScenes {
             "Home-Going-Off": home(HomeState(mode: .goingOff(secondsLeft: 42), rows: three(holding, .soft))),
             "Home-Off": home(HomeState(mode: .off, rows: three("Open", .soft))),
             "Home-Empty": home(HomeState(mode: .empty)),
-            "App-Held": app(.init(status: .gated, reason: "I lose an hour scrolling before bed.", last: yes)),
+            "App-Held": app(.init(status: .gated, reason: "I lose an hour scrolling before bed.", last: yes,
+                                  keptOff: 52.4 * 3600, walkedAway: 2, asked: 1)),
+            "App-Held-New": app(.init(status: .gated, reason: nil, last: nil)),
             "App-Open": app(.init(status: .open(until: .now.addingTimeInterval(552), pass: false), secondsLeft: 552, lockable: true)),
             "History": {
                 AnyView(NavigationStack {

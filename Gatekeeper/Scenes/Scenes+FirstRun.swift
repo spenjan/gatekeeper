@@ -15,6 +15,7 @@ extension OkieScenes {
         ]
         return [
             "Run-Welcome": { AnyView(OkieIntro(step: .welcome) {}.withSceneModel()) },
+            "Run-Story": { AnyView(OkieIntro(step: .story) {}.withSceneModel()) },
             "Run-How-It-Goes": { AnyView(OkieIntro(step: .howItGoes) {}.withSceneModel()) },
             "Run-Paywall": {
                 AnyView(PaywallView(scenePrices: [Store.yearly: "$9.99", Store.monthly: "$0.99"]).withSceneModel())

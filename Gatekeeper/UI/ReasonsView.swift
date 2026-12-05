@@ -53,7 +53,7 @@ struct ReasonsView: View {
             BackLink(title: "Back") { finish() }
             OkieSays(mood: .listening, text: existing == nil ? "Why is \(name) on your list?"
                      : "Got a new reason for holding \(name)?")
-            NoteField(text: $text, prompt: existing ?? "Tell Okie\u{2026}", minHeight: 124, focused: $focused)
+            TalkingNote(text: $text, prompt: existing ?? "Tell Okie\u{2026}", minHeight: 124, focused: $focused)
             OkieText(text: existing != nil && guarded
                      ? "Your new reason starts in 60 seconds, so you can't swap it in the heat of the moment."
                      : "Okie keeps this in mind when you ask to open it.",

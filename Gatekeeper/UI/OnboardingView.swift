@@ -9,7 +9,7 @@ import UserNotifications
 struct OkieIntro: View {
     static let seenKey = "okieIntroSeen"
 
-    enum Step { case welcome, howItGoes }
+    enum Step { case welcome, story, howItGoes }
     @State private var step: Step
     var done: () -> Void
 
@@ -28,7 +28,19 @@ struct OkieIntro: View {
                     OkieLede(text: "I hold onto the apps that eat your day. Want one back? Just tell me why.")
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                OkieButton("Let's go") { step = .howItGoes }
+                OkieButton("Let's go") { step = .story }
+            }
+        case .story:
+            // Why Okie exists: a kid's drawing that became part of the family.
+            OkieScreen(spacing: 18) {
+                VStack(spacing: 16) {
+                    OkieView(mood: .okay, width: 220)
+                    OkieTitle(text: "Where I'm from", size: 46)
+                    OkieLede(text: "I started as a drawing by a little girl. Her family liked me so much that I became part of the house, the sunny one who's always around.")
+                    OkieLede(text: "Her dad turned me into an app, so I can help you look up from your phone too.")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                OkieButton("Next") { step = .howItGoes }
             }
         case .howItGoes:
             OkieScreen(spacing: 22) {
@@ -247,18 +259,7 @@ struct OnboardingView: View {
             // One thing to do here, so it sits in the middle of the screen.
             Spacer(minLength: 0)
             OkieSays(mood: .listening, text: many ? "Why are these on your list?" : "Why is this on your list?")
-            TextField("", text: $why, prompt: Text("Tell Okie\u{2026}").foregroundStyle(Color.okInkSoft), axis: .vertical)
-                .focused($typing)
-                .sans(18, .regular, 1.35)
-                .foregroundStyle(Color.okInk)
-                .tint(.okBlue)
-                .padding(.vertical, 14)
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
-                .background(Color.okCard, in: CrayonShape())
-                .overlay(CrayonShape().strokeBorder(Color.okBlue, lineWidth: 3))
-                .contentShape(CrayonShape())
-                .onTapGesture { typing = true }
+            TalkingNote(text: $why, prompt: "Tell Okie\u{2026}", minHeight: 124, focused: $typing)
             OkieText(text: many ? "Okie keeps this in mind when you ask to open one."
                                 : "Okie keeps this in mind when you ask to open it.",
                      size: 16, lineHeight: 1.4, color: Palette.inkSoft)

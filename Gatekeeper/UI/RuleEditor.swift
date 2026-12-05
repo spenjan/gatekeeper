@@ -96,3 +96,50 @@ struct NoteField: View {
             .onTapGesture { focused.wrappedValue = true }
     }
 }
+
+/// A note field with Okie's mic beside it: talk instead of typing. Speech adds to what's
+/// already typed, the same as asking Okie.
+struct TalkingNote: View {
+    @Binding var text: String
+    var prompt: String
+    var minHeight: CGFloat
+    var focused: FocusState<Bool>.Binding
+    @State private var recorder = VoiceRecorder()
+    @State private var asked = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .bottom, spacing: 10) {
+                NoteField(text: $text, prompt: prompt, minHeight: minHeight, focused: focused)
+                    .disabled(recorder.isRecording)
+                TalkButton(listening: recorder.isRecording) { Task { await talk() } }
+            }
+            if let error = recorder.error {
+                OkieText(text: error, size: 15, lineHeight: 1.35, color: Palette.brick)
+            } else if recorder.denied {
+                OkieText(text: "Okie can't hear you. Type it instead, or turn on the microphone in Settings.",
+                         size: 15, lineHeight: 1.35, color: Palette.brick)
+            }
+        }
+        .onChange(of: recorder.transcript) { _, words in
+            if recorder.isRecording { text = words }
+        }
+        .onDisappear { if recorder.isRecording { recorder.stop() } }
+    }
+
+    private func talk() async {
+        OkieSounds.play(.mic)
+        if recorder.isRecording { recorder.stop(); return }
+        if !asked {
+            asked = true
+            guard await recorder.requestPermissions() else { return }
+        }
+        if recorder.denied {
+            if let url = URL(string: UIApplication.openSettingsURLString) { await UIApplication.shared.open(url) }
+            return
+        }
+        focused.wrappedValue = false
+        recorder.transcript = text
+        recorder.start()
+    }
+}

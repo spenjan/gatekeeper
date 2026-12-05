@@ -22,6 +22,15 @@ targets:
     sources:
       - Gatekeeper
       - Shared
+    # The launch screen: paper with Okie waving and the wordmark (board Okie-Launch).
+    info:
+      path: Gatekeeper/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchPaper
+          UIImageName: LaunchOkie
     entitlements:
       path: Gatekeeper/Gatekeeper.entitlements
       properties:
@@ -35,7 +44,6 @@ targets:
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_APP)
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Okie
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO

@@ -244,7 +244,9 @@ struct OnboardingView: View {
     private var whyScreen: some View {
         let many = fixtureItems.map { $0.count > 1 } ?? (items.count > 1)
         return OkieScreen(spacing: 18) {
-            OkieSays(mood: .listening, text: many ? "Why are these on my list?" : "Why is this on my list?")
+            // One thing to do here, so it sits in the middle of the screen.
+            Spacer(minLength: 0)
+            OkieSays(mood: .listening, text: many ? "Why are these on your list?" : "Why is this on your list?")
             TextField("", text: $why, prompt: Text("Tell Okie\u{2026}").foregroundStyle(Color.okInkSoft), axis: .vertical)
                 .focused($typing)
                 .sans(18, .regular, 1.35)

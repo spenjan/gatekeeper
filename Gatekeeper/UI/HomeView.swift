@@ -432,7 +432,7 @@ struct HomeScreen<Content: View>: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: spacing) { content }
-                    .padding(.top, max(top, geo.safeAreaInsets.top + 4))
+                    .padding(.top, okieTop(top, safe: geo.safeAreaInsets.top))
                     .padding(.horizontal, side)
                     .padding(.bottom, max(bottom, geo.safeAreaInsets.bottom - 8))
                     .frame(maxWidth: .infinity,

@@ -100,7 +100,6 @@ struct SettingsView: View {
     private var root: some View {
         OkieScrollScreen(top: 48, side: 20, bottom: 20, spacing: 12) {
             BackLink(title: "Home") { dismiss() }
-                .padding(.top, topFix)
             OkieTitle(text: "Settings", size: 42, alignment: .natural)
             OkieCard {
                 VStack(spacing: 0) {
@@ -185,14 +184,6 @@ struct SettingsView: View {
         if sites > 0 { parts.append(sites == 1 ? "1 website" : "\(sites) websites") }
         if groups > 0 { parts.append(groups == 1 ? "1 category" : "\(groups) categories") }
         return parts.isEmpty ? "None yet" : parts.joined(separator: ", ")
-    }
-
-    /// The board's 48pt top is just below the status bar; the kit keeps 4pt clear of the
-    /// safe area. This lines the back link up with the board where the two differ.
-    private var topFix: CGFloat {
-        let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
-        let inset = scene?.keyWindow?.safeAreaInsets.top ?? 0
-        return min(0, 48 - (inset + 4))
     }
 
     private var version: String {

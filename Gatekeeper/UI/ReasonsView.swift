@@ -51,7 +51,7 @@ struct ReasonsView: View {
     private var why: some View {
         OkieScreen(spacing: 16) {
             BackLink(title: "Back") { finish() }
-            OkieSays(mood: .listening, text: existing == nil ? "Why is \(name) on my list?"
+            OkieSays(mood: .listening, text: existing == nil ? "Why is \(name) on your list?"
                      : "Got a new reason for holding \(name)?")
             NoteField(text: $text, prompt: existing ?? "Tell Okie\u{2026}", minHeight: 124, focused: $focused)
             OkieText(text: existing != nil && guarded

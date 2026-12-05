@@ -5,6 +5,13 @@ import SwiftUI
 
 // MARK: - Screen
 
+/// Where a screen's content starts. The boards draw a 47pt status bar and measure from the
+/// top edge; on a phone the content starts below the safe area (the Dynamic Island) with at
+/// least the 16pt standard margin, and keeps any extra room the board gives it.
+func okieTop(_ boardTop: CGFloat, safe: CGFloat) -> CGFloat {
+    safe + max(16, boardTop - 47)
+}
+
 /// A full screen on paper. `top`, `side` and `bottom` are the board's padding measured
 /// from the screen's edges; the top never tucks under the status bar.
 struct OkieScreen<Content: View>: View {
@@ -19,7 +26,7 @@ struct OkieScreen<Content: View>: View {
         GeometryReader { geo in
             VStack(alignment: alignment, spacing: spacing) { content }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .padding(.top, max(top, geo.safeAreaInsets.top - 4))
+                .padding(.top, okieTop(top, safe: geo.safeAreaInsets.top))
                 .padding(.horizontal, side)
                 .padding(.bottom, max(bottom, geo.safeAreaInsets.bottom - 8))
                 .ignoresSafeArea(.container)
@@ -43,7 +50,7 @@ struct OkieScrollScreen<Content: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: spacing) { content }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, max(top, geo.safeAreaInsets.top - 4))
+                    .padding(.top, okieTop(top, safe: geo.safeAreaInsets.top))
                     .padding(.horizontal, side)
                     .padding(.bottom, max(bottom, geo.safeAreaInsets.bottom))
             }

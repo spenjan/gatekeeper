@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Publish an ad hoc .ipa for tap-to-install (itms-services) on Backblaze B2.
 
-  ota_publish.py --ipa build/adhoc/gatekeeper.ipa --build 2611280420 \
-      --version 1.0 --bundle-id com.spencerjanis.gatekeeper --note "commit message"
+  ota_publish.py --ipa build/dev/AskOkie.ipa --build 2611280420 \
+      --version 1.0 --bundle-id com.spencerjanis.okie --note "commit message"
 
 Env: B2_KEY_ID, B2_APP_KEY (see b2.py). Files, under the unguessable folder:
   <secret>/index.html          install page (always the latest build)
   <secret>/manifest.plist      manifest for the latest build
-  <secret>/gatekeeper.ipa           the latest build (older ones are deleted)
+  <secret>/okie.ipa           the latest build (older ones are deleted)
 """
 import argparse
 import html
@@ -25,14 +25,14 @@ def main():
     ap.add_argument("--build", required=True)
     ap.add_argument("--version", required=True)
     ap.add_argument("--bundle-id", required=True)
-    ap.add_argument("--title", default="Gatekeeper")
+    ap.add_argument("--title", default="Ask Okie")
     ap.add_argument("--note", default="")
     a = ap.parse_args()
 
     bucket = b2.Bucket()
     put = bucket.put
     with open(a.ipa, "rb") as f:
-        ipa_url = put("gatekeeper.ipa", f.read(), "application/octet-stream")
+        ipa_url = put("okie.ipa", f.read(), "application/octet-stream")
 
     manifest = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -53,12 +53,12 @@ def main():
     install = "itms-services://?action=download-manifest&url=" + urllib.parse.quote(manifest_url, safe="")
     note = html.escape(a.note.splitlines()[0] if a.note else "")
     page = f"""<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Install Gatekeeper</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Install Ask Okie</title>
 <style>body{{font:17px -apple-system,system-ui;margin:0;padding:48px 20px;text-align:center;background:#e6ebf0;color:#1b2a44}}
 @media(prefers-color-scheme:dark){{body{{background:#10172a;color:#e6ebf0}}}}
 a.b{{display:inline-block;margin:24px 0;padding:16px 28px;border-radius:14px;background:#1b2a44;color:#fff;text-decoration:none;font-weight:600}}
 p{{opacity:.7;margin:6px 0}}</style></head><body>
-<h1>Gatekeeper</h1><p>Build {a.build}</p><p>{note}</p>
+<h1>Ask Okie</h1><p>Build {a.build}</p><p>{note}</p>
 <a class="b" href="{html.escape(install)}">Install</a>
 <p>Installs over the current app and keeps your data.</p></body></html>
 """

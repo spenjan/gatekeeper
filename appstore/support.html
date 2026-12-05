@@ -3,157 +3,99 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Support . Gatekeeper</title>
-<meta name="description" content="Help with Gatekeeper.">
+<title>Help · Ask Okie</title>
+<meta name="description" content="Okie holds the apps that eat your day. Want one back? Just tell it why.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper: #E6EBF0;
-    --slip: #F4F6F9;
-    --rule: #C3CCD8;
-    --ink: #1B2A44;
-    --ink-2: #4B5A72;
-    --granted: #1F7A4D;
-    --denied: #C2362B;
+    --paper: #FFF8EC; --card: #FFFFFF; --line: #EADFCB; --ink: #1F2A44; --ink-soft: #55607A;
+    --blue: #1F4E99; --sunny: #F7B32B; --on-sunny: #1F2A44; --grass: #2A7530; --brick: #B93A1A;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --paper: #10172A;
-      --slip: #18213A;
-      --rule: #2A3654;
-      --ink: #E6EBF0;
-      --ink-2: #9AA8BF;
-      --granted: #3FA874;
-      --denied: #E0584B;
+      --paper: #161C2B; --card: #1F2739; --line: #2E3850; --ink: #F5EFE2; --ink-soft: #B9C1D4;
+      --blue: #9DBBF0; --grass: #7CCB83; --brick: #F08A6B;
     }
+    .okie-light { display: none; }
   }
+  @media (prefers-color-scheme: light) { .okie-dark { display: none; } }
   * { box-sizing: border-box; }
   html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-    font-size: 17px;
-    line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
+    margin: 0; padding: 0; background: var(--paper); color: var(--ink);
+    font-family: Nunito, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: 18px; line-height: 1.5; -webkit-font-smoothing: antialiased;
   }
-  .page { max-width: 640px; margin: 0 auto; padding: 56px 24px 96px; }
-  header { display: flex; align-items: center; gap: 14px; }
-  .brand {
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 30px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .stamp {
-    display: inline-block;
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 15px;
-    letter-spacing: 0.08em;
-    padding: 2px 8px;
-    border: 2px solid currentColor;
-    outline: 1px solid currentColor;
-    outline-offset: 2px;
-    border-radius: 3px;
-    transform: rotate(-8deg);
-  }
-  .stamp.granted { color: var(--granted); }
-  .stamp.denied { color: var(--denied); }
-  h1 {
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 44px;
-    line-height: 1.02;
-    text-transform: uppercase;
-    margin: 40px 0 8px;
-  }
-  .sub { color: var(--ink-2); font-size: 15px; margin: 0 0 28px; }
-  .lede { font-size: 19px; margin: 0 0 28px; }
-  h2 {
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 15px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--ink-2);
-    margin: 36px 0 10px;
-  }
-  h3 { font-size: 17px; font-weight: 600; margin: 24px 0 6px; }
+  .page { max-width: 620px; margin: 0 auto; padding: 44px 22px 88px; }
+  .brand { font-family: "Patrick Hand", cursive; font-size: 34px; color: var(--ink); text-decoration: none; }
+  .okie { display: block; width: 240px; max-width: 70%; height: auto; margin: 28px auto 6px; }
+  h1 { font-family: "Patrick Hand", cursive; font-weight: 400; font-size: 46px; line-height: 1.05; margin: 28px 0 10px; }
+  h1.center, .lede.center { text-align: center; }
+  .sub { color: var(--ink-soft); font-size: 16px; margin: 0 0 24px; }
+  .lede { font-size: 20px; margin: 0 0 26px; }
+  h2 { font-family: "Patrick Hand", cursive; font-weight: 400; font-size: 30px; line-height: 1.1; margin: 36px 0 8px; }
+  h3 { font-size: 18px; font-weight: 800; margin: 24px 0 4px; }
   p { margin: 0 0 14px; }
-  ul { margin: 0 0 14px; padding-left: 20px; }
-  li { margin-bottom: 4px; }
-  a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
-  a:hover { text-decoration-color: var(--ink); }
-  .slip {
-    background: var(--slip);
-    border: 1px solid var(--rule);
-    border-radius: 4px;
-    padding: 16px 18px;
-    margin: 0 0 14px;
-  }
-  .case { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .case + .case { border-top: 1px dashed var(--rule); margin-top: 12px; padding-top: 12px; }
-  .words { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 15px; }
-  .ruling { color: var(--ink-2); font-size: 14px; }
-  .links { display: flex; gap: 20px; flex-wrap: wrap; }
-  footer {
-    margin-top: 64px;
-    padding-top: 16px;
-    border-top: 1px solid var(--rule);
-    color: var(--ink-2);
-    font-size: 14px;
-  }
-  footer a { color: var(--ink-2); }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--blue); font-weight: 700; text-underline-offset: 3px; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 22px 26px 20px 28px; padding: 16px 18px; margin: 0 0 14px; }
+  .said { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .said + .said { border-top: 2px solid var(--line); margin-top: 12px; padding-top: 12px; }
+  .you { display: inline-block; background: var(--sunny); color: var(--on-sunny); border-radius: 16px 18px 6px 18px; padding: 6px 12px; font-weight: 700; }
+  .back { color: var(--ink-soft); font-size: 16px; margin-top: 6px; }
+  .yes, .no { font-family: "Patrick Hand", cursive; font-size: 26px; white-space: nowrap; }
+  .yes { color: var(--grass); } .no { color: var(--brick); }
+  .links { display: flex; gap: 22px; flex-wrap: wrap; }
+  footer { margin-top: 60px; padding-top: 16px; border-top: 2px solid var(--line); color: var(--ink-soft); font-size: 15px; }
+  footer a { color: var(--ink-soft); font-weight: 400; }
 </style>
 </head>
 <body>
 <div class="page">
-  <header><a href="/" class="brand">Gatekeeper</a></header>
+  <header><a href="/" class="brand">Ask Okie</a></header>
 
-  <h1>Support</h1>
-  <p class="sub">Block the apps you choose. Make your case to get in.</p>
+  <h1>Help</h1>
+  <p class="sub">Okie holds your apps. Tell it why, and it almost always says yes.</p>
 
-  <div class="slip">
-    <p style="margin:0">Email <a href="mailto:gatekeeper@spencerjanis.work">gatekeeper@spencerjanis.work</a>. One person reads it.</p>
+  <div class="card">
+    <p style="margin:0">Email <a href="mailto:okie@spencerjanis.work">okie@spencerjanis.work</a>. One person reads it.</p>
   </div>
 
   <h2>Common questions</h2>
 
-  <h3>Nothing appears when I tap Ask to open</h3>
-  <p>Check that notifications for Gatekeeper are on in Settings, Notifications, Gatekeeper. If you use Focus modes, allow Gatekeeper in each one. You can also open Gatekeeper and tap the app on the home screen to ask for it.</p>
+  <h3>Nothing shows up when I tap Ask Okie</h3>
+  <p>Okie reaches you with a notification. Check that notifications are on in Settings, Notifications, Okie, and if you use Focus modes, allow Okie in each one. You can also open Okie, tap the app on Home, and ask there.</p>
 
   <h3>It says Apple Intelligence isn&rsquo;t available</h3>
-  <p>Gatekeeper needs an iPhone that supports Apple Intelligence, with Apple Intelligence turned on in Settings. After you turn it on, the model can take a while to download. The Gatekeeper can&rsquo;t rule on cases until it&rsquo;s ready.</p>
+  <p>Okie needs an iPhone that supports Apple Intelligence, with Apple Intelligence turned on in Settings. After you turn it on, it can take a while to download. Until it&rsquo;s ready Okie can&rsquo;t think, so it says yes to everything you ask for.</p>
 
-  <h3>Why did my case get denied?</h3>
-  <p>The Gatekeeper says yes to nearly any honest reason. It only turns down terrible ones: no reason at all, gibberish, or trying to argue your way in. The ruling hints at what was missing. Say what you&rsquo;re actually going to do, and appeal.</p>
+  <h3>Why did Okie say no?</h3>
+  <p>Okie says yes to nearly anything real. It says no when there&rsquo;s nothing there: no reason at all, only &ldquo;let me in&rdquo;, or the same &ldquo;just checking&rdquo; twice in an hour. Say what you&rsquo;re going to do and ask once more.</p>
+
+  <h3>Why is Okie napping?</h3>
+  <p>After a no you can ask once more. After two no&rsquo;s in a row, Okie naps for 15 minutes for that app. You can wait, or use a free pass.</p>
+
+  <h3>What&rsquo;s a free pass?</h3>
+  <p>A free pass opens everything for 15 minutes, no questions asked. You get 3 a week.</p>
+
+  <h3>Can Okie hold websites or whole categories?</h3>
+  <p>Okie holds apps, one by one, up to 50. If you pick a whole category in the picker, Okie holds the apps in it.</p>
 
   <h3>How much does it cost?</h3>
-  <p>Gatekeeper is $0.99 a month or $9.99 a year, billed by Apple. There&rsquo;s no free trial. Cancel any time in Settings, your name, Subscriptions. If your subscription ends, the gate pauses and every app opens normally, so nothing stays locked.</p>
+  <p>Ask Okie is $0.99 a month or $9.99 a year, billed by Apple. Cancel any time in Settings, your name, Subscriptions. If your subscription ends, Okie lets go of everything, so nothing stays held.</p>
 
-  <h3>Why do I have to wait 15 minutes?</h3>
-  <p>After a denial you get one appeal. If the appeal is denied too, that app waits 15 minutes before a new case. It&rsquo;s a house rule set in code, and the AI can&rsquo;t change it.</p>
+  <h3>How do I turn Okie off?</h3>
+  <p>In Okie, open Settings and tap Turn Okie off. Okie asks why, then it takes 60 seconds, so it&rsquo;s never an impulse. Taking apps off the list works the same way.</p>
 
-  <h3>Some apps can&rsquo;t be argued open</h3>
-  <p>Apps picked as part of a whole category, and websites, stay blocked. Pick apps one by one to be able to make a case for them.</p>
-
-  <h3>How do I turn the gate off?</h3>
-  <p>Use the switch at the top of the home screen. Turning it off takes 60 seconds, so it&rsquo;s never an impulse. Taking apps off the list or making the Gatekeeper softer waits 60 seconds too.</p>
-
-  <h3>How do I delete my data?</h3>
-  <p>Delete the app. Everything Gatekeeper stored is removed with it.</p>
+  <h3>How do I erase what I told Okie?</h3>
+  <p>In Okie, open Settings and tap &ldquo;Forget what I told you&rdquo;. Deleting the app removes everything it stored.</p>
 
   <h3>I found a bug or have an idea</h3>
   <p>Email a short description and, for bugs, what you did right before. Screenshots help.</p>
 
-  <footer><a href="/">Gatekeeper</a> . <a href="/privacy">Privacy</a> . <a href="https://spencerjanis.work">spencerjanis.work</a></footer>
+  <footer><a href="/">Ask Okie</a> &middot; <a href="/privacy">Privacy</a> &middot; <a href="https://spencerjanis.work">spencerjanis.work</a></footer>
 </div>
 </body>
 </html>

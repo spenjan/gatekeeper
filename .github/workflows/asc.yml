@@ -9,12 +9,17 @@ on:
     inputs:
       command:
         type: choice
-        options: [status, builds, set-build, set-notes, attach, add-for-review, submit, pubkey, cancel, subs, subs-status, subs-shot, subs-submit, show-description, set-description, submissions, resubmit, readd-version]
+        options: [status, builds, set-build, set-notes, attach, add-for-review, submit, pubkey, cancel, subs, subs-status, subs-shot, subs-submit, show-description, set-description, submissions, resubmit, readd-version, ids, app]
         default: status
       arg:
         description: "set-build: build number. set-notes: repo path (default appstore/review-notes.txt). attach: path on asc-drop. subs-shot: branch:path."
         required: false
         default: ""
+      app:
+        description: "Which app. okie is Ask Okie; gatekeeper is the earlier record."
+        type: choice
+        options: [okie, gatekeeper]
+        default: okie
 
 permissions:
   contents: write
@@ -26,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
       - name: App Store Connect key
         env:
@@ -65,6 +70,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           CMD: ${{ inputs.command }}
           ARG: ${{ inputs.arg }}
+          ASC_BUNDLE_ID: com.spencerjanis.${{ inputs.app || 'okie' }}
         run: |
           case "$CMD" in
             attach|subs-shot) set -- "$DROP" ;;
@@ -89,6 +95,6 @@ jobs:
           git init -q && git checkout -q -b asc-out
           { echo "run ${{ github.run_id }} · $CMD · exit ${RC:-?}"; echo; cat "$RUNNER_TEMP/out.txt" 2>/dev/null; } > out.txt
           git add out.txt
-          git -c user.name=gatekeeper-ci -c user.email=ci@users.noreply.github.com commit -qm "asc $CMD"
+          git -c user.name=okie-ci -c user.email=ci@users.noreply.github.com commit -qm "asc $CMD"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" asc-out
           exit "${RC:-1}"

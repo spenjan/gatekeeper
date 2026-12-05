@@ -13,20 +13,20 @@ enum ReasonKind: String, Codable {
     case brokeRule
 }
 
-/// The house rules. The AI only judges how convincing a case is; everything here is
+/// Okie's rules. The model only reads the reason; everything here is
 /// enforced in code, before or after the model runs.
 enum Rules {
     /// Asks shorter than this get a no before the model runs. "Two words is plenty."
     static let minimumWords = 2
     /// Grants are always one of these lengths. 15 is the shortest interval DeviceActivity allows.
     static let durations = [15, 30, 45, 60]
-    /// One case, then one appeal. A denied appeal starts the wait. The appeal has to come
-    /// within `appealWindow` of the first denial; after that the next case starts fresh.
-    /// Either way there are at most two hearings per app every 15 minutes.
-    static let cooldownDenials = 2
-    static let appealWindow: TimeInterval = 15 * 60
-    static let cooldownLength: TimeInterval = 15 * 60
-    /// A denied case repeated word for word within this time is denied again without asking the model.
+    /// One ask, then one more. A second no starts Okie's nap. The second ask has to come
+    /// within `secondAskWindow` of the first no; after that the next ask starts fresh.
+    /// Either way Okie answers at most twice per app every 15 minutes.
+    static let nosBeforeNap = 2
+    static let secondAskWindow: TimeInterval = 15 * 60
+    static let napLength: TimeInterval = 15 * 60
+    /// The same words, right after a no, get a no again without asking the model.
     static let repeatWindow: TimeInterval = 30 * 60
     /// An autopilot reason gets one yes per app in this long; the next one inside it is a no.
     static let autopilotWindow: TimeInterval = 60 * 60
@@ -195,24 +195,24 @@ enum Rules {
     }
 
     /// True when an autopilot reason already got a yes for this app within `autopilotWindow`.
-    static func autopilotUsed(for key: String, rulings: [Ruling], now: Date = .now) -> Bool {
-        rulings.contains { $0.appKey == key && $0.outcome == .granted && $0.kind == .autopilot
+    static func autopilotUsed(for key: String, entries: [HistoryEntry], now: Date = .now) -> Bool {
+        entries.contains { $0.appKey == key && $0.outcome == .yes && $0.kind == .autopilot
             && now.timeIntervalSince($0.at) < autopilotWindow }
     }
 
-    /// The Gatekeeper sees this app's past cases, newest first: at most `historyLimit` of
+    /// Okie sees this app's past asks, newest first: at most `historyLimit` of
     /// them from the last `historyWindow`, each clipped for the prompt only. The on-device
     /// model has a 4,096-token window, so this keeps the history under about 1,000 tokens.
     static let historyLimit = 8
     static let historyWindow: TimeInterval = 7 * 24 * 3600
-    static let historyCaseWords = 40
-    static let historyRulingWords = 30
+    static let historyAskWords = 40
+    static let historyReplyWords = 30
 
-    /// Past hearings for an app, newest first, for the prompt. Leaves out `excluding`
-    /// (the case being appealed, which the prompt quotes on its own).
-    static func history(for key: String, rulings: [Ruling], excluding: UUID? = nil, now: Date = .now) -> [Ruling] {
-        Array(rulings
-            .filter { $0.appKey == key && $0.outcome.isHearing && $0.id != excluding
+    /// Past answers for an app, newest first, for the prompt. Leaves out `excluding`
+    /// (the no being asked about again, which the prompt quotes on its own).
+    static func history(for key: String, entries: [HistoryEntry], excluding: UUID? = nil, now: Date = .now) -> [HistoryEntry] {
+        Array(entries
+            .filter { $0.appKey == key && $0.outcome.wasAnswered && $0.id != excluding
                 && now.timeIntervalSince($0.at) < historyWindow && !$0.words.isEmpty }
             .sorted { $0.at > $1.at }
             .prefix(historyLimit))
@@ -244,31 +244,11 @@ enum Rules {
     /// Your own house rules: at most this many, each at most this long.
     static let customRuleLimit = 12
     static let customRuleLength = 240
-    /// Safari's content filter takes at most 50 sites by name.
-    static let siteLimit = 50
-    /// Offered on the site picker, one tap each.
-    static let popularSites = ["youtube.com", "reddit.com", "instagram.com", "tiktok.com", "x.com",
-                               "facebook.com", "netflix.com", "twitch.tv", "linkedin.com", "amazon.com"]
-
-    /// "https://www.Reddit.com/r/x" becomes "reddit.com". Nil if it isn't a site name.
-    static func domain(from text: String) -> String? {
-        var s = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if let r = s.range(of: "://") { s = String(s[r.upperBound...]) }
-        if let cut = s.firstIndex(where: { "/?#:".contains($0) }) { s = String(s[..<cut]) }
-        while s.hasSuffix(".") { s.removeLast() }
-        if s.hasPrefix("www.") { s.removeFirst(4) }
-        let labels = s.split(separator: ".", omittingEmptySubsequences: false)
-        guard labels.count >= 2, s.count <= 253,
-              labels.allSatisfy({ !$0.isEmpty && $0.count <= 63 && !$0.hasPrefix("-") && !$0.hasSuffix("-")
-                  && $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" } }),
-              let tld = labels.last, tld.count >= 2, tld.allSatisfy(\.isLetter)
-        else { return nil }
-        return s
-    }
-
-    /// Turning the gate off or taking apps out takes a case the judge accepts. If Apple
-    /// Intelligence can't judge, it waits this long instead.
-    static let unjudgedLooseningDelay: TimeInterval = 10 * 60
+    /// House rules are switched off for the first release: nothing in the app shows them
+    /// and no saved rule reaches Okie. The code stays so they can come back.
+    static let houseRulesOn = false
+    /// Screen Time holds at most this many apps one by one.
+    static let appLimit = 50
 
     /// How long ago a pass was used. Within one boot session the boot clock has to agree,
     /// so moving the date forward doesn't bring passes back early.
@@ -310,54 +290,54 @@ enum Rules {
     }
 
     /// Where an app's denials stand: the denials in the open streak (0 or 1, since a
-    /// second one starts a cooldown), and the cooldown's end if one started. A grant
-    /// ends the streak, and so does letting the appeal window pass.
-    private static func streak(for key: String, rulings: [Ruling]) -> (open: [Date], cooldownEnd: Date?) {
-        let hearings = rulings
-            .filter { $0.appKey == key && $0.outcome.isHearing }
+    /// second one starts a nap), and the nap's end if one started. A yes
+    /// ends the streak, and so does letting the second-ask window pass.
+    private static func streak(for key: String, entries: [HistoryEntry]) -> (open: [Date], napEnd: Date?) {
+        let answered = entries
+            .filter { $0.appKey == key && $0.outcome.wasAnswered }
             .sorted { $0.at < $1.at }
         var open: [Date] = []
-        var cooldownEnd: Date?
-        for ruling in hearings {
-            if let end = cooldownEnd, ruling.at < end { continue }
-            guard ruling.outcome == .denied else { open = []; continue }
-            open = open.filter { ruling.at.timeIntervalSince($0) <= appealWindow } + [ruling.at]
-            if open.count >= cooldownDenials {
-                cooldownEnd = ruling.at.addingTimeInterval(cooldownLength)
+        var napEnd: Date?
+        for entry in answered {
+            if let end = napEnd, entry.at < end { continue }
+            guard entry.outcome == .no else { open = []; continue }
+            open = open.filter { entry.at.timeIntervalSince($0) <= secondAskWindow } + [entry.at]
+            if open.count >= nosBeforeNap {
+                napEnd = entry.at.addingTimeInterval(napLength)
                 open = []
             }
         }
-        return (open, cooldownEnd)
+        return (open, napEnd)
     }
 
-    /// When the current cooldown for an app ends, or nil if there is none.
-    static func cooldownEnds(for key: String, rulings: [Ruling], now: Date = .now) -> Date? {
-        if let end = streak(for: key, rulings: rulings).cooldownEnd, end > now { return end }
+    /// When the current nap for an app ends, or nil if there is none.
+    static func napEnds(for key: String, entries: [HistoryEntry], now: Date = .now) -> Date? {
+        if let end = streak(for: key, entries: entries).napEnd, end > now { return end }
         return nil
     }
 
-    /// When the appeal on the last denial runs out, or nil if the next case isn't an appeal.
-    static func appealOpenUntil(for key: String, rulings: [Ruling], now: Date = .now) -> Date? {
-        guard cooldownEnds(for: key, rulings: rulings, now: now) == nil,
-              let denied = streak(for: key, rulings: rulings).open.last else { return nil }
-        let until = denied.addingTimeInterval(appealWindow)
+    /// When the second ask after the last no runs out, or nil if the next ask isn't a second ask.
+    static func secondAskOpenUntil(for key: String, entries: [HistoryEntry], now: Date = .now) -> Date? {
+        guard napEnds(for: key, entries: entries, now: now) == nil,
+              let denied = streak(for: key, entries: entries).open.last else { return nil }
+        let until = denied.addingTimeInterval(secondAskWindow)
         return until > now ? until : nil
     }
 
-    /// True when the same words were just denied for this app.
-    static func isRepeat(_ words: String, key: String, rulings: [Ruling], now: Date = .now) -> Bool {
-        guard let last = rulings.last(where: { $0.appKey == key && $0.outcome.isHearing }),
-              last.outcome == .denied,
+    /// True when the same words just got a no for this app.
+    static func isRepeat(_ words: String, key: String, entries: [HistoryEntry], now: Date = .now) -> Bool {
+        guard let last = entries.last(where: { $0.appKey == key && $0.outcome.wasAnswered }),
+              last.outcome == .no,
               now.timeIntervalSince(last.at) < repeatWindow else { return false }
         return normalize(last.words) == normalize(words)
     }
 
-    /// Tidies a ruling for display. Never shortens it: the whole ruling always shows.
+    /// Tidies a reply for display. Never shortens it: the whole reply always shows.
     static func clean(_ text: String) -> String {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// A ruling as the user reads it: one sentence, capitalized, ending in a stop.
+    /// A reply as the user reads it: one sentence, capitalized, ending in a stop.
     static func sentence(_ text: String) -> String {
         var s = clean(text)
         guard let first = s.first else { return s }

@@ -57,6 +57,7 @@ class Bucket:
             if len(public) != 1:
                 raise B2Error("Restrict the B2 key to one public bucket (found %d public buckets)" % len(public))
             self.bucket_id, self.bucket = public[0]["bucketId"], public[0]["bucketName"]
+        # The install page keeps its address: this name is part of how it is derived.
         self.prefix = derive("gatekeeper-ota")[:32]
         self.base = f"{auth['downloadUrl']}/file/{self.bucket}/{self.prefix}"
 

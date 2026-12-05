@@ -3,152 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gatekeeper</title>
-<meta name="description" content="Block the apps you choose. To open one, make your case to an AI on your iPhone.">
+<title>Ask Okie</title>
+<meta name="description" content="Okie holds the apps that eat your day. Want one back? Just tell it why.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper: #E6EBF0;
-    --slip: #F4F6F9;
-    --rule: #C3CCD8;
-    --ink: #1B2A44;
-    --ink-2: #4B5A72;
-    --granted: #1F7A4D;
-    --denied: #C2362B;
+    --paper: #FFF8EC; --card: #FFFFFF; --line: #EADFCB; --ink: #1F2A44; --ink-soft: #55607A;
+    --blue: #1F4E99; --sunny: #F7B32B; --on-sunny: #1F2A44; --grass: #2A7530; --brick: #B93A1A;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --paper: #10172A;
-      --slip: #18213A;
-      --rule: #2A3654;
-      --ink: #E6EBF0;
-      --ink-2: #9AA8BF;
-      --granted: #3FA874;
-      --denied: #E0584B;
+      --paper: #161C2B; --card: #1F2739; --line: #2E3850; --ink: #F5EFE2; --ink-soft: #B9C1D4;
+      --blue: #9DBBF0; --grass: #7CCB83; --brick: #F08A6B;
     }
+    .okie-light { display: none; }
   }
+  @media (prefers-color-scheme: light) { .okie-dark { display: none; } }
   * { box-sizing: border-box; }
   html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-    font-size: 17px;
-    line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
+    margin: 0; padding: 0; background: var(--paper); color: var(--ink);
+    font-family: Nunito, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: 18px; line-height: 1.5; -webkit-font-smoothing: antialiased;
   }
-  .page { max-width: 640px; margin: 0 auto; padding: 56px 24px 96px; }
-  header { display: flex; align-items: center; gap: 14px; }
-  .brand {
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 30px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .stamp {
-    display: inline-block;
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 15px;
-    letter-spacing: 0.08em;
-    padding: 2px 8px;
-    border: 2px solid currentColor;
-    outline: 1px solid currentColor;
-    outline-offset: 2px;
-    border-radius: 3px;
-    transform: rotate(-8deg);
-  }
-  .stamp.granted { color: var(--granted); }
-  .stamp.denied { color: var(--denied); }
-  h1 {
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 44px;
-    line-height: 1.02;
-    text-transform: uppercase;
-    margin: 40px 0 8px;
-  }
-  .sub { color: var(--ink-2); font-size: 15px; margin: 0 0 28px; }
-  .lede { font-size: 19px; margin: 0 0 28px; }
-  h2 {
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 15px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--ink-2);
-    margin: 36px 0 10px;
-  }
-  h3 { font-size: 17px; font-weight: 600; margin: 24px 0 6px; }
+  .page { max-width: 620px; margin: 0 auto; padding: 44px 22px 88px; }
+  .brand { font-family: "Patrick Hand", cursive; font-size: 34px; color: var(--ink); text-decoration: none; }
+  .okie { display: block; width: 240px; max-width: 70%; height: auto; margin: 28px auto 6px; }
+  h1 { font-family: "Patrick Hand", cursive; font-weight: 400; font-size: 46px; line-height: 1.05; margin: 28px 0 10px; }
+  h1.center, .lede.center { text-align: center; }
+  .sub { color: var(--ink-soft); font-size: 16px; margin: 0 0 24px; }
+  .lede { font-size: 20px; margin: 0 0 26px; }
+  h2 { font-family: "Patrick Hand", cursive; font-weight: 400; font-size: 30px; line-height: 1.1; margin: 36px 0 8px; }
+  h3 { font-size: 18px; font-weight: 800; margin: 24px 0 4px; }
   p { margin: 0 0 14px; }
-  ul { margin: 0 0 14px; padding-left: 20px; }
-  li { margin-bottom: 4px; }
-  a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
-  a:hover { text-decoration-color: var(--ink); }
-  .slip {
-    background: var(--slip);
-    border: 1px solid var(--rule);
-    border-radius: 4px;
-    padding: 16px 18px;
-    margin: 0 0 14px;
-  }
-  .case { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .case + .case { border-top: 1px dashed var(--rule); margin-top: 12px; padding-top: 12px; }
-  .words { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 15px; }
-  .ruling { color: var(--ink-2); font-size: 14px; }
-  .links { display: flex; gap: 20px; flex-wrap: wrap; }
-  footer {
-    margin-top: 64px;
-    padding-top: 16px;
-    border-top: 1px solid var(--rule);
-    color: var(--ink-2);
-    font-size: 14px;
-  }
-  footer a { color: var(--ink-2); }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--blue); font-weight: 700; text-underline-offset: 3px; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 22px 26px 20px 28px; padding: 16px 18px; margin: 0 0 14px; }
+  .said { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .said + .said { border-top: 2px solid var(--line); margin-top: 12px; padding-top: 12px; }
+  .you { display: inline-block; background: var(--sunny); color: var(--on-sunny); border-radius: 16px 18px 6px 18px; padding: 6px 12px; font-weight: 700; }
+  .back { color: var(--ink-soft); font-size: 16px; margin-top: 6px; }
+  .yes, .no { font-family: "Patrick Hand", cursive; font-size: 26px; white-space: nowrap; }
+  .yes { color: var(--grass); } .no { color: var(--brick); }
+  .links { display: flex; gap: 22px; flex-wrap: wrap; }
+  footer { margin-top: 60px; padding-top: 16px; border-top: 2px solid var(--line); color: var(--ink-soft); font-size: 15px; }
+  footer a { color: var(--ink-soft); font-weight: 400; }
 </style>
 </head>
 <body>
 <div class="page">
-  <header><a href="/" class="brand">Gatekeeper</a></header>
+  <header><a href="/" class="brand">Ask Okie</a></header>
 
-  <h1>Every app you block becomes a case you have to make.</h1>
-  <p class="lede">Pick the apps you want a gate on. To get in, say why. An AI on your iPhone decides, and nothing you say leaves it.</p>
+  <img class="okie okie-light" src="/okie.svg" alt="Okie, a small chalk-drawn blob, waving hello">
+  <img class="okie okie-dark" src="/okie-dark.svg" alt="Okie, a small chalk-drawn blob, waving hello">
+  <h1 class="center">Hi, I&rsquo;m Okie</h1>
+  <p class="lede center">I hold onto the apps that eat your day. Want one back? Just tell me why.</p>
 
-  <div class="slip">
-    <div class="case">
-      <div><div class="words">&ldquo;just checking&rdquo;</div><div class="ruling">Checking what? Say what you need.</div></div>
-      <span class="stamp denied">DENIED</span>
+  <div class="card">
+    <div class="said">
+      <div><span class="you">checking the soccer schedule</span><div class="back">Soccer schedule? Totally. Is 15 minutes good?</div></div>
+      <span class="yes">Okie!</span>
     </div>
-    <div class="case">
-      <div><div class="words">&ldquo;reply to Maya about Saturday&rdquo;</div><div class="ruling">A real errand. 15 minutes.</div></div>
-      <span class="stamp granted">GRANTED</span>
+    <div class="said">
+      <div><span class="you">let me in</span><div class="back">I don&rsquo;t know what it&rsquo;s for yet.</div></div>
+      <span class="no">Hmm</span>
     </div>
   </div>
 
-  <h2>How it works</h2>
-  <ul>
-    <li>Open a blocked app and Gatekeeper covers it. Tap Ask to open.</li>
-    <li>Tap the notification, then say or type why you need it.</li>
-    <li>Apple Intelligence on your iPhone weighs the case and grants 15 to 60 minutes, or says what was missing.</li>
-    <li>When the time is up, the gate closes again on its own.</li>
-  </ul>
+  <h2>How it goes</h2>
+  <ol>
+    <li>Pick the apps that eat your time. Okie holds them.</li>
+    <li>Tap a held app and Okie pops up instead. Tap its note and say why you want the app. Talk or type. A few words is plenty.</li>
+    <li>Okie almost always says okie, and offers you 15 minutes to an hour.</li>
+    <li>When the time is up, Okie holds the app again.</li>
+  </ol>
+  <p>Okie isn&rsquo;t a lock. Saying why out loud is the whole trick: sometimes, halfway through asking, you find you don&rsquo;t want it that much.</p>
+
+  <h2>Where Okie&rsquo;s from</h2>
+  <p>Okie started as a sidewalk chalk drawing. In its house, the answer is almost always yes. You just have to ask first.</p>
 
   <h2>What it needs</h2>
-  <p>An iPhone with Apple Intelligence, running iOS 26 or later.</p>
+  <p>An iPhone with Apple Intelligence, running iOS 26 or later. Okie thinks right on your iPhone, and nothing you tell it leaves it.</p>
+
+  <h2>What it costs</h2>
+  <p>$0.99 a month or $9.99 a year, billed by Apple. If your subscription ends, Okie lets go of everything.</p>
 
   <h2>Links</h2>
   <div class="links">
     <a href="/privacy">Privacy</a>
-    <a href="/support">Support</a>
+    <a href="/support">Help</a>
   </div>
 
-  <footer><a href="https://spencerjanis.work">spencerjanis.work</a> . made by Spencer Janis</footer>
+  <footer><a href="https://spencerjanis.work">spencerjanis.work</a> &middot; made by Spencer Janis</footer>
 </div>
 </body>
 </html>

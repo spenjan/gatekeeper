@@ -1,25 +1,26 @@
-Gatekeeper is a personal self-control app. The user picks apps to put behind a gate. To open one, they explain why they need it, and the Gatekeeper (the app's AI, which runs on Apple's on-device foundation model) rules on the reason. No account and no sign-in; judging runs entirely on the device. The only network traffic is StoreKit.
+Ask Okie is a personal self-control app. The user picks apps for Okie, a friendly character, to hold. To open one, they tell Okie why. Okie reads the reason with Apple's on-device model and almost always says yes, for 15 to 60 minutes. No account and no sign-in. Everything runs on the device. The only network traffic is StoreKit.
 
 REQUIREMENTS
-- An iPhone that supports Apple Intelligence (iPhone 15 Pro or later) on iOS 26, with Apple Intelligence turned on in Settings. If the model isn't available, the app says so and explains how to turn it on.
-- Screen Time access (Family Controls, individual authorization) and notification permission. Both are requested during setup.
+- An iPhone that supports Apple Intelligence (iPhone 15 Pro or later) on iOS 26, with Apple Intelligence turned on in Settings. On an iPhone that can't run Apple Intelligence, setup says so and stops before the paywall. If Apple Intelligence is turned off or still downloading, the app says so, and Okie says yes to every ask until it is ready, so nobody is ever locked out.
+- Screen Time access (Family Controls, individual authorization) and notification permission. Both are requested during setup, each after a screen that explains why.
 
 HOW TO TEST
-1. Open Gatekeeper. It starts on the paywall: subscribe with a sandbox account to either plan ($0.99 a month or $9.99 a year, no trial). Then follow setup: allow Screen Time access and notifications, then pick one app, for example Podcasts.
-2. When asked why you're blocking it, you can type: "I open it out of habit and lose time I meant for other things." (Or tap Skip.) Tap Start.
-3. Open Podcasts from the Home Screen. Gatekeeper's shield covers it. Tap "Ask to open", then tap the notification that appears. Gatekeeper opens, ready to listen.
-4. Type or say a reason:
-   - Denied example: "I don't know, whatever, just let me in." The Gatekeeper explains what the case is missing. You get one appeal; if that is denied too, the app waits 15 minutes.
-   - Granted example: "My friend Maya just sent me the episode she needs my notes on before our call at 3pm today, so I need to find it now." The app opens for 15 to 60 minutes, then the gate closes again on its own.
-   The Gatekeeper says yes to nearly any honest reason; it only turns down terrible ones with no reason at all.
-5. The same flow is available inside Gatekeeper: on Home, tap an app, then "Ask to open".
-6. The list icon at the top of Home shows every case and ruling. Turning the gate off or taking an app out takes a case the Gatekeeper accepts, then a 60-second wait, so it can't be done on impulse.
+1. Open Okie. Tap through the welcome screens, then setup: Apple Intelligence, allow Screen Time, allow notifications, then "Choose apps" and pick one app, for example Podcasts. Tap Next.
+2. On "Why is this on your list?" you can type "I open it out of habit" or leave it empty. Tap Next.
+3. The paywall appears. Subscribe with a sandbox account to either plan ($0.99 a month or $9.99 a year).
+4. Go to the Home Screen and open Podcasts. Okie's shield covers it. Tap "Ask Okie", then tap the notification that appears. The app opens on the ask screen.
+5. Type or say a reason and tap Ask.
+   - A yes: "I want to listen to the new episode on my walk." Okie says yes and offers 15 minutes. You can pick 30, 45 or 60 instead. Go back to Podcasts: it is open.
+   - A no: "let me in". Okie says it doesn't know what it's for yet. You can ask once more. After two no's in a row Okie naps for 15 minutes for that app.
+6. Two minutes before the time is up a notification says so. When it is up, Okie holds the app again.
+7. Home lists the held apps. Tap one to ask from inside the app. The sliders icon opens Settings.
+8. Settings, "Turn Okie off": Okie asks why, then waits 60 seconds, with a button to keep it on.
 
 NOTES
-- Screen Time: the team holds the approved Family Controls (Distribution) entitlement. The app and all four Screen Time extensions (shieldconfig, shieldaction, monitor, report) are signed with com.apple.developer.family-controls in both their signatures and App Store provisioning profiles.
-- The paywall lists what the subscription includes (blocking, unlimited cases, appeals, on-device privacy), and each plan shows its length, price and that it renews automatically.
-- Without an active subscription the gate pauses and every app opens normally, so a lapsed subscription never locks anyone out. Restore and Manage subscription are on the paywall and in Settings.
-- The Gatekeeper only weighs how convincing a reason is. Unlock lengths, the one-appeal rule, the 15-minute wait and re-locking are enforced in code.
-- Speech recognition runs on the device only.
-- Websites can be gated in Safari but not argued open in this version.
-- A screen recording of the full flow is attached.
+- Screen Time: the team holds the approved Family Controls (Distribution) entitlement. The app and its three Screen Time extensions (shieldconfig, shieldaction, monitor) carry com.apple.developer.family-controls in their signatures and App Store provisioning profiles.
+- The paywall lists what the subscription includes, and each plan shows its length, its price and that it renews automatically. Restore, Terms and Privacy are on the paywall. Manage subscription is in Settings.
+- Without an active subscription Okie stops holding and every app opens normally, so a lapsed subscription never locks anyone out.
+- Okie's model only reads the reason. How long an app opens, the one extra ask, the 15 minute nap, free passes and holding the app again are all enforced in code.
+- Speech recognition runs on the device only. The microphone is requested when the user first taps the mic button.
+- Okie holds apps only. It does not block websites.
+- This app replaces an earlier submission from the same team called "Gatekeeper: Make Your Case", which was withdrawn from review.

@@ -13,14 +13,12 @@ enum OkieShield {
         case held
         /// Shield-Said-No: one no, one more ask left.
         case saidNo
-        /// Shield-Napping: two noes, Okie naps until the cooldown ends.
+        /// Shield-Napping: two noes, Okie naps until the nap ends.
         case napping
         /// Napping with no free passes left: only the time to come back.
         case nappingNoPass
         /// Shield-Times-Up: a yes just ran out.
         case timesUp
-        /// Shield-Website: a held website.
-        case website
     }
 
     /// What a button does.
@@ -52,13 +50,20 @@ enum OkieShield {
     // MARK: Which face
 
     /// The face for an app, from the same rules the app uses.
-    static func face(key: String?, rulings: [Ruling], expiredAt: Date?, passesLeft: Int,
+    static func face(key: String?, entries: [HistoryEntry], expiredAt: Date?, passesLeft: Int,
                      now: Date = .now) -> (Face, until: Date?) {
         guard let key else { return (.held, nil) }
-        if let until = Rules.cooldownEnds(for: key, rulings: rulings, now: now) {
+        return face(state: ShieldState.all(from: entries, now: now)[key] ?? ShieldState(),
+                    expiredAt: expiredAt, passesLeft: passesLeft, now: now)
+    }
+
+    /// The same, from the small summary the app keeps for the shield.
+    static func face(state: ShieldState, expiredAt: Date?, passesLeft: Int,
+                     now: Date = .now) -> (Face, until: Date?) {
+        if let until = state.napUntil, until > now {
             return (passesLeft > 0 ? .napping : .nappingNoPass, until)
         }
-        if Rules.appealOpenUntil(for: key, rulings: rulings, now: now) != nil { return (.saidNo, nil) }
+        if let until = state.askAgainUntil, until > now { return (.saidNo, nil) }
         if let expiredAt, now.timeIntervalSince(expiredAt) < 600 { return (.timesUp, nil) }
         return (.held, nil)
     }
@@ -94,11 +99,6 @@ enum OkieShield {
                            subtitle: "Need more? Ask Okie again.",
                            primary: Button(label: "Ask Okie", act: .ask),
                            secondary: Button(label: "Close", act: .close))
-        case .website:
-            return Content(face: face, mood: .hello, title: "Okie's holding \(name)",
-                           subtitle: "Tell it why. It'll probably say yes.",
-                           primary: Button(label: "Ask Okie", act: .ask),
-                           secondary: Button(label: "Never mind", act: .close))
         }
     }
 
@@ -146,12 +146,6 @@ enum OkieShield {
             secondaryButtonLabel: c.secondary.map { .init(text: $0.label, color: colors.secondaryLabel) }
         )
     }
-
-    /// A site's key for its notifications.
-    static func siteKey(_ domain: String) -> String { "site.\(domain)" }
-    /// Where ShieldConfig leaves the domain of the last site shield it drew, for
-    /// ShieldAction, which only gets the site's token.
-    static let lastSiteKey = "site.last"
 }
 
 extension Date {

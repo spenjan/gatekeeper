@@ -1,27 +1,28 @@
-Gatekeeper puts a gate in front of the apps that eat your time. To get in, you say why.
+Okie holds onto the apps that eat your day. Want one back? Just tell it why.
 
-Open a blocked app and Gatekeeper asks why you need it right now. Tap the notification, then answer out loud or type it. The Gatekeeper, an AI running on your iPhone, reads your case and rules on it.
+Okie is a little chalk-drawn buddy who lives on your iPhone. You pick the apps. Okie holds them. When you tap one, Okie pops up and asks what you need it for. Talk or type. A few words is plenty.
 
-GRANTED: the app opens for 15 to 60 minutes, then the gate closes again on its own.
-DENIED: the Gatekeeper tells you what your case is missing. You get one appeal. If that fails too, the app waits 15 minutes.
+Okie almost always says okie, and gives you 15 minutes to an hour. That's the trick: it isn't a lock. You just have to ask first. Sometimes, halfway through asking, you realize you don't want it that much.
 
-Nearly any honest reason gets you in. Saying it out loud is the point. "Let me in" doesn't work. "Reply to Maya about Saturday" does.
+Once in a while Okie says hmm. That happens when there's nothing there: no reason at all, only "let me in", or the same "just checking" twice in an hour. You can ask once more. After two no's Okie takes a 15 minute nap.
 
 WHAT YOU GET
-- A gate on any app or category you choose, using Apple's Screen Time
-- Make your case by voice or text, and the Gatekeeper remembers the excuses you've tried before
-- Every ruling saved with your words and the reason
-- A running count of how long each app has been kept off
-- Turning the gate off takes a case the Gatekeeper accepts, then 60 seconds, so you can't do it on impulse
+- Okie holds any apps you pick, up to 50, using Apple's Screen Time
+- Ask by talking or typing
+- Okie offers a time with its yes, and you can pick a different one
+- 3 free passes a week that open everything for 15 minutes, no questions asked
+- A note two minutes before your time is up, and Okie holds the app again on its own
+- A history of what you asked and what Okie said
+- Turning Okie off asks why and takes 60 seconds, so it's never an impulse
 
-PRIVATE BY DESIGN
-Your speech is transcribed on the device. The Gatekeeper runs on Apple's on-device foundation model. Gatekeeper has no account, no server and no analytics. Nothing you say leaves your iPhone.
+EVERYTHING STAYS ON YOUR IPHONE
+Okie thinks with Apple Intelligence, right on your iPhone. Your voice is turned into words on the device. There is no account, no server and no analytics. Nothing you tell Okie leaves your iPhone, and you can erase it any time in Settings.
 
 SUBSCRIPTION
-Gatekeeper requires a subscription to use: $0.99 a month or $9.99 a year, with no free trial. Payment is charged to your Apple Account. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period, in Settings, your name, Subscriptions. If it ends, the gate pauses and every app opens normally.
+Ask Okie needs a subscription: $0.99 a month or $9.99 a year. Payment is charged to your Apple Account. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period, in Settings, your name, Subscriptions. If it ends, Okie lets go of everything and every app opens normally.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy Policy: https://gatekeeper.spencerjanis.work/privacy
+Privacy Policy: https://okie.spencerjanis.work/privacy
 
 REQUIREMENTS
-iOS 26 and an iPhone that supports Apple Intelligence, with Apple Intelligence turned on.
+iOS 26 and an iPhone that supports Apple Intelligence (iPhone 15 Pro or later), with Apple Intelligence turned on.

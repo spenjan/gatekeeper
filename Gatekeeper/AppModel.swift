@@ -105,6 +105,15 @@ final class AppModel {
     // MARK: Apps
 
     func saveSelection(_ new: FamilyActivitySelection) {
+        let result = pickApps(new)
+        if !result.needReasons.isEmpty { sheets.append(.reasons(result.needReasons)) }
+        if let release = result.release { sheets.append(.release(release)) }
+    }
+
+    /// Applies a new pick from the app picker. Additions take effect now. Returns the
+    /// new apps that still need a reason, and, when apps came out with Okie on, the case
+    /// to hear first (removals wait for it).
+    func pickApps(_ new: FamilyActivitySelection) -> (needReasons: [GatedApp], release: Release?) {
         let old = selection
         let onlyAdds = new.applicationTokens.isSuperset(of: old.applicationTokens)
             && new.categoryTokens.isSuperset(of: old.categoryTokens)
@@ -113,7 +122,7 @@ final class AppModel {
             .map(GatedApp.init(token:))
             .filter { SharedState.blockReason(for: $0.key) == nil }
             .sorted { $0.key < $1.key }
-        if onboarded, !added.isEmpty { sheets.append(.reasons(added)) }
+        let needReasons = onboarded ? added : []
 
         if onboarded, enabled, !onlyAdds {
             // Additions take effect now; removals need a case, then wait.
@@ -129,22 +138,27 @@ final class AppModel {
             let sites = old.webDomainTokens.subtracting(new.webDomainTokens).count
             if categories > 0 { others.append(categories == 1 ? "a category" : "\(categories) categories") }
             if sites > 0 { others.append(sites == 1 ? "a website" : "\(sites) websites") }
-            sheets.append(.release(Release(change: .apps(new), apps: removed, others: others)))
-            return
+            return (needReasons, Release(change: .apps(new), apps: removed, others: others))
         }
         applySelection(new)
+        return (needReasons, nil)
     }
 
     /// Sites by name. Adding is instant; taking one out takes a case, like an app.
     func saveSites(_ new: [String]) {
+        if let release = pickSites(new) { sheets.append(.release(release)) }
+    }
+
+    /// Like `pickApps`: additions now, and the case to hear when sites came out with Okie on.
+    func pickSites(_ new: [String]) -> Release? {
         let old = sites
         let removed = old.filter { !new.contains($0) }
         if onboarded, enabled, !removed.isEmpty {
             applySites(old + new.filter { !old.contains($0) })
-            sheets.append(.release(Release(change: .sites(new), apps: [], others: removed)))
-            return
+            return Release(change: .sites(new), apps: [], others: removed)
         }
         applySites(new)
+        return nil
     }
 
     private func applySites(_ new: [String]) {

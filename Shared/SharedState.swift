@@ -120,6 +120,7 @@ enum SharedState {
         static let customRules = "customRules"
         static let sites = "blockedSites"
         static let subscribed = "subscribed"
+        static let okieSounds = "okieSounds"
     }
 
     static let rulingLimit = 3000
@@ -140,6 +141,12 @@ enum SharedState {
     static var subscribed: Bool {
         get { Gate.defaults.bool(forKey: Key.subscribed) }
         set { Gate.defaults.set(newValue, forKey: Key.subscribed) }
+    }
+
+    /// "Okie's sounds" in Settings: the app's chalk sounds and notification sounds. On by default.
+    static var okieSounds: Bool {
+        get { Gate.defaults.object(forKey: Key.okieSounds) as? Bool ?? true }
+        set { Gate.defaults.set(newValue, forKey: Key.okieSounds) }
     }
 
     static var onboarded: Bool {

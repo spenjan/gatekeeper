@@ -34,13 +34,13 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_APP)
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Gatekeeper
+        INFOPLIST_KEY_CFBundleDisplayName: Okie
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: Gatekeeper listens while you say why you're blocking an app, or make your case for one.
-        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Gatekeeper turns your case into text on this iPhone. Audio never leaves the device.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Okie listens while you say why you want an app.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Okie turns what you say into words on this iPhone. Audio never leaves it.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     dependencies:
@@ -59,7 +59,7 @@ targets:
     info:
       path: ShieldConfig/Info.plist
       properties:
-        CFBundleDisplayName: Gatekeeper Shield
+        CFBundleDisplayName: Okie Shield
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         NSExtension:
@@ -87,7 +87,7 @@ targets:
     info:
       path: ShieldAction/Info.plist
       properties:
-        CFBundleDisplayName: Gatekeeper Shield Action
+        CFBundleDisplayName: Okie Shield Action
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         NSExtension:
@@ -115,7 +115,7 @@ targets:
     info:
       path: ActivityMonitor/Info.plist
       properties:
-        CFBundleDisplayName: Gatekeeper Monitor
+        CFBundleDisplayName: Okie Monitor
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         NSExtension:
@@ -140,11 +140,13 @@ targets:
     sources:
       - ActivityReport
       - Shared/Theme.swift
+      - Shared/LegacyTheme.swift
+      - Shared/Fonts
       - Shared/PrivacyInfo.xcprivacy
     info:
       path: ActivityReport/Info.plist
       properties:
-        CFBundleDisplayName: Gatekeeper Report
+        CFBundleDisplayName: Okie Report
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         EXAppExtensionAttributes:

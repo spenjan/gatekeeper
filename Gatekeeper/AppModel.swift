@@ -284,13 +284,13 @@ final class AppModel {
     struct StandInPlea: Identifiable {
         var app: GatedApp
         var transcript: String?
-        var phase: PleadView.Phase
+        var step: AskView.Step
         var id: String { app.key }
     }
 
     func plead(for app: GatedApp) {
         guard let token = app.token else {
-            standInPlea = StandInPlea(app: app, transcript: nil, phase: .listening)
+            standInPlea = StandInPlea(app: app, transcript: nil, step: .asking)
             return
         }
         let request = AccessRequest(token: token, createdAt: .now)

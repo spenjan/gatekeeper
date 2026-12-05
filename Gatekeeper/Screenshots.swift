@@ -68,14 +68,14 @@ enum Screenshots {
         let maya = "reply to Maya about Saturday, she needs to know if I\u{2019}m bringing the cake"
         switch scene {
         case "listening":
-            model.standInPlea = .init(app: apps[0], transcript: maya, phase: .listening)
+            model.standInPlea = .init(app: apps[0], transcript: maya, step: .asking)
         case "granted":
-            model.standInPlea = .init(app: apps[0], transcript: maya, phase: .ruled(.granted(
-                minutes: 15, reason: "Maya is waiting on an answer about Saturday. Fifteen minutes to reply.")))
+            model.standInPlea = .init(app: apps[0], transcript: maya, step: .yes(
+                minutes: 15, reply: "Reply to Maya? Totally. Is 15 minutes good?"))
         case "denied":
-            model.standInPlea = .init(app: apps[1], transcript: "just checking", phase: .ruled(.denied(
-                reason: "Checking what, exactly? You blocked this to stop the idle scroll, and that\u{2019}s all I hear. Nothing here needs it now.",
-                coaching: "Something real, and why it can\u{2019}t wait.", cooldownUntil: nil)))
+            model.standInPlea = .init(app: apps[1], transcript: "just checking", step: .no(
+                reply: "That\u{2019}s your ninth quick look today. Take a breather.",
+                tip: "Tip: tell Okie what you\u{2019}ll do and when you\u{2019}ll stop."))
         default:
             break
         }

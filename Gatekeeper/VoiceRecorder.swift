@@ -10,6 +10,8 @@ final class VoiceRecorder {
     var transcript = ""
     var isRecording = false
     var error: String?
+    /// Microphone or speech recognition is turned off for Okie in Settings.
+    var denied = false
     private var prefix = ""
 
     private let engine = AVAudioEngine()
@@ -22,20 +24,18 @@ final class VoiceRecorder {
             SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }
         }
         let mic = await AVAudioApplication.requestRecordPermission()
-        if !speech || !mic {
-            error = "Gatekeeper needs the microphone and speech recognition to hear your case. Turn them on in Settings."
-        }
+        denied = !speech || !mic
         return speech && mic
     }
 
     func start() {
         guard !isRecording else { return }
         guard let recognizer, recognizer.isAvailable else {
-            error = "Speech recognition isn't available right now."
+            error = "Talking isn't working right now. Type it instead."
             return
         }
         guard recognizer.supportsOnDeviceRecognition else {
-            error = "On-device speech recognition isn't installed for English. Add it under Settings > General > Keyboard > Dictation."
+            error = "To talk to Okie, add English dictation in Settings > General > Keyboard > Dictation."
             return
         }
 
@@ -64,7 +64,7 @@ final class VoiceRecorder {
             task = recognizer.recognitionTask(with: request, resultHandler: Self.resultHandler(for: self))
             isRecording = true
         } catch {
-            self.error = "Couldn't start the microphone: \(error.localizedDescription)"
+            self.error = "The mic didn't start. Type it instead."
             teardown()
         }
     }

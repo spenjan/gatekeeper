@@ -39,14 +39,19 @@ struct AppIcon: View {
     var body: some View {
         if let token = app.token {
             Label(token).labelStyle(.iconOnly).scaleEffect(side / 28).frame(width: side, height: side)
-        } else {
+        } else if let symbol = app.standInSymbol, !symbol.isEmpty {
             RoundedRectangle(cornerRadius: side * 0.23, style: .continuous)
                 .fill(Color(uiColor: UIColor(hex: app.standInColor)))
                 .overlay {
-                    Image(systemName: app.standInSymbol ?? "app.fill")
+                    Image(systemName: symbol)
                         .font(.system(size: side * 0.46, weight: .semibold))
                         .foregroundStyle(.white)
                 }
+                .frame(width: side, height: side)
+        } else {
+            // Design-check stand-ins: a letter on the app's color, like the boards.
+            AppTile(letter: String((app.standInName ?? "A").prefix(1)), color: Color(hex: app.standInColor))
+                .scaleEffect(side / 44)
                 .frame(width: side, height: side)
         }
     }

@@ -1,0 +1,81 @@
+import SwiftUI
+import UIKit
+
+/// Text laid out with an exact CSS line height, wrapping, never clipped. SwiftUI's own
+/// line heights can't go below a font's natural one without clipping, and Okie's titles
+/// and bubbles sit tighter than that (Patrick Hand at 1.05 and 1.25).
+struct CSSText: View {
+    var text: String
+    var font: UIFont
+    var lineHeight: CGFloat
+    var color: UIColor
+    var alignment: NSTextAlignment = .natural
+
+    var body: some View {
+        // CSS centres the font's ascent+descent in each line (half-leading); UIKit pins a
+        // fixed-height line's glyphs higher. Measured against Chrome, the glyphs come down by
+        // 0.44 of the trimmed space. Offset moves drawing, not layout.
+        let natural = font.ascender - font.descender
+        let down = max(0, natural - lineHeight) * 0.44
+        Label(text: text, font: font, lineHeight: lineHeight, color: color, alignment: alignment)
+            .offset(y: down)
+            .accessibilityElement()
+            .accessibilityLabel(text)
+    }
+}
+
+private struct Label: UIViewRepresentable {
+    var text: String
+    var font: UIFont
+    var lineHeight: CGFloat
+    var color: UIColor
+    var alignment: NSTextAlignment
+
+    func makeUIView(context: Context) -> TextCanvas {
+        let view = TextCanvas()
+        view.isOpaque = false
+        view.backgroundColor = .clear
+        view.contentMode = .redraw
+        view.clipsToBounds = false
+        return view
+    }
+
+    func updateUIView(_ view: TextCanvas, context: Context) {
+        view.make = { attributed(color: color.resolvedColor(with: $0)) }
+        view.setNeedsDisplay()
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: TextCanvas, context: Context) -> CGSize? {
+        // CSS shrink-to-fit: one line's width if it fits, else all the width offered.
+        let string = attributed(color: color)
+        let oneLine = ceil(measure(string, .greatestFiniteMagnitude).width)
+        let width = proposal.width.map { min($0, oneLine) } ?? oneLine
+        return CGSize(width: width, height: ceil(measure(string, width).height))
+    }
+
+    private func measure(_ string: NSAttributedString, _ width: CGFloat) -> CGRect {
+        string.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
+                            options: [.usesLineFragmentOrigin], context: nil)
+    }
+
+    private func attributed(color: UIColor) -> NSAttributedString {
+        let p = NSMutableParagraphStyle()
+        p.minimumLineHeight = lineHeight
+        p.maximumLineHeight = lineHeight
+        p.alignment = alignment
+        return NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: p])
+    }
+}
+
+/// Draws with the same text system the size was measured with, so lines break identically.
+final class TextCanvas: UIView {
+    var make: ((UITraitCollection) -> NSAttributedString)?
+    override func draw(_ rect: CGRect) {
+        make?(traitCollection).draw(with: CGRect(x: 0, y: 0, width: bounds.width + 0.5, height: .greatestFiniteMagnitude),
+                                    options: [.usesLineFragmentOrigin], context: nil)
+    }
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        setNeedsDisplay()
+    }
+}

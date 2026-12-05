@@ -3,8 +3,8 @@ import Foundation
 /// The house rules. The AI only judges how convincing a case is; everything here is
 /// enforced in code, before or after the model runs.
 enum Rules {
-    /// Cases shorter than this are denied before the model runs.
-    static let minimumWords = 5
+    /// Asks shorter than this get a no before the model runs. "Two words is plenty."
+    static let minimumWords = 2
     /// Grants are always one of these lengths. 15 is the shortest interval DeviceActivity allows.
     static let durations = [15, 30, 45, 60]
     /// One case, then one appeal. A denied appeal starts the wait. The appeal has to come

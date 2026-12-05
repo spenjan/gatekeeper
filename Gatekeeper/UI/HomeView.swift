@@ -139,7 +139,7 @@ struct HomeView: View {
                 }
                 ForEach(Array(apps.enumerated()), id: \.element) { index, app in
                     if index > 0 { Divider().overlay(Color.gkRule) }
-                    AppRow(app: app)
+                    LegacyAppRow(app: app)
                 }
                 if siteCount > 0 {
                     if !apps.isEmpty { Divider().overlay(Color.gkRule) }
@@ -201,7 +201,7 @@ enum AppStatus: Equatable {
 }
 
 /// One gated app: icon, name, and one line of status. Tap for everything else.
-struct AppRow: View {
+struct LegacyAppRow: View {
     let app: GatedApp
     @Environment(AppModel.self) private var model
 

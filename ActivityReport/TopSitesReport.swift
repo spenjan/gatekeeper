@@ -51,33 +51,32 @@ struct TopSitesView: View {
     let sites: [TopSite]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 12) {
             if sites.isEmpty {
                 Text("No time in Safari this week.")
-                    .font(TypeScale.callout)
-                    .foregroundStyle(Color.gkInkSoft)
-                    .padding(Space.m)
+                    .sans(15, .semibold)
+                    .foregroundStyle(Color.okInkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            ForEach(Array(sites.enumerated()), id: \.element.id) { index, site in
-                if index > 0 { Divider().overlay(Color.gkRule) }
-                HStack(spacing: Space.m) {
+            // Drawn as the Sites board's rows. This report can't be tapped through to the
+            // picker, so the circle only marks the row.
+            ForEach(sites) { site in
+                HStack(spacing: 12) {
+                    Circle().strokeBorder(Color.okInkSoft, lineWidth: 2.5).frame(width: 30, height: 30)
                     Text(site.domain)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.gkInk)
+                        .sans(18, .heavy)
+                        .foregroundStyle(Color.okInk)
                         .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: Space.s)
-                    Text(Duration.seconds(site.seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
-                        .font(TypeScale.wordsSmall.weight(.bold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(Duration.seconds(site.seconds).formatted(.units(allowed: [.hours, .minutes], width: .narrow)))
+                        .sans(15, .semibold)
                         .monospacedDigit()
-                        .foregroundStyle(Color.gkInkSoft)
+                        .foregroundStyle(Color.okInkSoft)
                 }
-                .padding(.horizontal, Space.m)
-                .frame(height: 44)
             }
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color.gkSlip)
+        .background(Color.okPaper)
     }
 }

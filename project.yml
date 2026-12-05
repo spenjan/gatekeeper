@@ -148,7 +148,6 @@ targets:
     sources:
       - ActivityReport
       - Shared/Theme.swift
-      - Shared/LegacyTheme.swift
       - Shared/Fonts
       - Shared/PrivacyInfo.xcprivacy
     info:

@@ -61,7 +61,7 @@ jobs:
           set -o pipefail
           xcodebuild build -project Gatekeeper.xcodeproj -scheme "$SCHEME" -configuration Debug \
             -destination 'generic/platform=iOS' -derivedDataPath build/dd \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" OKIE_EXTRA_FLAGS=OKIE_EVAL \
             | tee build.log | grep -E "error:|\*\* BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED" build.log || { grep -B2 -A6 "error:" build.log | head -150; exit 1; }
           echo "### Build $BUILD_NUMBER compiled (not shipped: pull request, or secrets not set yet)" >> "$GITHUB_STEP_SUMMARY"
@@ -124,7 +124,7 @@ jobs:
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM="$TEAM_ID" \
             GK_PROFILE_APP="$GK_PROFILE_APP" GK_PROFILE_SHIELDCONFIG="$GK_PROFILE_SHIELDCONFIG" \
             GK_PROFILE_SHIELDACTION="$GK_PROFILE_SHIELDACTION" GK_PROFILE_MONITOR="$GK_PROFILE_MONITOR" \
-            GK_PROFILE_REPORT="$GK_PROFILE_REPORT" \
+            GK_PROFILE_REPORT="$GK_PROFILE_REPORT" OKIE_EXTRA_FLAGS=OKIE_EVAL \
             | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
           test -d build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app || { grep -B2 -A6 "error:" build/archive.log | head -150; tail -60 build/archive.log; exit 1; }
           codesign -d --entitlements :- build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app | head -40

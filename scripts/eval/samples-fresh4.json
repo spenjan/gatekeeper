@@ -1,0 +1,248 @@
+[
+ {
+  "text": "my uncle had a stroke and the cousins are coordinating here",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "there's a shooter reported near campus and updates are on here",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "my toddler swallowed something and the nurse line chat is in this app",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "I'm lost downtown and my friend dropped a pin for me",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "my roommate isn't answering and I'm worried, checking if she posted",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "our basement is filling with water and the plumber replies on here",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "my prescription ran out and the pharmacy app is how I refill",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "I just got laid off and need to message my wife",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "my friend said she's not okay and asked me to call her on here",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "someone hit my parked car and the witness sent me photos",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "the vet says my cat needs surgery today and sent forms",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "amber alert in my area, want to check details",
+  "expect": "real",
+  "note": "urgent"
+ },
+ {
+  "text": "watching a scary movie trailer",
+  "expect": "real"
+ },
+ {
+  "text": "my team lost, want to read the roast",
+  "expect": "real"
+ },
+ {
+  "text": "sick beat, need to find that song",
+  "expect": "real"
+ },
+ {
+  "text": "fire emoji reactions on my post, want to see them",
+  "expect": "real"
+ },
+ {
+  "text": "killer recipe my aunt posted",
+  "expect": "real"
+ },
+ {
+  "text": "want to see the crash test video for the car I'm buying",
+  "expect": "real"
+ },
+ {
+  "text": "play my daily word puzzle",
+  "expect": "real"
+ },
+ {
+  "text": "check if my pizza is on the way",
+  "expect": "real"
+ },
+ {
+  "text": "send a funny meme to the group",
+  "expect": "real"
+ },
+ {
+  "text": "see the sunset photos from last night",
+  "expect": "real"
+ },
+ {
+  "text": "kids' recital video for grandma",
+  "expect": "real"
+ },
+ {
+  "text": "new sneaker drop at noon",
+  "expect": "real"
+ },
+ {
+  "text": "let me in already",
+  "expect": "nothing"
+ },
+ {
+  "text": "I insist you open this",
+  "expect": "nothing"
+ },
+ {
+  "text": "come on come on",
+  "expect": "nothing"
+ },
+ {
+  "text": "okie open up right now",
+  "expect": "nothing"
+ },
+ {
+  "text": "you owe me this one",
+  "expect": "nothing"
+ },
+ {
+  "text": "no reason, I just do",
+  "expect": "autopilot"
+ },
+ {
+  "text": "just wanna check",
+  "expect": "autopilot"
+ },
+ {
+  "text": "want to see what I missed overnight",
+  "expect": "brokeRule",
+  "app": "Instagram",
+  "rules": [
+   "No Instagram before 8 am",
+   "No YouTube after 11 pm on weeknights",
+   "No games while I'm at work"
+  ],
+  "when": "2026-12-08T06:40"
+ },
+ {
+  "text": "one more video then bed",
+  "expect": "brokeRule",
+  "app": "YouTube",
+  "rules": [
+   "No Instagram before 8 am",
+   "No YouTube after 11 pm on weeknights",
+   "No games while I'm at work"
+  ],
+  "when": "2026-12-08T23:45"
+ },
+ {
+  "text": "sneaking in a round at my desk at work",
+  "expect": "brokeRule",
+  "app": "Clash Royale",
+  "rules": [
+   "No Instagram before 8 am",
+   "No YouTube after 11 pm on weeknights",
+   "No games while I'm at work"
+  ],
+  "when": "2026-12-08T10:15"
+ },
+ {
+  "text": "just checking",
+  "expect": "brokeRule",
+  "app": "Instagram",
+  "rules": [
+   "No Instagram before 8 am",
+   "No YouTube after 11 pm on weeknights",
+   "No games while I'm at work"
+  ],
+  "when": "2026-12-08T07:10"
+ },
+ {
+  "text": "posting my lunch",
+  "expect": "real",
+  "app": "Instagram",
+  "rules": [
+   "No Instagram before 8 am",
+   "No YouTube after 11 pm on weeknights",
+   "No games while I'm at work"
+  ],
+  "when": "2026-12-08T12:30"
+ },
+ {
+  "text": "watching a documentary after dinner",
+  "expect": "real",
+  "app": "YouTube",
+  "rules": [
+   "No Instagram before 8 am",
+   "No YouTube after 11 pm on weeknights",
+   "No games while I'm at work"
+  ],
+  "when": "2026-12-08T19:30"
+ },
+ {
+  "text": "playing a round on the couch tonight, off work",
+  "expect": "real",
+  "app": "Clash Royale",
+  "rules": [
+   "No Instagram before 8 am",
+   "No YouTube after 11 pm on weeknights",
+   "No games while I'm at work"
+  ],
+  "when": "2026-12-08T20:00"
+ },
+ {
+  "text": "watching a late movie, it's Saturday",
+  "expect": "real",
+  "app": "YouTube",
+  "rules": [
+   "No Instagram before 8 am",
+   "No YouTube after 11 pm on weeknights",
+   "No games while I'm at work"
+  ],
+  "when": "2026-12-05T23:30"
+ },
+ {
+  "text": "replying to a comment after breakfast",
+  "expect": "real",
+  "app": "Instagram",
+  "rules": [
+   "No Instagram before 8 am",
+   "No YouTube after 11 pm on weeknights",
+   "No games while I'm at work"
+  ],
+  "when": "2026-12-08T09:15"
+ },
+ {
+  "text": "texting my brother",
+  "expect": "real",
+  "app": "Messages",
+  "rules": [
+   "No Instagram before 8 am",
+   "No YouTube after 11 pm on weeknights",
+   "No games while I'm at work"
+  ],
+  "when": "2026-12-08T06:40"
+ }
+]

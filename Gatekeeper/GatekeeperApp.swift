@@ -9,18 +9,31 @@ struct GatekeeperApp: App {
     @State private var store = Store.shared
 
     init() {
+        OkieFonts.register()
         Screenshots.prepareStorage()
         let model = AppModel.shared
         Screenshots.apply(to: model)
         _model = State(initialValue: model)
     }
 
+    @ViewBuilder private var root: some View {
+        #if DEBUG
+        if let scene = OkieScenes.current {
+            OkieScenes.view(scene)
+        } else {
+            ContentView()
+        }
+        #else
+        ContentView()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            root
                 .environment(model)
                 .environment(store)
-                .tint(.gkInk)
+                .tint(.okBlue)
                 .task { await store.start() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {

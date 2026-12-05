@@ -114,6 +114,10 @@ jobs:
             | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
           APP=build/Gatekeeper.xcarchive/Products/Applications/Gatekeeper.app
           test -d "$APP" || { grep -B2 -A6 "error:" build/archive.log | head -150; tail -60 build/archive.log; exit 1; }
+          # The phone test screen is for development installs only. Stop if it got into this build.
+          if strings "$APP/Gatekeeper" | grep -q "Test Okie on this phone"; then
+            echo "The development test screen is in the App Store build. Not uploading."; exit 1
+          fi
           codesign -d --entitlements :- "$APP" | head -40
           echo "VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" >> "$GITHUB_ENV"
 

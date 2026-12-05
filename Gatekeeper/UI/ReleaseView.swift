@@ -1,228 +1,202 @@
 import SwiftUI
 
-/// Making the case to turn the gate off, or to take apps out of it. The judge weighs it
-/// against why you blocked them. If it's accepted, the change still waits 60 seconds.
+/// Asking Okie to loosen up: turn off, take apps or websites out, change or delete one of
+/// your rules. Okie weighs it against why you held the apps (Court.hearRelease). After an
+/// okay the change still waits 60 seconds; if Apple Intelligence can't judge, 10 minutes.
 struct ReleaseView: View {
     let release: AppModel.Release
     /// Where to go when done. Defaults to the next sheet over Home.
     var onClose: (() -> Void)? = nil
 
+    enum Step: Equatable {
+        case asking
+        case thinking(words: String)
+        /// Okie said okay (or couldn't judge): the change is waiting.
+        case waiting
+        case no(reply: String, tip: String)
+        case napping(until: Date)
+    }
+
     @Environment(AppModel.self) private var model
     @State private var recorder = VoiceRecorder()
-    @State private var phase: Phase = .listening
+    @State private var step: Step = .asking
     @State private var error: String?
+    @State private var confirmingPass = false
+    @FocusState private var typing: Bool
+    /// Design check only.
+    private var sceneOffersWait = false
+    private var sceneLeft: Int?
 
-    enum Phase: Equatable {
-        case listening
-        case weighing
-        case ruled(Court.Outcome)
+    init(release: AppModel.Release, onClose: (() -> Void)? = nil) {
+        self.release = release
+        self.onClose = onClose
     }
+
+    #if DEBUG
+    init(scene release: AppModel.Release, step: Step = .asking, words: String = "", offersWait: Bool = false,
+         left: Int? = nil) {
+        self.init(release: release)
+        _step = State(initialValue: step)
+        recorder.transcript = words
+        sceneOffersWait = offersWait
+        sceneLeft = left
+    }
+    #endif
+
+    private var unjudged: String? { OkieScenes.current == nil ? Judge.availabilityProblem : nil }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.xl) {
-                    switch phase {
-                    case .listening: listening
-                    case .weighing: weighing
-                    case .ruled(let outcome): ruled(outcome)
-                    }
-                    if let message = error ?? recorder.error {
-                        Text(message).font(TypeScale.footnote).foregroundStyle(Color.gkDenied).wraps()
-                    }
+        content
+            .task {
+                guard case .asking = step, OkieScenes.current == nil else { return }
+                if let until = Rules.cooldownEnds(for: Court.gateKey, rulings: SharedState.rulings) {
+                    step = .napping(until: until)
+                } else if unjudged == nil {
+                    _ = await recorder.requestPermissions()
                 }
-                .padding(.horizontal, Space.xl)
-                .padding(.top, Space.l)
-                .padding(.bottom, Space.l)
             }
-            .paperBackground()
-            .toolbar {
-                CloseButton(disabled: phase == .weighing) { close() }
+            .okieMoment(step) { step in
+                switch step {
+                case .thinking: .deciding
+                case .waiting: .yes
+                case .no: .no
+                case .napping: .napping
+                case .asking: nil
+                }
+            }
+            .confirmationDialog("Use a free pass?", isPresented: $confirmingPass, titleVisibility: .visible) {
+                Button("Use free pass") { usePass() }
+                Button("Never mind", role: .cancel) {}
+            } message: {
+                Text("Everything opens for \(Rules.passMinutes) minutes, no questions asked. "
+                    + "You have \(model.passesLeft) of \(Rules.passesPerWindow) left this week.")
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch step {
+        case .asking: asking
+        case .thinking(let words):
+            OkieScreen(spacing: 16) {
+                YourBubble(text: words)
+                VStack(spacing: 16) {
+                    OkieView(mood: .thinking, width: 240)
+                    OkieTitle(text: "Okie's thinking\u{2026}", size: 40)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        case .waiting:
+            LooseningWait(change: release.change, deleting: release.rule.map { $0.new == nil } ?? false,
+                          unjudged: unjudged != nil, frozenLeft: sceneLeft) { close() }
+        case .no(let reply, let tip):
+            hero(mood: .hmm, title: "Hmm, not this time", size: 42, color: Palette.brick) {
+                OkieBubble(text: reply, size: 21, alignment: .center)
+                OkieText(text: tip, size: 16, lineHeight: 1.4, color: Palette.inkSoft, alignment: .center)
+            } buttons: {
+                OkieButton("Okay, fine") { close() }
+                OkieButton("Ask once more", kind: .secondary) {
+                    recorder.transcript = ""
+                    step = .asking
+                }
+                if release.isTurnOff, model.passesLeft > 0 {
+                    OkieButton("Use a free pass", kind: .text) { confirmingPass = true }
+                }
+            }
+        case .napping(let until):
+            hero(mood: .napping, title: "Back at \(until.clockTime)", size: 50) {
+                OkieLede(text: "Okie said no twice, so it's taking a quick nap. Ask again then.")
+                NapPill(until: until)
+            } buttons: {
+                if release.isTurnOff, model.passesLeft > 0 {
+                    OkieButton("Use a free pass", kind: .secondary) { confirmingPass = true }
+                }
+                OkieButton("Okay") { close() }
             }
         }
-        .interactiveDismissDisabled(phase == .weighing)
-        .task {
-            if let until = Rules.cooldownEnds(for: Court.gateKey, rulings: SharedState.rulings) {
-                phase = .ruled(.cooldown(until: until))
-                return
-            }
-            _ = await recorder.requestPermissions()
-        }
     }
 
-    private var title: String {
-        if let rule = release.rule { return rule.new == nil ? "Why delete this rule?" : "Why change this rule?" }
-        if release.isTurnOff { return "Why turn the gate off?" }
-        return release.apps.count + release.others.count == 1 ? "Why take it out?" : "Why take these out?"
-    }
+    // MARK: Asking
 
-    private var prompt: String {
-        if let rule = release.rule {
-            return rule.new == nil ? "Say what changed since you wrote it." : "Say why the new wording fits better."
-        }
-        return release.isTurnOff
-            ? "Every app opens freely until you turn it back on. Say what changed."
-            : "Say what changed since you blocked it."
-    }
-
-    private struct Because: Identifiable {
-        var app: GatedApp
-        var reason: String
-        var id: String { app.key }
-    }
-
-    private var reasons: [Because] {
-        release.apps.compactMap { app in model.blockReason(for: app.key).map { Because(app: app, reason: $0) } }
-    }
-
-    // MARK: Listening
-
-    private var listening: some View {
-        VStack(alignment: .leading, spacing: Space.xl) {
-            Headline(title, size: 30)
-            if let rule = release.rule {
-                ruleChange(rule)
-            } else if !release.isTurnOff { leaving }
-            if reasons.isEmpty {
-                Text(prompt)
-                    .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
-            } else {
-                VStack(alignment: .leading, spacing: Space.m) {
-                    GroupLabel("Why you blocked them")
-                    ForEach(reasons) { item in
-                        HStack(alignment: .top, spacing: Space.s) {
-                            AppIcon(app: item.app, side: 22)
-                            TheirWords(item.reason)
+    private var asking: some View {
+        OkieScreen(spacing: 16) {
+            BackLink(title: "Back") { close() }
+            OkieSays(mood: .hmm, text: question)
+            if unjudged == nil {
+                HStack(alignment: .bottom, spacing: 10) {
+                    AskField(text: $recorder.transcript, focused: $typing)
+                        .disabled(recorder.isRecording)
+                    TalkButton(listening: recorder.isRecording) {
+                        if recorder.isRecording {
+                            recorder.stop()
+                        } else {
+                            typing = false
+                            recorder.start()
                         }
+                        OkieSounds.play(.mic)
                     }
                 }
-                .slip(padding: Space.m)
-                Text("The Gatekeeper holds you to these. Say what changed.")
-                    .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
             }
-
-            if let problem = Judge.availabilityProblem {
-                Text(problem).font(TypeScale.callout).foregroundStyle(Color.gkDenied).wraps()
-                Button("Wait \(Int(Rules.unjudgedLooseningDelay / 60)) minutes instead") {
+            Spacer(minLength: 0)
+            if let message = error ?? recorder.error {
+                OkieText(text: message, size: 16, lineHeight: 1.4, color: Palette.brick)
+            }
+            OkieText(text: unjudged ?? footnote, size: 16, lineHeight: 1.4, color: Palette.inkSoft)
+            if unjudged == nil {
+                OkieButton("Ask") { ask() }
+                    .disabled(Rules.wordCount(recorder.transcript) < Rules.minimumWords)
+            }
+            if unjudged != nil || sceneOffersWait {
+                OkieButton("Wait \(Int(Rules.unjudgedLooseningDelay / 60)) minutes instead",
+                           kind: unjudged != nil ? .primary : .text) {
                     model.startRelease(release, judged: false)
-                    close()
-                }
-                .buttonStyle(.ink)
-            } else {
-                SpeakBox(recorder: recorder)
-                Button("Ask the Gatekeeper") { submit() }
-                    .buttonStyle(.ink)
-                    .disabled(!recorder.hasWords)
-            }
-
-            if release.isTurnOff {
-                FreePassButton(what: "everything") {
-                    try model.usePassForEverything()
-                    close()
+                    step = .waiting
                 }
             }
         }
     }
 
-    /// The rule as it is, and what it would become.
-    private func ruleChange(_ rule: (old: String, new: String?)) -> some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            GroupLabel("Your rule")
-            Text(rule.old).font(TypeScale.callout).foregroundStyle(Color.gkInk)
-                .strikethrough(rule.new == nil).wraps()
-            if let new = rule.new {
-                GroupLabel("Would become")
-                Text(new).font(TypeScale.callout).foregroundStyle(Color.gkInk).wraps()
-            }
+    private var question: String {
+        if let rule = release.rule { return rule.new == nil ? "Deleting a rule? Why?" : "Changing a rule? Why?" }
+        if release.isTurnOff { return "You want me off duty? What's up?" }
+        if release.apps.count == 1, release.others.isEmpty, let name = release.apps[0].knownName {
+            return "Taking \(name) off my list? What's up?"
         }
-        .slip(padding: Space.m)
+        return "Taking these off my list? What's up?"
     }
 
-    /// The apps that would leave the gate.
-    private var leaving: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            ForEach(release.apps) { app in
-                HStack(spacing: Space.s) {
-                    AppIcon(app: app, side: 28)
-                    AppName(app: app).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.gkInk).wraps()
-                }
-            }
-            ForEach(release.others, id: \.self) { other in
-                Text(release.apps.isEmpty ? other : "And \(other)").font(TypeScale.callout).foregroundStyle(Color.gkInk).wraps()
-            }
-        }
-    }
-
-    // MARK: Weighing
-
-    private var weighing: some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            Headline("Weighing your case\u{2026}", size: 30)
-            TheirWords(recorder.transcript).slip()
-            ProgressView().tint(Color.gkInk)
-        }
-    }
-
-    // MARK: Ruling
-
-    @ViewBuilder private func ruled(_ outcome: Court.Outcome) -> some View {
-        switch outcome {
-        case .granted(_, let reason):
-            VStack(alignment: .leading, spacing: Space.l) {
-                StampView(stamp: .granted, width: 220, slam: true).frame(maxWidth: .infinity)
-                Text(reason).font(TypeScale.body).foregroundStyle(Color.gkInk).wraps()
-                Text(grantedNote)
-                    .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
-                Button("Done") { close() }.buttonStyle(InkButtonStyle(color: .gkGranted))
-            }
-        case .denied(let reason, let coaching, let until):
-            VStack(alignment: .leading, spacing: Space.l) {
-                StampView(stamp: until == nil ? .denied : .wait, width: 220, slam: true).frame(maxWidth: .infinity)
-                Text(reason).font(TypeScale.body.weight(.semibold)).foregroundStyle(Color.gkInk).wraps()
-                Text(coaching).font(TypeScale.body).foregroundStyle(Color.gkInkSoft).wraps()
-                if let until {
-                    Text("Appeal denied. You can make a new case at \(until.clockTime).")
-                        .font(TypeScale.callout).foregroundStyle(Color.gkWaiting).wraps()
-                } else {
-                    Button(Rules.appealOpenUntil(for: Court.gateKey, rulings: SharedState.rulings) != nil
-                           ? "Appeal" : "Try again") {
-                        recorder.transcript = ""
-                        error = nil
-                        phase = .listening
-                    }
-                    .buttonStyle(.ink)
-                }
-                passInstead
-                Button(keepLabel) { close() }.buttonStyle(.quiet)
-            }
-        case .cooldown(let until):
-            VStack(alignment: .leading, spacing: Space.l) {
-                StampView(stamp: .wait, width: 220).frame(maxWidth: .infinity)
-                Headline("Take 15", size: 30)
-                Text("You can ask again at \(until.clockTime).")
-                    .font(TypeScale.body).foregroundStyle(Color.gkInk).wraps()
-                passInstead
-                Button("OK") { close() }.buttonStyle(.ink)
-            }
-        }
-    }
-
-    @ViewBuilder private var passInstead: some View {
+    private var footnote: String {
+        if release.rule != nil { return "Okie weighs this against your rules. The change takes 60 seconds after it says okay." }
         if release.isTurnOff {
-            FreePassButton(what: "everything") {
-                try model.usePassForEverything()
-                close()
+            return "Okie weighs this against why you held these apps. Turning off takes 60 seconds after it says okay."
+        }
+        return "Okie weighs this against why you held them. They come out 60 seconds after it says okay."
+    }
+
+    // MARK: Layout
+
+    private func hero<Middle: View, Buttons: View>(
+        mood: OkieMood, title: String, size: CGFloat, color: UIColor = Palette.ink,
+        @ViewBuilder middle: () -> Middle, @ViewBuilder buttons: () -> Buttons
+    ) -> some View {
+        OkieScreen(spacing: 12) {
+            VStack(spacing: 16) {
+                OkieView(mood: mood, width: 230)
+                OkieTitle(text: title, size: size, color: color)
+                middle()
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            buttons()
         }
     }
 
     // MARK: Actions
 
-    private func submit() {
+    private func ask() {
         if recorder.isRecording { recorder.stop() }
-        let words = recorder.transcript
+        typing = false
+        let words = recorder.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         error = nil
-        phase = .weighing
+        step = .thinking(words: words)
         let judgeRelease: Judge.Release
         if let rule = release.rule {
             judgeRelease = .changeRule(old: rule.old, new: rule.new)
@@ -235,30 +209,111 @@ struct ReleaseView: View {
         Task {
             do {
                 let outcome = try await Court.hearRelease(words: words, release: judgeRelease, appKeys: keys)
-                if case .granted = outcome { model.startRelease(release, judged: true) }
-                phase = .ruled(outcome)
                 model.refresh()
+                switch outcome {
+                case .granted:
+                    model.startRelease(release, judged: true)
+                    step = .waiting
+                case .denied(let reason, let coaching, let until):
+                    if let until { step = .napping(until: until) } else { step = .no(reply: reason, tip: coaching) }
+                case .cooldown(let until):
+                    step = .napping(until: until)
+                }
             } catch {
                 self.error = error.localizedDescription
-                phase = .listening
+                step = .asking
             }
         }
     }
 
-    private var grantedNote: String {
-        if release.rule != nil { return "Your rule changes in 60 seconds. You can still keep it." }
-        return release.isTurnOff
-            ? "The gate turns off in 60 seconds. You can still keep it on."
-            : "They leave the gate in 60 seconds. You can still keep them."
-    }
-
-    private var keepLabel: String {
-        if release.rule != nil { return "Keep my rule" }
-        return release.isTurnOff ? "Keep it on" : "Keep them"
+    private func usePass() {
+        do {
+            try model.usePassForEverything()
+            close()
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 
     private func close() {
         if recorder.isRecording { recorder.stop() }
         if let onClose { onClose() } else { model.closeSheet() }
+    }
+}
+
+// MARK: - The wait
+
+/// The wait before a loosening lands: Okie big in the middle, the time left, a way out.
+struct LooseningWait: View {
+    var change: AppModel.Loosening
+    var deleting = false
+    var unjudged = false
+    /// Design check only: seconds left, held still.
+    var frozenLeft: Int?
+    var done: () -> Void
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        OkieScreen(spacing: 18) {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let left = frozenLeft ?? max(0, Int((model.looseningAt ?? .now).timeIntervalSince(context.date).rounded()))
+                VStack(spacing: 16) {
+                    OkieView(mood: .thinking, width: 230)
+                    OkieTitle(text: title(Self.clock(left)), size: 42)
+                    OkieLede(text: lede)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onChange(of: context.date) { _, now in
+                    guard frozenLeft == nil else { return }
+                    if model.loosening == nil || model.settleLoosening(now: now) {
+                        model.refresh()
+                        done()
+                    }
+                }
+            }
+            OkieButton(keep, kind: .secondary) {
+                model.cancelLoosening()
+                done()
+            }
+        }
+    }
+
+    /// "0:48", "9:05".
+    static func clock(_ seconds: Int) -> String {
+        "\(seconds / 60):\(String(format: "%02d", seconds % 60))"
+    }
+
+    private func title(_ left: String) -> String {
+        switch change {
+        case .turnOff: "Off duty in \(left)"
+        case .apps: "Apps out in \(left)"
+        case .sites: "Websites out in \(left)"
+        case .reason: "New reason in \(left)"
+        case .rules: deleting ? "Rule gone in \(left)" : "Rule changes in \(left)"
+        }
+    }
+
+    private var lede: String {
+        if case .reason = change {
+            return "Okie's letting the new reason settle. Your old one still counts until then."
+        }
+        let start = unjudged ? "Okie can't weigh in right now, so this takes a while."
+            : "Okie said okay."
+        switch change {
+        case .turnOff: return start + " You can still change your mind."
+        case .apps, .sites: return start + " It keeps holding them until then."
+        case .rules: return start + " Your old rule still counts until then."
+        case .reason: return ""
+        }
+    }
+
+    private var keep: String {
+        switch change {
+        case .turnOff: "Keep Okie on"
+        case .apps, .sites: "Keep them"
+        case .reason: "Keep the old one"
+        case .rules: "Keep my rule"
+        }
     }
 }

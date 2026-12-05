@@ -101,6 +101,8 @@ struct Ruling: Codable, Identifiable, Hashable {
     var reason: String
     var minutes: Int = 0
     var at: Date = .now
+    /// What kind of reason Okie heard. Nil for older entries and for anything Okie didn't sort.
+    var kind: ReasonKind?
 }
 
 enum SharedState {
@@ -120,6 +122,8 @@ enum SharedState {
         static let customRules = "customRules"
         static let sites = "blockedSites"
         static let subscribed = "subscribed"
+        static let okieSounds = "okieSounds"
+        static let shieldFaces = "shieldFaces"
     }
 
     static let rulingLimit = 3000
@@ -140,6 +144,12 @@ enum SharedState {
     static var subscribed: Bool {
         get { Gate.defaults.bool(forKey: Key.subscribed) }
         set { Gate.defaults.set(newValue, forKey: Key.subscribed) }
+    }
+
+    /// "Okie's sounds" in Settings: the app's chalk sounds and notification sounds. On by default.
+    static var okieSounds: Bool {
+        get { Gate.defaults.object(forKey: Key.okieSounds) as? Bool ?? true }
+        set { Gate.defaults.set(newValue, forKey: Key.okieSounds) }
     }
 
     static var onboarded: Bool {
@@ -230,6 +240,21 @@ enum SharedState {
     static func expiredAt(_ key: String) -> Date? {
         guard let t = (Gate.defaults.dictionary(forKey: Key.expired) as? [String: Double])?[key] else { return nil }
         return Date(timeIntervalSince1970: t)
+    }
+
+    // MARK: What each shield is showing
+
+    /// The face the shield last drew per app key (or "site.<domain>"), so its buttons do
+    /// what their labels said even if the state changed in between.
+    static func shieldFace(for key: String) -> String? {
+        (Gate.defaults.dictionary(forKey: Key.shieldFaces) as? [String: String])?[key]
+    }
+
+    static func setShieldFace(_ face: String, for key: String) {
+        var map = (Gate.defaults.dictionary(forKey: Key.shieldFaces) as? [String: String]) ?? [:]
+        guard map[key] != face else { return }
+        map[key] = face
+        Gate.defaults.set(map, forKey: Key.shieldFaces)
     }
 
     // MARK: Shield prompt debounce

@@ -36,8 +36,8 @@ struct OkieIntro: View {
                 VStack(spacing: 16) {
                     OkieView(mood: .okay, width: 220)
                     OkieTitle(text: "Where I'm from", size: 46)
-                    OkieLede(text: "I started as a drawing by a little girl. Her family liked me so much that I became part of the house, the sunny one who's always around.")
-                    OkieLede(text: "Her dad turned me into an app, so I can help you look up from your phone too.")
+                    OkieLede(text: "I started as a chalk drawing on a patio. In my house, the answer is almost always yes. You just have to ask first.")
+                    OkieLede(text: "Sometimes, halfway through asking, you realize you don't want it that much. That's my whole job.")
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 OkieButton("Next") { step = .howItGoes }

@@ -132,6 +132,10 @@ struct SettingsView: View {
             OkieText(text: "Ask Okie \(version) \u{00B7} drawn by Haven", size: 14, lineHeight: 1.4,
                      color: Palette.inkSoft, alignment: .center)
                 .frame(maxWidth: .infinity)
+            #if OKIE_EVAL
+            // Development installs only: test the asking rules on this phone's own model.
+            EvalLink()
+            #endif
         }
     }
 

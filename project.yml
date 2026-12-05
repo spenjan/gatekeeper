@@ -40,6 +40,9 @@ targets:
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
+        # OKIE_EXTRA_FLAGS is empty unless a workflow passes it. build.yml passes OKIE_EVAL for
+        # the development install, which adds the phone test screen. release.yml never does.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(OKIE_EXTRA_FLAGS)
         PRODUCT_BUNDLE_IDENTIFIER: com.spencerjanis.gatekeeper
         PROVISIONING_PROFILE_SPECIFIER: $(GK_PROFILE_APP)
         GENERATE_INFOPLIST_FILE: YES

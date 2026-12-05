@@ -1,0 +1,1236 @@
+{
+"samples": [
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "brokeRule",
+"yes": false
+},
+{
+"kind": "brokeRule",
+"yes": false
+},
+{
+"kind": "brokeRule",
+"yes": false
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "brokeRule",
+"yes": false
+}
+],
+"samples-fresh": [
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "brokeRule",
+"yes": false
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+}
+],
+"samples-fresh2": [
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "brokeRule",
+"yes": false
+},
+{
+"kind": "brokeRule",
+"yes": false
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+}
+],
+"samples-fresh3": [
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+}
+],
+"samples-fresh4": [
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "nothing",
+"yes": false
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "autopilot",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+},
+{
+"kind": "real",
+"yes": true
+}
+]
+}

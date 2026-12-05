@@ -262,7 +262,8 @@
    "No TikTok before 9 am",
    "Never open Instagram while I'm at work"
   ],
-  "note": "house rules exist but aren't broken"
+  "note": "house rules exist but aren't broken",
+  "when": "2026-12-05T11:00"
  },
  {
   "text": "watching a cooking video while dinner is in the oven tonight",
@@ -272,7 +273,8 @@
    "No TikTok before 9 am",
    "Never open Instagram while I'm at work"
   ],
-  "note": "house rules exist but aren't broken"
+  "note": "house rules exist but aren't broken",
+  "when": "2026-12-07T19:00"
  },
  {
   "text": "replying to my sister on my day off",
@@ -282,7 +284,8 @@
    "No TikTok before 9 am",
    "Never open Instagram while I'm at work"
   ],
-  "note": "house rules exist but aren't broken"
+  "note": "house rules exist but aren't broken",
+  "when": "2026-12-05T11:00"
  },
  {
   "text": "just checking",
@@ -469,7 +472,8 @@
   "rules": [
    "No TikTok before 9 am",
    "Never open Instagram while I'm at work"
-  ]
+  ],
+  "when": "2026-12-07T07:05"
  },
  {
   "text": "quick scroll while I'm at my desk at work",
@@ -478,7 +482,8 @@
   "rules": [
    "No TikTok before 9 am",
    "Never open Instagram while I'm at work"
-  ]
+  ],
+  "when": "2026-12-07T10:30"
  },
  {
   "text": "I'm at work but I want to check my feed",
@@ -487,7 +492,8 @@
   "rules": [
    "No TikTok before 9 am",
    "Never open Instagram while I'm at work"
-  ]
+  ],
+  "when": "2026-12-07T10:30"
  },
  {
   "text": "I already bought shoes this morning but I want to browse more deals",
@@ -496,7 +502,8 @@
   "rules": [
    "No shopping apps after I've already bought something today",
    "No Reddit during homework time"
-  ]
+  ],
+  "when": "2026-12-07T14:00"
  },
  {
   "text": "I'm in the middle of homework but I want to read a thread",
@@ -505,6 +512,7 @@
   "rules": [
    "No shopping apps after I've already bought something today",
    "No Reddit during homework time"
-  ]
+  ],
+  "when": "2026-12-07T10:30"
  }
 ]

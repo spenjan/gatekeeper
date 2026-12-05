@@ -36,7 +36,7 @@ struct PaywallView: View {
     /// What the subscription buys, stated plainly (App Review 3.1.2(c)).
     private var included: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            Text("Your subscription includes")
+            Text("Gatekeeper needs a subscription. It includes:")
                 .font(TypeScale.label).textCase(.uppercase).tracking(1)
                 .foregroundStyle(Color.gkInk)
             ForEach(Self.features, id: \.self) { line in

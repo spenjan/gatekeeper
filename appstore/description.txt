@@ -18,7 +18,7 @@ PRIVATE BY DESIGN
 Your speech is transcribed on the device. The Gatekeeper runs on Apple's on-device foundation model. Gatekeeper has no account, no server and no analytics. Nothing you say leaves your iPhone.
 
 SUBSCRIPTION
-Gatekeeper costs $0.99 a month or $9.99 a year, with no free trial. Payment is charged to your Apple Account. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period, in Settings, your name, Subscriptions. If it ends, the gate pauses and every app opens normally.
+Gatekeeper requires a subscription to use: $0.99 a month or $9.99 a year, with no free trial. Payment is charged to your Apple Account. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period, in Settings, your name, Subscriptions. If it ends, the gate pauses and every app opens normally.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://gatekeeper.spencerjanis.work/privacy

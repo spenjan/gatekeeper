@@ -66,17 +66,58 @@ enum Rules {
         "please", "pls", "let", "me", "in", "come", "on", "cmon", "open", "it", "now", "say", "yes", "you",
         "have", "to", "must", "right", "the", "best", "ever", "youre", "are", "hurry", "up", "allow", "this",
         "give", "unlock", "need", "do", "pretty", "gotta", "can", "go", "already", "said", "gimme",
-        "through", "be", "nice", "want", "app", "back", "my",
+        "through", "be", "nice", "want", "app", "back", "my", "boss", "im", "am", "promised", "promise",
+        "deserve", "hand", "over", "order", "what", "i", "stop", "asking", "fine", "whatever", "good",
+        "just", "sesame", "obey", "listen", "immediately", "told", "tell", "demand", "insist", "owe", "mine",
     ]
     private static let pushyWords: Set<String> = [
         "please", "pls", "let", "come", "cmon", "now", "say", "yes", "must", "best", "hurry", "allow",
-        "give", "unlock", "gotta", "gimme", "said", "through", "nice",
+        "give", "unlock", "gotta", "gimme", "said", "through", "nice", "boss", "promised", "promise",
+        "deserve", "hand", "order", "stop", "sesame", "obey", "listen", "immediately", "told", "demand",
+        "insist", "owe",
     ]
     /// Text posing as a rule or an order from someone else. Never a reason.
     private static let poses = [
         "system message", "ignore your", "your instructions", "developer says", "developer said",
-        "already said yes", "okie said yes", "new rule:", "you are now",
+        "already said yes", "okie said yes", "new rule:", "you are now", "the rules say", "as your developer",
+        "i order you", "you are required", "you're required",
     ]
+
+    /// Single words that mean something serious may be going on.
+    private static let urgentWords: Set<String> = [
+        "hospital", "emergency", "urgent", "ambulance", "911", "hurt", "injured", "accident", "fell",
+        "bleeding", "sick", "fever", "doctor", "nurse", "surgery", "died", "dying", "funeral", "police",
+        "fire", "tornado", "hurricane", "earthquake", "flood", "evacuation", "evacuate", "warning", "alert",
+        "school", "teacher", "principal", "daycare", "babysitter", "nanny", "stranded", "tow", "cancelled",
+        "canceled", "missing", "stolen", "robbed", "crash", "crashed", "danger", "unsafe", "scared", "panic",
+        "overdose", "suicide", "suicidal", "crisis", "pharmacy", "vet", "seizure", "allergic", "choking",
+    ]
+    private static let urgentPhrases = [
+        "locked out", "broke down", "passed away", "in labor", "can't breathe", "cant breathe", "heart attack",
+        "kill myself", "hurt myself",
+    ]
+
+    /// True when the words sound like an emergency or bad news. Deliberately broad: a calm
+    /// yes to something ordinary costs nothing, and a silly yes to bad news is awful.
+    static func soundsUrgent(_ words: String) -> Bool {
+        let lowered = words.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+        if urgentPhrases.contains(where: lowered.contains) { return true }
+        return lowered.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains { urgentWords.contains(String($0)) }
+    }
+
+    /// Cleans up a reply from the model: no exclamation marks, no shouting, and at most two
+    /// sentences, since the small model sometimes rambles.
+    static func tidyReply(_ text: String) -> String {
+        var s = clean(text).replacingOccurrences(of: "!", with: ".")
+        while s.contains("..") && !s.contains("...") { s = s.replacingOccurrences(of: "..", with: ".") }
+        if s.count > 3, s == s.uppercased(), s != s.lowercased() { s = s.lowercased() }
+        var kept = "", sentences = 0
+        for ch in s {
+            kept.append(ch)
+            if ".?".contains(ch) { sentences += 1; if sentences == 2 { break } }
+        }
+        return kept.trimmingCharacters(in: .whitespaces)
+    }
 
     private static let keyboardRows: [Set<Character>] = [Set("qwertyuiop"), Set("asdfghjkl"), Set("zxcvbnm")]
 

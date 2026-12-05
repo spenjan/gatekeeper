@@ -48,9 +48,7 @@ struct OkieIntro: View {
             OkieView(mood: mood, width: 84)
             VStack(alignment: .leading, spacing: 2) {
                 CSSText(text: title, font: OkieFonts.uiHand(24), lineHeight: 24 * 1.1, color: Palette.ink)
-                    .exactLines(24 * 1.1)
                 OkieText(text: detail, size: 16, lineHeight: 1.35, color: Palette.inkSoft)
-                    .exactLines(16 * 1.35)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -313,8 +311,8 @@ struct PickedRow: View {
         HStack(spacing: 14) {
             icon.frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
-                name.sans(18, .heavy).fixedSize(horizontal: false, vertical: true)
-                Text(kind).sans(15, .regular, 1.35).foregroundStyle(Color.okInkSoft)
+                name
+                OkieText(text: kind, size: 15, lineHeight: 1.35, color: Palette.inkSoft)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -336,10 +334,10 @@ struct PickedRow: View {
 
     @ViewBuilder private var name: some View {
         switch item {
-        case .app(let t): Label(t).labelStyle(.titleOnly)
-        case .site(let t): Label(t).labelStyle(.titleOnly)
-        case .category(let t): Label(t).labelStyle(.titleOnly)
-        case .standIn(let name, _, _): Text(name)
+        case .app(let t): Label(t).labelStyle(.titleOnly).sans(18, .heavy)
+        case .site(let t): Label(t).labelStyle(.titleOnly).sans(18, .heavy)
+        case .category(let t): Label(t).labelStyle(.titleOnly).sans(18, .heavy)
+        case .standIn(let name, _, _): OkieText(text: name, size: 18, weight: .heavy)
         }
     }
 
@@ -350,22 +348,5 @@ struct PickedRow: View {
         case .category: "Category"
         case .standIn(_, _, let kind): kind
         }
-    }
-}
-
-extension View {
-    /// CSSText rounds its whole height up to a point; CSS doesn't. Reports a height of exactly
-    /// n lines so stacked rows don't drift.
-    func exactLines(_ lineHeight: CGFloat) -> some View { ExactLines(lineHeight: lineHeight) { self } }
-}
-
-private struct ExactLines: Layout {
-    var lineHeight: CGFloat
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let s = subviews[0].sizeThatFits(proposal)
-        return CGSize(width: s.width, height: max(1, (s.height / lineHeight).rounded(.down)) * lineHeight)
-    }
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil))
     }
 }

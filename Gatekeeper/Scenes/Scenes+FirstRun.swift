@@ -54,7 +54,7 @@ private struct PickerSheetMock: View {
                 .sans(17, .heavy)
                 ForEach(apps, id: \.0) { name, letter, color, on in
                     HStack(spacing: 12) {
-                        RadioDot(on: on)
+                        CheckCircle(on: on)
                         Text(letter).sans(14, .heavy).foregroundStyle(.white)
                             .frame(width: 32, height: 32)
                             .background(Color(hex: color), in: RoundedRectangle(cornerRadius: 9))

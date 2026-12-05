@@ -107,7 +107,7 @@ struct PaywallView: View {
         let yearly = id == Store.yearly
         return Button { choice = id } label: {
             HStack(spacing: 14) {
-                RadioDot(on: picked)
+                CheckCircle(on: picked)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(yearly ? "Yearly" : "Monthly").sans(19, .heavy)
                     Text(yearly ? "Billed once a year" : "Billed every month").sans(15).foregroundStyle(Color.okInkSoft)
@@ -131,38 +131,5 @@ struct PaywallView: View {
     private func buy() {
         guard let product = store.products.first(where: { $0.id == choice }) else { return }
         Task { message = await store.buy(product) }
-    }
-}
-
-/// The design's 16-unit check mark: M3 8.5 l3.2 3 L13 4.5.
-struct CheckShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 16
-        var p = Path()
-        p.move(to: CGPoint(x: 3 * s, y: 8.5 * s))
-        p.addLine(to: CGPoint(x: 6.2 * s, y: 11.5 * s))
-        p.addLine(to: CGPoint(x: 13 * s, y: 4.5 * s))
-        return p
-    }
-}
-
-/// 30pt choice dot: blue with a white check when on, a soft ring when off.
-struct RadioDot: View {
-    var on: Bool
-    var body: some View {
-        Group {
-            if on {
-                Circle().fill(Color.okBlue)
-                    .overlay {
-                        CheckShape()
-                            .stroke(Color.okOnBlue, style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
-                            .frame(width: 16, height: 16)
-                    }
-            } else {
-                Circle().strokeBorder(Color.okInkSoft, lineWidth: 2.5)
-            }
-        }
-        .frame(width: 30, height: 30)
-        .accessibilityHidden(true)
     }
 }

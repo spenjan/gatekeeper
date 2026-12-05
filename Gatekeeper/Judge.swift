@@ -11,7 +11,7 @@ struct GateVerdict {
     @Guide(description: "true unless the reason is truly terrible under the stated standard")
     var allow: Bool
 
-    @Guide(description: "Okie's reply, spoken to the user ('you'), in sentence case, about their exact words. If you allowed: echo their thing in two to four words as a question, then a one-word yes, like 'Soccer schedule? Totally.' Under 10 words, no time or minutes in it. If you said no: one or two short, kind sentences, under 22 words in all, naming what's missing or what you noticed, like 'That's your ninth quick look today. Take a breather.' No exclamation marks, no emoji.")
+    @Guide(description: "Okie's reply, spoken to the user ('you'), in sentence case, about their exact words and nothing else. If you allowed: their own thing in two to four words as a question, then a one-word yes, shaped like 'Soccer schedule? Totally.' but using their words. Under 10 words, no time or minutes in it. If you said no: one or two short, kind sentences, under 22 words in all, naming what's missing from their words. Never reuse wording from these instructions. No exclamation marks, no emoji.")
     var reason: String
 
     @Guide(description: "Only when saying no: one short tip in sentence case, under 12 words, on what to tell Okie next time, like 'tell Okie what you'll do and when you'll stop'. Never the exact words that would work. Empty when allowing.")

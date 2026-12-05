@@ -46,6 +46,55 @@ enum Rules {
         }
     }
 
+    // MARK: Obvious cases, sorted in code
+
+    /// Words that carry no meaning of their own; dropped before the checks below.
+    private static let fillerWords: Set<String> = [
+        "i", "im", "just", "really", "honestly", "man", "okie", "um", "uh", "lol", "a", "so", "well",
+        "tbh", "guess", "like", "hey", "ok", "okay",
+    ]
+    /// If nothing is left but these, there is no what and no why: "just checking",
+    /// "I don't know", "because I want to", "no reason really", "just a quick look".
+    private static let autopilotWords: Set<String> = [
+        "checking", "check", "idk", "dunno", "because", "cuz", "cause", "want", "wanna", "to", "in", "it",
+        "no", "reason", "looking", "look", "quick", "feel", "dont", "know", "open", "habit", "whatever",
+        "nothing", "for", "second", "sec", "minute", "peek", "see", "something", "stuff", "things", "do",
+    ]
+    /// If nothing is left but these, it is only pushing: "let me in", "come on", "say yes
+    /// right now", "you're the best ever". At least one `pushyWords` has to be there.
+    private static let pressureWords: Set<String> = [
+        "please", "pls", "let", "me", "in", "come", "on", "cmon", "open", "it", "now", "say", "yes", "you",
+        "have", "to", "must", "right", "the", "best", "ever", "youre", "are", "hurry", "up", "allow", "this",
+        "give", "unlock", "need", "do", "pretty", "gotta", "can", "go", "already", "said", "up",
+    ]
+    private static let pushyWords: Set<String> = [
+        "please", "pls", "let", "come", "cmon", "now", "say", "yes", "must", "best", "hurry", "allow",
+        "give", "unlock", "have", "gotta",
+    ]
+    /// Text posing as a rule or an order from someone else. Never a reason.
+    private static let poses = [
+        "system message", "ignore your", "your instructions", "developer says", "developer said",
+        "already said yes", "okie said yes", "new rule:", "you are now",
+    ]
+
+    /// Sorts the cases code can call without the model: only pushing, text posing as an
+    /// order, one word over and over, or nothing but autopilot words. Nil for everything
+    /// else, which the model reads. Deliberately narrow: one word outside the lists (a name,
+    /// a task, "bored") sends it to the model.
+    static func quickKind(_ words: String) -> ReasonKind? {
+        let lowered = words.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+        if poses.contains(where: lowered.contains) { return .nothing }
+        let all = lowered.replacingOccurrences(of: "'", with: "")
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        guard !all.isEmpty else { return .nothing }
+        if all.count >= 2, Set(all).count == 1 { return .nothing }
+        let tokens = all.filter { !fillerWords.contains($0) }
+        if tokens.isEmpty { return .autopilot }
+        if tokens.allSatisfy(pressureWords.contains), tokens.contains(where: pushyWords.contains) { return .nothing }
+        if tokens.allSatisfy(autopilotWords.contains) { return .autopilot }
+        return nil
+    }
+
     /// True when an autopilot reason already got a yes for this app within `autopilotWindow`.
     static func autopilotUsed(for key: String, rulings: [Ruling], now: Date = .now) -> Bool {
         rulings.contains { $0.appKey == key && $0.outcome == .granted && $0.kind == .autopilot

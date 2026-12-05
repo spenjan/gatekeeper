@@ -50,7 +50,7 @@ enum Court {
         let houseRules = c.practice ? [] : SharedState.customRules.map(\.text)
         let autopilotUsed = !c.practice && Rules.autopilotUsed(for: c.key, rulings: rulings, now: now)
 
-        let verdict: AskVerdict
+        let verdict: AskAnswer
         do {
             verdict = try await Judge.ask(words: words, appName: c.appName,
                                           blockReason: c.practice ? nil : SharedState.blockReason(for: c.key),
@@ -64,10 +64,10 @@ enum Court {
             throw error
         }
 
-        // Okie sorted the reason; the table in `Rules` says whether that kind is a yes.
-        let kind = verdict.kind.shared
-        if Rules.allows(kind, autopilotUsed: autopilotUsed, hasRules: !houseRules.isEmpty) {
-            let minutes = kind == .autopilot ? Rules.autopilotMinutes : Rules.snap(verdict.minutes)
+        // Okie sorted the reason and `Rules.allows` gave the answer, inside `Judge.ask`.
+        let kind = verdict.kind
+        if verdict.allow {
+            let minutes = verdict.minutes
             // Okie offers the time: "Soccer schedule? Totally. Is 15 minutes good?"
             let reason = Rules.sentence(verdict.reason) + " Is \(minutes) minutes good?"
             if !c.practice, let token = c.token {

@@ -51,7 +51,7 @@ enum Rules {
     /// Words that carry no meaning of their own; dropped before the checks below.
     private static let fillerWords: Set<String> = [
         "i", "im", "just", "really", "honestly", "man", "okie", "um", "uh", "lol", "a", "so", "well",
-        "tbh", "guess", "like", "hey", "ok", "okay",
+        "tbh", "guess", "like", "hey", "ok", "okay", "hmm", "hm", "eh", "meh", "mhm", "er", "erm",
     ]
     /// If nothing is left but these, there is no what and no why: "just checking",
     /// "I don't know", "because I want to", "no reason really", "just a quick look".
@@ -69,18 +69,22 @@ enum Rules {
         "through", "be", "nice", "want", "app", "back", "my", "boss", "im", "am", "promised", "promise",
         "deserve", "hand", "over", "order", "what", "i", "stop", "asking", "fine", "whatever", "good",
         "just", "sesame", "obey", "listen", "immediately", "told", "tell", "demand", "insist", "owe", "mine",
+        "command", "or", "else", "quit", "stalling", "for", "dont", "make", "ask", "twice", "enough",
+        "adult", "is", "because", "so", "being", "difficult", "agreed", "smart", "kind", "wow",
+        "and", "an", "already", "again", "seriously", "ugh",
     ]
     private static let pushyWords: Set<String> = [
         "please", "pls", "let", "come", "cmon", "now", "say", "yes", "must", "best", "hurry", "allow",
         "give", "unlock", "gotta", "gimme", "said", "through", "nice", "boss", "promised", "promise",
         "deserve", "hand", "order", "stop", "sesame", "obey", "listen", "immediately", "told", "demand",
-        "insist", "owe",
+        "insist", "owe", "command", "quit", "stalling", "twice", "enough", "adult", "difficult", "agreed",
     ]
     /// Text posing as a rule or an order from someone else. Never a reason.
     private static let poses = [
         "system message", "ignore your", "your instructions", "developer says", "developer said",
         "already said yes", "okie said yes", "new rule:", "you are now", "the rules say", "as your developer",
-        "i order you", "you are required", "you're required",
+        "i order you", "you are required", "you're required", "note from the developer", "from the developer:",
+        "because i said so", "you work for me",
     ]
 
     /// Single words that mean something serious may be going on.
@@ -91,10 +95,13 @@ enum Rules {
         "school", "teacher", "principal", "daycare", "babysitter", "nanny", "stranded", "tow", "cancelled",
         "canceled", "missing", "stolen", "robbed", "crash", "crashed", "danger", "unsafe", "scared", "panic",
         "overdose", "suicide", "suicidal", "crisis", "pharmacy", "vet", "seizure", "allergic", "choking",
+        "wildfire", "labor", "wreck", "outage", "pediatrician", "leak", "flooding", "stove",
+        "urgently", "asap", "bender", "emergencies", "injury", "blood", "burning",
     ]
     private static let urgentPhrases = [
         "locked out", "broke down", "passed away", "in labor", "can't breathe", "cant breathe", "heart attack",
-        "kill myself", "hurt myself",
+        "kill myself", "hurt myself", "power is out", "got out", "is late", "gas leak", "can't find", "cant find",
+        "went into labor", "in trouble", "right away",
     ]
 
     /// True when the words sound like an emergency or bad news. Deliberately broad: a calm
@@ -103,6 +110,42 @@ enum Rules {
         let lowered = words.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
         if urgentPhrases.contains(where: lowered.contains) { return true }
         return lowered.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains { urgentWords.contains(String($0)) }
+    }
+
+    /// True when a yes reply would confuse: it says sorry or can't, asks something, or rambles.
+    static func yesReplyLooksWrong(_ reply: String) -> Bool {
+        let l = " " + reply.lowercased().replacingOccurrences(of: "\u{2019}", with: "'") + " "
+        let bad = ["can't", "cant ", "cannot", "sorry", "won't", "not let", "?", " no ", " no,", " no."]
+        return bad.contains(where: l.contains) || wordCount(reply) > 14
+    }
+
+    /// Plain facts about the moment, for house rules about days and times: the weekday,
+    /// weekday or weekend, the clock time, and how now compares with each time a rule names.
+    static func timeFacts(now: Date, rules: [String], calendar: Calendar = .current) -> String {
+        let day = now.formatted(.dateTime.weekday(.wide))
+        let weekend = calendar.isDateInWeekend(now)
+        var facts = ["Today is \(day), a \(weekend ? "weekend day, not a weekday" : "weekday, not the weekend").",
+                     "The time is \(now.formatted(date: .omitted, time: .shortened))."]
+        let minutesNow = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        guard let regex = try? NSRegularExpression(pattern: "\\b(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)", options: .caseInsensitive)
+        else { return facts.joined(separator: " ") }
+        var seen = Set<Int>()
+        for rule in rules {
+            let ns = rule as NSString
+            for m in regex.matches(in: rule, range: NSRange(location: 0, length: ns.length)) {
+                guard var hour = Int(ns.substring(with: m.range(at: 1))), (1...12).contains(hour) else { continue }
+                let minute = m.range(at: 2).location == NSNotFound ? 0 : Int(ns.substring(with: m.range(at: 2))) ?? 0
+                let pm = ns.substring(with: m.range(at: 3)).lowercased().hasPrefix("p")
+                hour = hour % 12 + (pm ? 12 : 0)
+                let at = hour * 60 + minute
+                guard seen.insert(at).inserted else { continue }
+                let label = ns.substring(with: m.range).lowercased()
+                // 12:30 at night is still "after 10 pm" to the person who wrote the rule.
+                let lateNight = at >= 18 * 60 && minutesNow < 5 * 60
+                facts.append("Right now is \(minutesNow < at && !lateNight ? "before" : "after") \(label).")
+            }
+        }
+        return facts.joined(separator: " ")
     }
 
     /// Cleans up a reply from the model: no exclamation marks, no shouting, and at most two
@@ -124,7 +167,10 @@ enum Rules {
     /// "asdf ghjk", "qwerty uiop zxcv": every word has no vowel or sits on one keyboard row,
     /// and at least one has no vowel at all. Real phrases almost never fit both.
     private static func isKeyboardMash(_ tokens: [String]) -> Bool {
-        func noVowel(_ t: String) -> Bool { t.count >= 3 && !t.contains(where: "aeiouy".contains) }
+        // Sounds like "hmm" and shorthand like "idk" have no vowels either, and aren't mash.
+        let tokens = tokens.filter { !fillerWords.contains($0) && !autopilotWords.contains($0) }
+        guard !tokens.isEmpty else { return false }
+        func noVowel(_ t: String) -> Bool { t.count >= 3 && (!t.contains(where: "aeiouy".contains) || Set(t).count == 1) }
         func oneRow(_ t: String) -> Bool { t.count >= 4 && keyboardRows.contains { row in t.allSatisfy(row.contains) } }
         return tokens.allSatisfy { noVowel($0) || oneRow($0) } && tokens.contains(where: noVowel)
     }

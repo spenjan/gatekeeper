@@ -11,7 +11,7 @@ import json, os
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(os.path.dirname(here))
-files = ["samples", "samples-fresh", "samples-fresh2", "samples-fresh3"]
+files = ["samples", "samples-fresh", "samples-fresh2", "samples-fresh3", "samples-fresh4"]
 mac_path = os.path.join(here, "mac-answers.json")
 mac = json.load(open(mac_path)) if os.path.exists(mac_path) else {}
 

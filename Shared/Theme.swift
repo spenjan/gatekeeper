@@ -94,7 +94,8 @@ enum OkieFonts {
     static func sansName(_ weight: Font.Weight) -> String {
         switch weight {
         case .heavy, .black: return "Nunito-ExtraBold"
-        case .bold: return "Nunito-Bold"
+        // The design loads Nunito 400, 600 and 800 only, so its 700 draws as 800.
+        case .bold: return "Nunito-ExtraBold"
         case .semibold, .medium: return "Nunito-SemiBold"
         default: return "Nunito-Regular"
         }

@@ -66,10 +66,12 @@ struct AskView: View {
                     }
                 }
             }
-            .sensoryFeedback(trigger: step) { _, new in
-                switch new {
-                case .yes, .longerYes, .freePassOn: .success
-                case .no, .longerNo, .napping: .warning
+            .okieMoment(step) { step in
+                switch step {
+                case .asking: .popUp
+                case .thinking: .deciding
+                case .yes, .longerYes, .freePassOn: .yes
+                case .no, .longerNo: .no
                 default: nil
                 }
             }
@@ -186,6 +188,7 @@ struct AskView: View {
             AskField(text: $recorder.transcript, focused: $typing)
                 .disabled(listening)
             TalkButton(listening: listening) {
+                OkieSounds.play(.mic)
                 if recorder.isRecording {
                     recorder.stop()
                 } else if recorder.denied {

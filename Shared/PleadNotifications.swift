@@ -169,6 +169,7 @@ enum PleadNotifications {
     }
 
     private static func add(_ content: UNMutableNotificationContent, key: String, completion: (() -> Void)? = nil) {
+        if !SharedState.okieSounds { content.sound = nil }
         let request = UNNotificationRequest(identifier: identifier(for: key), content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { _ in completion?() }
     }

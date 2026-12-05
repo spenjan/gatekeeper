@@ -107,8 +107,7 @@ private struct RulingRow: View {
                         .frame(width: 40, height: 40)
                 }
             }
-            // 3 in the design; CSSText rounds each block up to a whole point, which this gives back.
-            VStack(alignment: .leading, spacing: 2.4) {
+            VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .top, spacing: 8) {
                     OkieText(text: ruling.verdict, size: 16, weight: .heavy,
                              color: ruling.outcome == .denied ? Palette.brick : Palette.grass)

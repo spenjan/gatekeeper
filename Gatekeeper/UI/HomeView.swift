@@ -358,7 +358,7 @@ struct HomeRow: View {
     var body: some View {
         switch row.kind {
         case .app(let app):
-            ListRow(detail: row.detail, tone: row.tone, chevron: chevron) {
+            HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {
                 AppIcon(app: app, side: 44)
             } name: {
                 // Before Okie has seen its name, only Screen Time can draw it.
@@ -366,24 +366,24 @@ struct HomeRow: View {
             }
         case .categories(let tokens):
             if tokens.count == 1, let token = tokens.first {
-                ListRow(detail: row.detail, tone: row.tone, chevron: chevron) {
+                HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {
                     Label(token).labelStyle(.iconOnly).scaleEffect(44 / 28)
                 } name: {
                     Label(token).labelStyle(.titleOnly)
                 }
             } else {
-                ListRow(detail: row.detail, tone: row.tone, chevron: chevron) {
+                HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {
                     if let token = tokens.first {
                         Label(token).labelStyle(.iconOnly).scaleEffect(44 / 28)
                     }
                 } name: { Text("Categories") }
             }
         case .standIn(let name, let color):
-            ListRow(detail: row.detail, tone: row.tone, chevron: chevron) {
+            HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {
                 AppTile(letter: String(name.prefix(1)), color: Color(hex: color))
             } name: { Text(name) }
         case .sites:
-            ListRow(detail: row.detail, tone: row.tone, chevron: chevron) {
+            HeldRow(detail: row.detail, tone: row.tone, chevron: chevron) {
                 AppTile(letter: "W", color: .okBlue)
             } name: { Text("Websites") }
         }
@@ -393,7 +393,7 @@ struct HomeRow: View {
 /// The kit's `AppRow`, with two differences: the name can be a view (a `Label(token)` only
 /// Screen Time can draw), and its line is 24pt as Chrome lays it out (AppRow's natural
 /// Nunito line is 24.55, so a list of five drifts 3pt from the design).
-private struct ListRow<Tile: View, Name: View>: View {
+private struct HeldRow<Tile: View, Name: View>: View {
     var detail: String
     var tone: HomeState.Tone
     var chevron: Bool
@@ -457,61 +457,5 @@ extension Date {
             .contains("a")
         f.dateFormat = twelveHour ? "h:mm" : "HH:mm"
         return f.string(from: self)
-    }
-}
-
-// MARK: - Legacy
-
-/// The 60 seconds before anything that weakens the gate takes effect, with a way out.
-/// Legacy: still used by the old SettingsView; Home now shows its own "Off duty in" card.
-struct LooseningCountdown: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let change = model.loosening, let at = model.looseningAt {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                let left = max(0, Int(at.timeIntervalSince(context.date).rounded()))
-                    .countdown
-                HStack(spacing: Space.m) {
-                    Text(title(change, left))
-                        .font(.system(size: 16, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Color.gkInk)
-                        .wraps()
-                    Spacer()
-                    Button(keep(change)) { model.cancelLoosening() }
-                        .font(.system(size: 13, weight: .heavy).width(.condensed))
-                        .textCase(.uppercase)
-                        .foregroundStyle(Color.gkInk)
-                }
-                .onChange(of: context.date) { _, now in model.settleLoosening(now: now) }
-            }
-        }
-    }
-
-    private func title(_ change: AppModel.Loosening, _ left: String) -> String {
-        switch change {
-        case .turnOff: return "Gate off in \(left)"
-        case .apps: return "Apps leave the gate in \(left)"
-        case .sites: return "Sites leave the gate in \(left)"
-        case .reason: return "New reason in \(left)"
-        case .rules: return "Rule change in \(left)"
-        }
-    }
-
-    private func keep(_ change: AppModel.Loosening) -> String {
-        switch change {
-        case .turnOff: return "Keep it on"
-        case .apps, .sites: return "Keep them"
-        case .reason: return "Keep the old one"
-        case .rules: return "Keep my rules"
-        }
-    }
-}
-
-private extension Int {
-    /// "42s" under a minute, "9:05" above.
-    var countdown: String {
-        self < 60 ? "\(self)s" : "\(self / 60):\(String(format: "%02d", self % 60))"
     }
 }

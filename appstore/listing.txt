@@ -1,0 +1,34 @@
+Text for the App Store listing. Nothing here is uploaded automatically yet.
+
+NAME (30 characters at most)
+Ask Okie
+
+SUBTITLE (30 characters at most)
+Tell Okie why. Get your app.
+
+PROMOTIONAL TEXT (170 characters at most)
+Okie holds the apps that eat your day. Want one back? Just tell it why. It almost always says yes. Asking is the point.
+
+KEYWORDS (100 characters at most, commas, no spaces)
+screen time,focus,app blocker,block apps,distraction,habit,mindful,phone,self control,limit,scroll
+
+SUPPORT URL
+https://okie.spencerjanis.work/support
+
+MARKETING URL
+https://okie.spencerjanis.work
+
+PRIVACY POLICY URL
+https://okie.spencerjanis.work/privacy
+
+CATEGORY
+Productivity (second: Lifestyle)
+
+AGE RATING
+4+
+
+DESCRIPTION
+See description.txt.
+
+APP REVIEW NOTES
+See review-notes.txt.

@@ -3,137 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy . Gatekeeper</title>
-<meta name="description" content="Gatekeeper does not collect or transmit any of your data. What it keeps stays on your iPhone.">
+<title>Privacy · Ask Okie</title>
+<meta name="description" content="Okie holds the apps that eat your day. Want one back? Just tell it why.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper: #E6EBF0;
-    --slip: #F4F6F9;
-    --rule: #C3CCD8;
-    --ink: #1B2A44;
-    --ink-2: #4B5A72;
-    --granted: #1F7A4D;
-    --denied: #C2362B;
+    --paper: #FFF8EC; --card: #FFFFFF; --line: #EADFCB; --ink: #1F2A44; --ink-soft: #55607A;
+    --blue: #1F4E99; --sunny: #F7B32B; --on-sunny: #1F2A44; --grass: #2A7530; --brick: #B93A1A;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --paper: #10172A;
-      --slip: #18213A;
-      --rule: #2A3654;
-      --ink: #E6EBF0;
-      --ink-2: #9AA8BF;
-      --granted: #3FA874;
-      --denied: #E0584B;
+      --paper: #161C2B; --card: #1F2739; --line: #2E3850; --ink: #F5EFE2; --ink-soft: #B9C1D4;
+      --blue: #9DBBF0; --grass: #7CCB83; --brick: #F08A6B;
     }
+    .okie-light { display: none; }
   }
+  @media (prefers-color-scheme: light) { .okie-dark { display: none; } }
   * { box-sizing: border-box; }
   html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-    font-size: 17px;
-    line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
+    margin: 0; padding: 0; background: var(--paper); color: var(--ink);
+    font-family: Nunito, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: 18px; line-height: 1.5; -webkit-font-smoothing: antialiased;
   }
-  .page { max-width: 640px; margin: 0 auto; padding: 56px 24px 96px; }
-  header { display: flex; align-items: center; gap: 14px; }
-  .brand {
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 30px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .stamp {
-    display: inline-block;
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 15px;
-    letter-spacing: 0.08em;
-    padding: 2px 8px;
-    border: 2px solid currentColor;
-    outline: 1px solid currentColor;
-    outline-offset: 2px;
-    border-radius: 3px;
-    transform: rotate(-8deg);
-  }
-  .stamp.granted { color: var(--granted); }
-  .stamp.denied { color: var(--denied); }
-  h1 {
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 44px;
-    line-height: 1.02;
-    text-transform: uppercase;
-    margin: 40px 0 8px;
-  }
-  .sub { color: var(--ink-2); font-size: 15px; margin: 0 0 28px; }
-  .lede { font-size: 19px; margin: 0 0 28px; }
-  h2 {
-    font-family: "Barlow Condensed", -apple-system, sans-serif;
-    font-weight: 800;
-    font-size: 15px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--ink-2);
-    margin: 36px 0 10px;
-  }
-  h3 { font-size: 17px; font-weight: 600; margin: 24px 0 6px; }
+  .page { max-width: 620px; margin: 0 auto; padding: 44px 22px 88px; }
+  .brand { font-family: "Patrick Hand", cursive; font-size: 34px; color: var(--ink); text-decoration: none; }
+  .okie { display: block; width: 240px; max-width: 70%; height: auto; margin: 28px auto 6px; }
+  h1 { font-family: "Patrick Hand", cursive; font-weight: 400; font-size: 46px; line-height: 1.05; margin: 28px 0 10px; }
+  h1.center, .lede.center { text-align: center; }
+  .sub { color: var(--ink-soft); font-size: 16px; margin: 0 0 24px; }
+  .lede { font-size: 20px; margin: 0 0 26px; }
+  h2 { font-family: "Patrick Hand", cursive; font-weight: 400; font-size: 30px; line-height: 1.1; margin: 36px 0 8px; }
+  h3 { font-size: 18px; font-weight: 800; margin: 24px 0 4px; }
   p { margin: 0 0 14px; }
-  ul { margin: 0 0 14px; padding-left: 20px; }
-  li { margin-bottom: 4px; }
-  a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
-  a:hover { text-decoration-color: var(--ink); }
-  .slip {
-    background: var(--slip);
-    border: 1px solid var(--rule);
-    border-radius: 4px;
-    padding: 16px 18px;
-    margin: 0 0 14px;
-  }
-  .case { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .case + .case { border-top: 1px dashed var(--rule); margin-top: 12px; padding-top: 12px; }
-  .words { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 15px; }
-  .ruling { color: var(--ink-2); font-size: 14px; }
-  .links { display: flex; gap: 20px; flex-wrap: wrap; }
-  footer {
-    margin-top: 64px;
-    padding-top: 16px;
-    border-top: 1px solid var(--rule);
-    color: var(--ink-2);
-    font-size: 14px;
-  }
-  footer a { color: var(--ink-2); }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--blue); font-weight: 700; text-underline-offset: 3px; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 22px 26px 20px 28px; padding: 16px 18px; margin: 0 0 14px; }
+  .said { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .said + .said { border-top: 2px solid var(--line); margin-top: 12px; padding-top: 12px; }
+  .you { display: inline-block; background: var(--sunny); color: var(--on-sunny); border-radius: 16px 18px 6px 18px; padding: 6px 12px; font-weight: 700; }
+  .back { color: var(--ink-soft); font-size: 16px; margin-top: 6px; }
+  .yes, .no { font-family: "Patrick Hand", cursive; font-size: 26px; white-space: nowrap; }
+  .yes { color: var(--grass); } .no { color: var(--brick); }
+  .links { display: flex; gap: 22px; flex-wrap: wrap; }
+  footer { margin-top: 60px; padding-top: 16px; border-top: 2px solid var(--line); color: var(--ink-soft); font-size: 15px; }
+  footer a { color: var(--ink-soft); font-weight: 400; }
 </style>
 </head>
 <body>
 <div class="page">
-  <header><a href="/" class="brand">Gatekeeper</a></header>
+  <header><a href="/" class="brand">Ask Okie</a></header>
 
   <h1>Privacy</h1>
-  <p class="sub">Last updated November 30, 2026</p>
+  <p class="sub">Last updated December 5, 2026</p>
 
-  <p>Gatekeeper is made by Spencer Janis. It does not collect or transmit any of your data. What it keeps, it keeps only on your iPhone.</p>
+  <p>Ask Okie is made by Spencer Janis. It does not collect or transmit any of your data. What it keeps, it keeps only on your iPhone.</p>
 
   <h2>What you say</h2>
-  <p>When you say why you&rsquo;re blocking an app, or make your case in Gatekeeper itself, your speech is turned into text by Apple&rsquo;s on-device speech recognition. Gatekeeper requires on-device recognition there, so that audio is never sent to Apple&rsquo;s servers or anyone else, and it isn&rsquo;t saved.</p>
-  <p>You can type instead of speaking. If you use the keyboard&rsquo;s mic to type, that&rsquo;s iOS Dictation, which Apple runs under your Dictation settings and <a href="https://www.apple.com/legal/privacy/">Apple&rsquo;s privacy policy</a>. Gatekeeper only receives the finished text.</p>
+  <p>When you tell Okie why it should hold an app, or why you want one back, you can talk or type. If you talk, your speech is turned into text by Apple&rsquo;s on-device speech recognition. Ask Okie requires on-device recognition, so that audio is never sent to Apple&rsquo;s servers or anyone else, and it isn&rsquo;t saved. Okie asks for the microphone the first time you tap the mic, not before.</p>
+  <p>If you use the keyboard&rsquo;s mic to type, that&rsquo;s iOS Dictation, which Apple runs under your Dictation settings and <a href="https://www.apple.com/legal/privacy/">Apple&rsquo;s privacy policy</a>. Ask Okie only receives the finished text.</p>
 
-  <h2>How cases are ruled on</h2>
-  <p>The Gatekeeper rules on your words using Apple&rsquo;s on-device foundation model, part of Apple Intelligence. It runs entirely on your iPhone. Your words, your reasons for blocking each app, and every ruling are kept only in Gatekeeper&rsquo;s storage on the device.</p>
+  <h2>How Okie thinks</h2>
+  <p>Okie reads your words using Apple&rsquo;s on-device model, part of Apple Intelligence. It runs entirely on your iPhone. Your words, your reasons for each app, and what Okie said back are kept only in Ask Okie&rsquo;s storage on the device.</p>
 
-  <h2>The apps you block</h2>
-  <p>Gatekeeper uses Apple&rsquo;s Screen Time framework. Apple never tells Gatekeeper which apps you use. Gatekeeper only knows the apps you pick, as private tokens. When a blocked app&rsquo;s block screen appears, Gatekeeper saves that app&rsquo;s name so notifications and your rulings can say which app they&rsquo;re about. These stay on your iPhone.</p>
+  <h2>What Okie remembers, and for how long</h2>
+  <p>Okie keeps what you told it and what it answered for 90 days, then erases it. You can erase it sooner in Settings, under &ldquo;Forget what I told you&rdquo;.</p>
+
+  <h2>The apps Okie holds</h2>
+  <p>Ask Okie uses Apple&rsquo;s Screen Time framework. Apple never tells Ask Okie which apps you use. It only knows the apps you pick, as private tokens. When Okie pops up over a held app, Ask Okie saves that app&rsquo;s name so its notes and your history can say which app they&rsquo;re about. These stay on your iPhone.</p>
 
   <h2>Notifications</h2>
-  <p>Gatekeeper&rsquo;s notifications are local notifications made on your iPhone. Gatekeeper has no server and sends no push notifications.</p>
+  <p>Okie&rsquo;s notes are local notifications made on your iPhone. Ask Okie has no server and sends no push notifications.</p>
 
   <h2>What we collect</h2>
   <p>Nothing.</p>
@@ -142,24 +84,24 @@
   <p>Nothing.</p>
 
   <h2>Analytics, tracking, ads</h2>
-  <p>None. Gatekeeper&rsquo;s only network traffic is Apple&rsquo;s own App Store system checking your subscription. There are no third-party SDKs, no advertising identifier and no crash reporter that contacts a server.</p>
+  <p>None. Ask Okie&rsquo;s only network traffic is Apple&rsquo;s own App Store system checking your subscription. There are no third-party SDKs, no advertising identifier and no crash reporter that contacts a server.</p>
 
   <h2>Subscriptions</h2>
-  <p>Apple handles payment through your Apple Account. Gatekeeper only learns whether a subscription is active. It never sees your name, email or payment details.</p>
+  <p>Apple handles payment through your Apple Account. Ask Okie only learns whether a subscription is active. It never sees your name, email or payment details.</p>
 
   <h2>Accounts</h2>
   <p>There are none. No sign-in and no email address.</p>
 
   <h2>Your data, your device</h2>
-  <p>Your rulings and settings live on your iPhone. They&rsquo;re included in your iCloud device backup if you have it turned on, and that backup is covered by Apple&rsquo;s privacy policy, not this one. Deleting Gatekeeper deletes everything it stored.</p>
+  <p>Your history and settings live on your iPhone. They&rsquo;re included in your iCloud device backup if you have it turned on, and that backup is covered by Apple&rsquo;s privacy policy, not this one. Deleting Ask Okie deletes everything it stored.</p>
 
   <h2>Changes to this policy</h2>
   <p>If this policy changes, the new version will be posted here with a new date.</p>
 
   <h2>Contact</h2>
-  <p>Questions: <a href="mailto:gatekeeper@spencerjanis.work">gatekeeper@spencerjanis.work</a>. If you email, we get your email address and message and use them only to reply. We don&rsquo;t share them, and we delete them on request.</p>
+  <p>Questions: <a href="mailto:okie@spencerjanis.work">okie@spencerjanis.work</a>. If you email, we get your email address and message and use them only to reply. We don&rsquo;t share them, and we delete them on request.</p>
 
-  <footer><a href="/">Gatekeeper</a> . <a href="/support">Support</a> . <a href="https://spencerjanis.work">spencerjanis.work</a></footer>
+  <footer><a href="/">Ask Okie</a> &middot; <a href="/support">Help</a> &middot; <a href="https://spencerjanis.work">spencerjanis.work</a></footer>
 </div>
 </body>
 </html>

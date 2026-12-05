@@ -1,129 +1,197 @@
+import FamilyControls
+import ManagedSettings
 import SwiftUI
 
-/// Everything about one gated app, one tap from Home: how long it's been kept off,
-/// why you blocked it, the last ruling, and what you can do.
+/// One app's board, a tap from Home: what Okie's doing with it, why it holds it, what Okie
+/// said last time, and asking for it. Open, it counts down the time left instead.
 struct AppDetailView: View {
     let app: GatedApp
+
+    /// What the board shows, worked out from the model (or handed in by a design scene).
+    struct Board {
+        var status: AppStatus
+        var reason: String?
+        var last: Ruling?
+        /// Seconds left while it's open.
+        var secondsLeft = 0
+        var passesLeft = Rules.passesPerWindow
+        /// Open on the free pass for everything (rather than Okie's yes for this app).
+        var onPass = false
+        /// Okie's yes can be taken back early ("Lock it now").
+        var lockable = false
+    }
+
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    private var fixture: Board?
+
+    init(app: GatedApp) {
+        self.app = app
+    }
+
+    #if DEBUG
+    init(scene app: GatedApp, board: Board) {
+        self.app = app
+        fixture = board
+    }
+    #endif
 
     var body: some View {
-        let status = AppStatus.of(app, model: model)
-        let reason = model.blockReason(for: app.key)
-        let last = model.rulings.last { $0.appKey == app.key && $0.outcome != .walkedAway }
-
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.l) {
-                    HStack(spacing: Space.m) {
-                        AppIcon(app: app, side: 44)
-                        VStack(alignment: .leading, spacing: 2) {
-                            AppName(app: app)
-                                .font(TypeScale.title).textCase(.uppercase).foregroundStyle(Color.gkInk).wraps()
-                            KeptOff(appKey: app.key)
-                        }
-                    }
-
-                    why(reason)
-
-                    if let last {
-                        HStack(alignment: .top, spacing: Space.m) {
-                            VStack(alignment: .leading, spacing: Space.xs) {
-                                Text("\(last.outcome.label) \(last.at.formatted(.relative(presentation: .named)))")
-                                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.gkInk).wraps()
-                                Text(last.reason).font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
-                            }
-                            Spacer(minLength: 0)
-                            StampView(stamp: last.outcome == .denied ? .denied : .granted, width: 64)
-                        }
-                    }
-
-                    actions(status)
-                }
-                .padding(.horizontal, Space.xl)
-                .padding(.top, Space.s)
-                .padding(.bottom, Space.l)
-            }
-            .paperBackground()
-            .toolbar {
-                CloseButton { model.closeSheet() }
-            }
-        }
-    }
-
-    @ViewBuilder private func actions(_ status: AppStatus) -> some View {
-        switch status {
-        case .open(let until, _):
-            VStack(alignment: .leading, spacing: Space.s) {
-                Text("Open \u{00B7} \(Text(until, style: .timer)) left")
-                    .font(TypeScale.body).monospacedDigit().foregroundStyle(Color.gkGranted).wraps()
-                if let grant = app.token.flatMap({ model.grant(for: $0) }) {
-                    Button("Lock it now") {
-                        model.relock(grant)
-                        model.closeSheet()
-                    }
-                    .buttonStyle(.ink)
-                }
-            }
-        case .waiting(let until):
-            VStack(alignment: .leading, spacing: Space.s) {
-                Text("Appeal denied. You can make a new case at \(until.clockTime).")
-                    .font(TypeScale.callout).foregroundStyle(Color.gkWaiting).wraps()
-                pass
-            }
-        case .gated:
-            VStack(alignment: .leading, spacing: Space.s) {
-                Button("Ask to open \(app.knownName ?? "it")") { plead() }.buttonStyle(.ink)
-                pass
-            }
-        case .gateOff:
-            Text("The gate is off, so it opens freely.")
-                .font(TypeScale.callout).foregroundStyle(Color.gkInkSoft).wraps()
-        }
-    }
-
-    /// Why you blocked it: your words with a quiet "Change", or one line asking for them.
-    @ViewBuilder private func why(_ reason: String?) -> some View {
-        if let reason {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                TheirWords(reason)
-                Button("Change why") { editReason() }
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color.gkInkSoft)
-                    .disabled(app.token == nil)
-            }
+        if let fixture {
+            content(fixture)
         } else {
-            Button { editReason() } label: {
-                HStack(spacing: Space.s) {
-                    Image(systemName: "plus")
-                    Text("Say why you blocked it").wraps()
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                content(live(now: context.date))
+            }
+        }
+    }
+
+    private func live(now: Date) -> Board {
+        let status = AppStatus.of(app, model: model, now: now)
+        var board = Board(status: status, reason: model.blockReason(for: app.key),
+                          last: model.rulings.last { $0.appKey == app.key && $0.outcome.isHearing },
+                          passesLeft: model.passesLeft, onPass: model.livePass != nil)
+        if case .open(let until, _) = status {
+            board.secondsLeft = max(0, Int(until.timeIntervalSince(now).rounded(.up)))
+            board.lockable = app.token.flatMap { model.grant(for: $0) } != nil
+        }
+        return board
+    }
+
+    private var name: String? { app.knownName }
+
+    @ViewBuilder private func content(_ board: Board) -> some View {
+        HomeScreen(top: 52, spacing: 14) {
+            BackLink(title: "Home") { dismiss() }
+            header(board)
+            switch board.status {
+            case .open:
+                VStack(spacing: 10) {
+                    OkieView(mood: .okay, width: 200)
+                    Text("\(board.secondsLeft / 60):\(String(format: "%02d", board.secondsLeft % 60))")
+                        .sans(64, .heavy, 1)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.okGrass)
+                    Text(board.onPass ? "left on your free pass" : "left on Okie's yes")
+                        .sans(18)
+                        .foregroundStyle(Color.okInkSoft)
                 }
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.gkInk)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                OkieButton(name.map { "Open \($0)" } ?? "Open it", kind: .open) { dismiss() }
+                if board.onPass {
+                    OkieButton("End it now", kind: .secondary) { model.endEverythingPass() }
+                } else if board.lockable {
+                    OkieButton("Lock it now", kind: .secondary) {
+                        if let grant = app.token.flatMap({ model.grant(for: $0) }) { model.relock(grant) }
+                    }
+                }
+            case .gated, .waiting, .gateOff:
+                why(board.reason)
+                if let last = board.last { lastTime(last) }
+                Spacer(minLength: 0)
+                if board.status != .gateOff {
+                    OkieButton("Ask Okie") { model.plead(for: app) }
+                    if board.passesLeft > 0 {
+                        OkieButton("Use a free pass", kind: .text) {
+                            model.standInPlea = .init(app: app, transcript: nil, step: .freePass)
+                        }
+                    }
+                }
             }
-            .disabled(app.token == nil)
         }
     }
 
-    @ViewBuilder private var pass: some View {
-        if app.token != nil {
-            FreePassButton(what: app.knownName ?? "this app") {
-                try model.usePass(for: app)
-                model.closeSheet()
+    // MARK: Pieces
+
+    private func header(_ board: Board) -> some View {
+        HStack(spacing: 16) {
+            AppIcon(app: app, side: 64)
+            VStack(alignment: .leading, spacing: 2) {
+                if let name {
+                    OkieTitle(text: name, size: 40, alignment: .natural)
+                } else {
+                    AppName(app: app).hand(40)
+                }
+                let (line, tone) = statusLine(board)
+                // The design asks for 700 but only loads 400/600/800, so it draws 800.
+                OkieText(text: line, size: 16, weight: .heavy, color: tone)
             }
         }
     }
 
-    private func editReason() {
-        model.closeSheet()
-        model.editReason(for: app)
+    private func statusLine(_ board: Board) -> (String, UIColor) {
+        switch board.status {
+        case .open: return (board.onPass ? "Open on your free pass" : "Open", Palette.grass)
+        case .gateOff: return ("Open", Palette.inkSoft)
+        case .waiting(let until): return ("Okie said not now \u{00B7} back at \(until.shortClock)", Palette.brick)
+        case .gated: return ("Okie's holding it", Palette.inkSoft)
+        }
     }
 
-    /// The plead screen is its own sheet, so this one gets out of the way first.
-    private func plead() {
-        model.closeSheet()
-        Task {
-            try? await Task.sleep(for: .milliseconds(500))
-            model.plead(for: app)
+    private func why(_ reason: String?) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Text("Why Okie holds it").sans(16, .heavy)
+                Spacer(minLength: 0)
+                Button {
+                    model.editReason(for: app)
+                } label: {
+                    Text(reason == nil ? "Add" : "Change").sans(16, .heavy).underline()
+                        .foregroundStyle(Color.okBlue)
+                }
+                .buttonStyle(.plain)
+                .disabled(app.token == nil && OkieScenes.current == nil)
+            }
+            if let reason {
+                CSSText(text: reason, font: OkieFonts.uiHand(22), lineHeight: 22 * 1.25, color: Palette.ink)
+            }
         }
+        .padding(.vertical, 14)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.okCard, in: CrayonShape())
+        .overlay(CrayonShape().strokeBorder(Color.okLine, lineWidth: 2))
+    }
+
+    private func lastTime(_ last: Ruling) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Last time").sans(16, .heavy)
+            HStack(spacing: 12) {
+                OkieView(mood: last.outcome == .denied ? .hmm : .okay, width: 70)
+                VStack(alignment: .leading, spacing: 2) {
+                    OkieText(text: last.verdict, size: 16, weight: .heavy,
+                             color: last.outcome == .denied ? Palette.brick : Palette.grass)
+                    OkieText(text: (last.words.isEmpty ? "" : "\"\(last.words)\" ") + last.at.dayAndClock,
+                             size: 15, lineHeight: 1.35, color: Palette.inkSoft)
+                }
+            }
+        }
+        .padding(.vertical, 14)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.okCard, in: CrayonShape())
+        .overlay(CrayonShape().strokeBorder(Color.okLine, lineWidth: 2))
+    }
+}
+
+extension Ruling {
+    /// "Okie said yes · 15 min" or "Okie said no".
+    var verdict: String {
+        switch outcome {
+        case .denied: return "Okie said no"
+        case .freePass: return "Free pass \u{00B7} \(minutes) min"
+        case .walkedAway: return "You walked away"
+        case .granted: return minutes > 0 ? "Okie said yes \u{00B7} \(minutes) min" : "Okie said yes"
+        }
+    }
+}
+
+extension Date {
+    /// "Today, 2:14 PM", "Yesterday, 2:14 PM", else "Nov 30, 2:14 PM".
+    var dayAndClock: String {
+        let cal = Calendar.current
+        if cal.isDateInToday(self) { return "Today, \(clockTime)" }
+        if cal.isDateInYesterday(self) { return "Yesterday, \(clockTime)" }
+        return "\(formatted(.dateTime.month(.abbreviated).day())), \(clockTime)"
     }
 }

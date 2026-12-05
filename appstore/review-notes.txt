@@ -17,6 +17,7 @@ HOW TO TEST
 
 NOTES
 - Screen Time: the team holds the approved Family Controls (Distribution) entitlement. The app and all four Screen Time extensions (shieldconfig, shieldaction, monitor, report) are signed with com.apple.developer.family-controls in both their signatures and App Store provisioning profiles.
+- The paywall lists what the subscription includes (blocking, unlimited cases, appeals, on-device privacy), and each plan shows its length, price and that it renews automatically.
 - Without an active subscription the gate pauses and every app opens normally, so a lapsed subscription never locks anyone out. Restore and Manage subscription are on the paywall and in Settings.
 - The Gatekeeper only weighs how convincing a reason is. Unlock lengths, the one-appeal rule, the 15-minute wait and re-locking are enforced in code.
 - Speech recognition runs on the device only.

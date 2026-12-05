@@ -18,6 +18,7 @@ struct PaywallView: View {
                         sample(words: "reply to Maya about Saturday", stamp: .granted, ruling: "Saturday plans it is. 15 minutes.")
                     }
                     .slip()
+                    included
                     plans
                 }
                 .padding(.top, Space.xxl)
@@ -31,6 +32,29 @@ struct PaywallView: View {
         .paperBackground()
         .disabled(store.busy)
     }
+
+    /// What the subscription buys, stated plainly (App Review 3.1.2(c)).
+    private var included: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text("Your subscription includes")
+                .font(TypeScale.label).textCase(.uppercase).tracking(1)
+                .foregroundStyle(Color.gkInk)
+            ForEach(Self.features, id: \.self) { line in
+                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                    Image(systemName: "checkmark").font(TypeScale.footnote.weight(.bold))
+                    Text(line).font(TypeScale.body).wraps()
+                }
+                .foregroundStyle(Color.gkInk)
+            }
+        }
+    }
+
+    static let features = [
+        "Block any apps and categories you choose.",
+        "Unlimited cases: tell the Gatekeeper why, and get in for up to an hour.",
+        "An appeal on every denied case.",
+        "Everything runs on your iPhone. Your reasons never leave it.",
+    ]
 
     @ViewBuilder private var plans: some View {
         if Screenshots.active {
@@ -74,6 +98,8 @@ struct PaywallView: View {
                         .foregroundStyle(Color.gkInk)
                     Text("\(price) a \(yearly ? "year" : "month")")
                         .font(TypeScale.body).foregroundStyle(Color.gkInk).wraps()
+                    Text("Full access for one \(yearly ? "year" : "month"), renews automatically.")
+                        .font(TypeScale.footnote).foregroundStyle(Color.gkInkSoft).wraps()
                 }
                 Spacer(minLength: 0)
             }

@@ -214,9 +214,9 @@ GROUP_NAME = "Gatekeeper"
 PLANS = [
     # productId, name, period, level (1 = highest), US price, description (max 55 chars)
     ("com.spencerjanis.gatekeeper.yearly", "Gatekeeper Yearly", "ONE_YEAR", 1, "9.99",
-     "Block any app; get in by making your case. 1 year."),
+     "Every case heard, all year."),
     ("com.spencerjanis.gatekeeper.monthly", "Gatekeeper Monthly", "ONE_MONTH", 2, "0.99",
-     "Block any app; get in by making your case. 1 month."),
+     "Every case heard, month to month."),
 ]
 
 
@@ -273,7 +273,7 @@ def subs():
             call("PATCH", f"/subscriptionLocalizations/{en['id']}", {"data": {
                 "type": "subscriptionLocalizations", "id": en["id"],
                 "attributes": {"description": desc}}})
-            print(f"  updated {pid} description.")
+            print(f"  updated {pid} description.")  # Apple locks this while the plan is in review
         if not en:
             call("POST", "/subscriptionLocalizations", {"data": {
                 "type": "subscriptionLocalizations",
